@@ -5,7 +5,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  // 'logo' (Logo Shades) or 'dark' (Obsidian Night)
+  // 'logo' (Light) or 'dark' (Dark)
   const [theme, setTheme] = useState('logo');
 
   useEffect(() => {

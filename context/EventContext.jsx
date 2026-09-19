@@ -1,6 +1,8 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from './AuthContext';
+import { useLiveSync } from './LiveSyncContext';
 
 const EventContext = createContext();
 
@@ -60,50 +62,122 @@ const initialDefaultEvents = [
 ];
 
 export function EventProvider({ children }) {
+  const { user } = useAuth();
+  const liveEvent = useLiveSync();
   const [events, setEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  // Next run is unset (null) until an admin explicitly configures it — never a fabricated default.
+  const [nextRun, setNextRun] = useState({ dateTimeISO: null, location: '' });
 
-  // Sync with API on mount
+  const isApproved = user?.status === 'approved';
+
+  // Events are re-fetched whenever sign-in/approval state changes. Unapproved
+  // viewers are never sent full event details — the server itself only
+  // returns a theme name for them — so there is nothing sensitive cached
+  // client-side either.
+  const loadEvents = useCallback(async (email) => {
+    try {
+      const res = await fetch(`/api/events${email ? `?email=${encodeURIComponent(email)}` : ''}`);
+      if (res.ok) {
+        const data = await res.json();
+        setEvents(data.events || []);
+      }
+    } catch (err) {
+      setEvents([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEvents(user?.email);
+  }, [user?.email, isApproved, loadEvents]);
+
+  const loadRegistrations = useCallback(async () => {
+    try {
+      const regRes = await fetch('/api/registrations');
+      if (regRes.ok) {
+        const regData = await regRes.json();
+        if (regData.registrations) {
+          setRegistrations(regData.registrations);
+          localStorage.setItem('chase_event_registrations', JSON.stringify(regData.registrations));
+        }
+      }
+    } catch (err) {
+      const localReg = localStorage.getItem('chase_event_registrations');
+      if (localReg) setRegistrations(JSON.parse(localReg));
+    }
+  }, []);
+
+  const loadSettings = useCallback(async () => {
+    try {
+      const settingsRes = await fetch('/api/settings');
+      if (settingsRes.ok) {
+        const settingsData = await settingsRes.json();
+        if (settingsData.settings?.nextRun) {
+          setNextRun(settingsData.settings.nextRun);
+          localStorage.setItem('chase_next_run', JSON.stringify(settingsData.settings.nextRun));
+        }
+      }
+    } catch (err) {
+      const localNextRun = localStorage.getItem('chase_next_run');
+      if (localNextRun) setNextRun(JSON.parse(localNextRun));
+    }
+  }, []);
+
+  // Live-pushed updates: an admin action instantly re-fetches just the
+  // affected slice for every connected tab — no polling.
+  useEffect(() => {
+    if (!liveEvent) return;
+    if (liveEvent.type === 'events') loadEvents(user?.email);
+    if (liveEvent.type === 'settings') loadSettings();
+    if (liveEvent.type === 'registrations') loadRegistrations();
+  }, [liveEvent, loadEvents, loadSettings, loadRegistrations, user?.email]);
+
+  // Sync registrations + next-run settings on mount
   useEffect(() => {
     async function loadData() {
-      try {
-        const res = await fetch('/api/events');
-        if (res.ok) {
-          const data = await res.json();
-          if (data.events && data.events.length > 0) {
-            setEvents(data.events);
-            localStorage.setItem('chase_events_data', JSON.stringify(data.events));
-          } else {
-            // Local fallback
-            const local = localStorage.getItem('chase_events_data');
-            setEvents(local ? JSON.parse(local) : initialDefaultEvents);
-          }
-        }
-      } catch (err) {
-        const local = localStorage.getItem('chase_events_data');
-        setEvents(local ? JSON.parse(local) : initialDefaultEvents);
-      }
-
-      try {
-        const regRes = await fetch('/api/registrations');
-        if (regRes.ok) {
-          const regData = await regRes.json();
-          if (regData.registrations) {
-            setRegistrations(regData.registrations);
-            localStorage.setItem('chase_event_registrations', JSON.stringify(regData.registrations));
-          }
-        }
-      } catch (err) {
-        const localReg = localStorage.getItem('chase_event_registrations');
-        if (localReg) setRegistrations(JSON.parse(localReg));
-      }
-
+      await loadRegistrations();
+      await loadSettings();
       setIsLoaded(true);
     }
 
     loadData();
-  }, []);
+  }, [loadRegistrations, loadSettings]);
+
+  const updateNextRun = async (nextRunData) => {
+    const payload = {
+      dateTimeISO: nextRunData.dateTimeISO || null,
+      location: nextRunData.location || ''
+    };
+    setNextRun(payload);
+    localStorage.setItem('chase_next_run', JSON.stringify(payload));
+
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nextRun: payload })
+      });
+    } catch (e) {
+      console.warn('Sync next run to server failed:', e);
+    }
+  };
+
+  const clearNextRun = async () => {
+    const payload = { dateTimeISO: null, location: '' };
+    setNextRun(payload);
+    localStorage.setItem('chase_next_run', JSON.stringify(payload));
+
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'clear_next_run' })
+      });
+    } catch (e) {
+      console.warn('Sync clear next run to server failed:', e);
+    }
+  };
 
   const addEvent = async (newEvent) => {
     const eventWithId = {
@@ -115,7 +189,6 @@ export function EventProvider({ children }) {
     // Update local state immediately
     const updated = [eventWithId, ...events];
     setEvents(updated);
-    localStorage.setItem('chase_events_data', JSON.stringify(updated));
 
     // Post to shared server-side API so all other users/devices receive it
     try {
@@ -134,7 +207,6 @@ export function EventProvider({ children }) {
   const removeEvent = async (id) => {
     const updated = events.filter(e => e.id !== id);
     setEvents(updated);
-    localStorage.setItem('chase_events_data', JSON.stringify(updated));
 
     try {
       await fetch(`/api/events?id=${encodeURIComponent(id)}`, {
@@ -147,7 +219,6 @@ export function EventProvider({ children }) {
 
   const removeAllEvents = async () => {
     setEvents([]);
-    localStorage.setItem('chase_events_data', JSON.stringify([]));
 
     try {
       await fetch('/api/events', {
@@ -162,7 +233,6 @@ export function EventProvider({ children }) {
 
   const resetDefaultEvents = async () => {
     setEvents(initialDefaultEvents);
-    localStorage.setItem('chase_events_data', JSON.stringify(initialDefaultEvents));
     try {
       await fetch('/api/events', {
         method: 'POST',
@@ -206,7 +276,10 @@ export function EventProvider({ children }) {
       removeEvent,
       removeAllEvents,
       resetDefaultEvents,
-      registerForEvent
+      registerForEvent,
+      nextRun,
+      updateNextRun,
+      clearNextRun
     }}>
       {children}
     </EventContext.Provider>

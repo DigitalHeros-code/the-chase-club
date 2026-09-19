@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { isApprovedEmail } from '../../../lib/serverStore';
+import { broadcast } from '../../../lib/liveBus';
+import { readJSON, writeJSON } from '../../../lib/fileStore';
 
-// Server-side in-memory shared store (persists across requests during server lifetime)
-let serverEvents = [
+// Backed by data/events.json so admin edits survive a server restart.
+const defaultEvents = [
   {
     id: 'evt-1',
     title: 'Sunday Long Run — Lodhi Garden Loop',
@@ -56,19 +59,41 @@ let serverEvents = [
   }
 ];
 
-export async function GET() {
-  return NextResponse.json({ success: true, events: serverEvents });
+let serverEvents = readJSON('events.json', defaultEvents.map((e) => ({ ...e })));
+
+function persistEvents() {
+  writeJSON('events.json', serverEvents);
+}
+
+// Runners who are not yet an approved member only ever receive the theme
+// name for each session — never the real title, time, location, distance,
+// or description — so there is nothing to inspect via devtools either.
+function toTeaser(evt) {
+  return { id: evt.id, category: evt.category || 'Club Session', status: evt.status };
+}
+
+export async function GET(request) {
+  const { searchParams } = new URL(request.url);
+  const email = searchParams.get('email');
+  const approved = isApprovedEmail(email);
+
+  const events = approved ? serverEvents : serverEvents.map(toTeaser);
+  return NextResponse.json({ success: true, events, full: approved });
 }
 
 export async function POST(request) {
   try {
     const body = await request.json();
     if (body.action === 'reset') {
-      // Reset to defaults
+      serverEvents = defaultEvents.map((e) => ({ ...e }));
+      persistEvents();
+      broadcast('events');
       return NextResponse.json({ success: true, events: serverEvents });
     }
     if (body.action === 'clear_all') {
       serverEvents = [];
+      persistEvents();
+      broadcast('events');
       return NextResponse.json({ success: true, events: [] });
     }
 
@@ -78,6 +103,8 @@ export async function POST(request) {
       status: body.status || 'upcoming'
     };
     serverEvents = [newEvent, ...serverEvents];
+    persistEvents();
+    broadcast('events');
     return NextResponse.json({ success: true, event: newEvent, events: serverEvents });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -90,6 +117,8 @@ export async function DELETE(request) {
     const id = searchParams.get('id');
     if (id) {
       serverEvents = serverEvents.filter(e => e.id !== id);
+      persistEvents();
+      broadcast('events');
     }
     return NextResponse.json({ success: true, events: serverEvents });
   } catch (error) {

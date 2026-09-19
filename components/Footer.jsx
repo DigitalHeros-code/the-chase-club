@@ -10,13 +10,13 @@ export default function Footer() {
         <div className="footer-grid">
           <div className="footer-brand-col">
             <div className="footer-brand">
-              <div className="brand-logo-frame">
+              <div className="brand-logo-large">
                 <img src="/assets/chase-club-logo.jpg" alt="The Chase Club" />
               </div>
-              <span className="brand-title">THE CHASE CLUB</span>
+              <span className="brand-title">The Chase Club</span>
             </div>
             <p className="footer-tagline">
-              Delhi’s early morning running &amp; fitness crew. We chase pace, not perfection. Weekly sessions, race meetups, and morning coffee.
+              Delhi's early morning running &amp; fitness crew. We chase pace, not perfection. Weekly sessions, race meetups, and morning coffee.
             </p>
           </div>
 

@@ -1,10 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLiveSync } from './LiveSyncContext';
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
+  const liveEvent = useLiveSync();
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,87 +21,90 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
-  const login = (email, password) => {
-    // Admin check
-    if (email === 'admin@thechaseclub.in' && password === 'chaseadmin2026') {
-      const adminToken = 'chase_admin_token_' + Date.now();
-      const adminProfile = {
-        name: 'Chase Club Admin',
-        email: 'admin@thechaseclub.in',
-        role: 'admin',
-        instagram: '@thechaseclub'
-      };
-      setToken(adminToken);
-      setUser(adminProfile);
-      localStorage.setItem('chase_auth_token', adminToken);
-      localStorage.setItem('chase_user_profile', JSON.stringify(adminProfile));
-      return { success: true, user: adminProfile };
-    }
-
-    // Member check (or accept registered members)
-    const existingMembers = JSON.parse(localStorage.getItem('chase_registered_users') || '[]');
-    const found = existingMembers.find(m => m.email.toLowerCase() === email.toLowerCase() && m.password === password);
-    
-    if (found) {
-      const userToken = 'chase_member_token_' + Date.now();
-      const userProfile = {
-        name: found.name,
-        email: found.email,
-        role: 'member',
-        instagram: found.instagram || '@runner',
-        phone: found.phone || ''
-      };
-      setToken(userToken);
-      setUser(userProfile);
-      localStorage.setItem('chase_auth_token', userToken);
-      localStorage.setItem('chase_user_profile', JSON.stringify(userProfile));
-      return { success: true, user: userProfile };
-    }
-
-    // Default demo member login if password meets criteria
-    if (password.length >= 4) {
-      const userToken = 'chase_member_token_' + Date.now();
-      const userProfile = {
-        name: email.split('@')[0],
-        email: email,
-        role: 'member',
-        instagram: '@' + email.split('@')[0],
-        phone: '+91 98765 43210'
-      };
-      setToken(userToken);
-      setUser(userProfile);
-      localStorage.setItem('chase_auth_token', userToken);
-      localStorage.setItem('chase_user_profile', JSON.stringify(userProfile));
-      return { success: true, user: userProfile };
-    }
-
-    return { success: false, error: 'Invalid email or password' };
+  const persist = (newToken, newUser) => {
+    setToken(newToken);
+    setUser(newUser);
+    localStorage.setItem('chase_auth_token', newToken);
+    localStorage.setItem('chase_user_profile', JSON.stringify(newUser));
   };
 
-  const register = (name, email, password, instagram, phone) => {
-    const existingMembers = JSON.parse(localStorage.getItem('chase_registered_users') || '[]');
-    if (existingMembers.some(m => m.email.toLowerCase() === email.toLowerCase())) {
-      return { success: false, error: 'User with this email already exists.' };
+  const login = async (email, password) => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, code: data.code, error: data.error || 'Sign in failed.' };
+      }
+      persist(data.token, data.user);
+      return { success: true, user: data.user };
+    } catch (err) {
+      return { success: false, error: 'Network error while signing in.' };
     }
-
-    const newMember = { name, email, password, instagram, phone, joinedAt: new Date().toISOString() };
-    existingMembers.push(newMember);
-    localStorage.setItem('chase_registered_users', JSON.stringify(existingMembers));
-
-    const userToken = 'chase_member_token_' + Date.now();
-    const userProfile = {
-      name,
-      email,
-      role: 'member',
-      instagram,
-      phone
-    };
-    setToken(userToken);
-    setUser(userProfile);
-    localStorage.setItem('chase_auth_token', userToken);
-    localStorage.setItem('chase_user_profile', JSON.stringify(userProfile));
-    return { success: true, user: userProfile };
   };
+
+  const register = async (profile) => {
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profile)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || 'Registration failed.' };
+      }
+      persist(data.token, data.user);
+      return { success: true, user: data.user };
+    } catch (err) {
+      return { success: false, error: 'Network error while registering.' };
+    }
+  };
+
+  const adminLogin = async (email, password) => {
+    try {
+      const res = await fetch('/api/auth/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || 'Admin sign in failed.' };
+      }
+      persist(data.token, data.user);
+      return { success: true, user: data.user };
+    } catch (err) {
+      return { success: false, error: 'Network error while signing in.' };
+    }
+  };
+
+  // Re-checks the signed-in runner's approval status against the server
+  // (used so a pending runner sees their approval the moment it happens).
+  const refreshStatus = useCallback(async () => {
+    if (!user?.email || user.role === 'admin') return;
+    try {
+      const res = await fetch('/api/users');
+      const data = await res.json();
+      if (data.success) {
+        const latest = data.users.find((u) => u.email === user.email);
+        if (latest && (latest.status !== user.status || latest.role !== user.role)) {
+          persist(token, latest);
+        }
+      }
+    } catch (err) {
+      // silent — non-critical background refresh
+    }
+  }, [user, token]);
+
+  // Instant unlock: the moment admin approves/denies anyone, every signed-in
+  // runner's own tab re-checks its status and updates without a refresh.
+  useEffect(() => {
+    if (liveEvent?.type === 'users') refreshStatus();
+  }, [liveEvent, refreshStatus]);
 
   const logout = () => {
     setToken(null);
@@ -115,8 +120,13 @@ export function AuthProvider({ children }) {
       loading,
       login,
       register,
+      adminLogin,
+      refreshStatus,
       logout,
-      isAdmin: user?.role === 'admin'
+      isAdmin: user?.role === 'admin',
+      isApproved: user?.status === 'approved',
+      isPending: user?.status === 'pending',
+      isDenied: user?.status === 'denied'
     }}>
       {children}
     </AuthContext.Provider>
