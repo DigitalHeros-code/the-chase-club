@@ -82,12 +82,11 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Re-checks the signed-in runner's approval status against the server
-  // (used so a pending runner sees their approval the moment it happens).
+  // Keeps the signed-in runner's saved profile in step with the server.
   const refreshStatus = useCallback(async () => {
-    if (!user?.email || user.role === 'admin') return;
+    if (!user?.email || user.role === 'admin' || !token) return;
     try {
-      const res = await fetch('/api/users');
+      const res = await fetch('/api/users', { headers: { Authorization: `Bearer ${token}` } });
       const data = await res.json();
       if (data.success) {
         const latest = data.users.find((u) => u.email === user.email);
@@ -100,10 +99,8 @@ export function AuthProvider({ children }) {
     }
   }, [user, token]);
 
-  // Instant unlock: the moment admin approves/denies anyone, every signed-in
-  // runner's own tab re-checks its status and updates without a refresh.
   useEffect(() => {
-    if (liveEvent?.type === 'users') refreshStatus();
+    if (liveEvent?.types?.includes('users')) refreshStatus();
   }, [liveEvent, refreshStatus]);
 
   const logout = () => {
@@ -123,10 +120,7 @@ export function AuthProvider({ children }) {
       adminLogin,
       refreshStatus,
       logout,
-      isAdmin: user?.role === 'admin',
-      isApproved: user?.status === 'approved',
-      isPending: user?.status === 'pending',
-      isDenied: user?.status === 'denied'
+      isAdmin: user?.role === 'admin'
     }}>
       {children}
     </AuthContext.Provider>

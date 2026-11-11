@@ -1,38 +1,16 @@
-import { liveBus } from '../../../lib/liveBus';
+import { NextResponse } from 'next/server';
+import { getVersions } from '../../../lib/store';
 
-// Server-Sent Events stream: every connected browser tab holds one of these
-// open and gets pushed a { type } message the instant an admin action
-// changes events, runner approvals, or the next-run setting — no polling.
+// A single Vercel serverless invocation can't hold an SSE connection open
+// and push to other invocations' connections — there is no shared memory
+// between them. Instead, every save bumps a per-collection version counter
+// in the shared store (Redis in production), and clients cheaply poll this
+// endpoint to detect which collection changed and refetch just that slice.
 export const dynamic = 'force-dynamic';
 
+const COLLECTIONS = ['events', 'users', 'settings', 'registrations', 'requests'];
+
 export async function GET() {
-  const encoder = new TextEncoder();
-  let onUpdate;
-  let heartbeat;
-
-  const stream = new ReadableStream({
-    start(controller) {
-      onUpdate = (payload) => {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
-      };
-      liveBus.on('update', onUpdate);
-
-      controller.enqueue(encoder.encode(': connected\n\n'));
-      heartbeat = setInterval(() => {
-        controller.enqueue(encoder.encode(': ping\n\n'));
-      }, 25000);
-    },
-    cancel() {
-      clearInterval(heartbeat);
-      liveBus.off('update', onUpdate);
-    }
-  });
-
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive'
-    }
-  });
+  const versions = await getVersions(COLLECTIONS);
+  return NextResponse.json({ success: true, versions });
 }

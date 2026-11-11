@@ -1,16 +1,33 @@
 import { NextResponse } from 'next/server';
-import { serverUsers, normalizeEmail, publicUser, setUserStatus } from '../../../lib/serverStore';
+import { getAllUsers, normalizeEmail, publicUser, setUserStatus } from '../../../lib/serverStore';
 import { sendApprovalEmail } from '../../../lib/mailer';
-import { broadcast } from '../../../lib/liveBus';
+import { requireAdmin, requireSession } from '../../../lib/session';
 
-export async function GET() {
-  const users = Array.from(serverUsers.values())
-    .map(publicUser)
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  return NextResponse.json({ success: true, users });
+// Admins get the full runner list; a signed-in runner only ever gets their
+// own record back (so their tab can notice its own approval instantly)
+// without being able to enumerate every other runner's PII.
+export async function GET(request) {
+  const session = requireSession(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Sign-in required.' }, { status: 401 });
+  }
+
+  const users = (await getAllUsers()).map(publicUser);
+
+  if (session.role === 'admin') {
+    const sorted = users.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return NextResponse.json({ success: true, users: sorted });
+  }
+
+  const own = users.filter((u) => normalizeEmail(u.email) === normalizeEmail(session.email));
+  return NextResponse.json({ success: true, users: own });
 }
 
 export async function PATCH(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     const email = normalizeEmail(body.email);
@@ -20,13 +37,13 @@ export async function PATCH(request) {
       return NextResponse.json({ success: false, error: 'Invalid status.' }, { status: 400 });
     }
 
-    const existing = serverUsers.get(email);
+    const existing = (await getAllUsers()).find((u) => normalizeEmail(u.email) === email);
     if (!existing) {
       return NextResponse.json({ success: false, error: 'Runner not found.' }, { status: 404 });
     }
 
     const wasApproved = existing.status === 'approved';
-    const user = setUserStatus(email, status);
+    const user = await setUserStatus(email, status);
 
     // Only the approval transition gets a follow-up email — never pending or denied.
     let emailResult = null;
@@ -37,7 +54,6 @@ export async function PATCH(request) {
       });
     }
 
-    broadcast('users');
     return NextResponse.json({ success: true, user: publicUser(user), email: emailResult });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

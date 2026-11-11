@@ -1,44 +1,49 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 const LiveSyncContext = createContext(null);
+const POLL_MS = 4000;
 
-// One shared SSE connection per tab. Any admin change (events, approvals,
-// next-run, RSVPs) pushes a { type, ts } message here instantly; consumers
-// (AuthContext, EventContext) watch this value and refetch their own data —
-// no polling, no full page reload.
+// Vercel serverless functions are stateless and multi-instance, so a
+// long-lived SSE push from one instance can never reach a browser tab
+// whose connection landed on another instance. Polling a cheap version
+// endpoint works identically in dev and in production: any admin change
+// (events, approvals, next-run, RSVPs) bumps a counter server-side, and
+// every tab notices within one poll interval and refetches just that slice.
 export function LiveSyncProvider({ children }) {
   const [event, setEvent] = useState(null);
+  const versionsRef = useRef(null);
 
   useEffect(() => {
-    let source;
-    let retryTimer;
+    let cancelled = false;
+    let timer;
 
-    function connect() {
-      source = new EventSource('/api/live');
-
-      source.onmessage = (e) => {
-        if (!e.data) return;
-        try {
-          const payload = JSON.parse(e.data);
-          setEvent({ ...payload, ts: Date.now() });
-        } catch (err) {
-          // ignore malformed frames
+    async function poll() {
+      try {
+        const res = await fetch('/api/live', { cache: 'no-store' });
+        const data = await res.json();
+        if (!cancelled && data.success) {
+          const next = data.versions;
+          const prev = versionsRef.current;
+          if (prev) {
+            const changed = Object.keys(next).filter((key) => next[key] !== prev[key]);
+            if (changed.length > 0) setEvent({ types: changed, ts: Date.now() });
+          }
+          versionsRef.current = next;
         }
-      };
-
-      source.onerror = () => {
-        source.close();
-        retryTimer = setTimeout(connect, 3000);
-      };
+      } catch (err) {
+        // silent — retried on the next tick
+      } finally {
+        if (!cancelled) timer = setTimeout(poll, POLL_MS);
+      }
     }
 
-    connect();
+    poll();
 
     return () => {
-      if (source) source.close();
-      if (retryTimer) clearTimeout(retryTimer);
+      cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 

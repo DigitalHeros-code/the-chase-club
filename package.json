@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@upstash/redis": "^1.38.4",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^0.475.0",

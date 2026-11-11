@@ -1,126 +1,126 @@
 import { NextResponse } from 'next/server';
-import { isApprovedEmail } from '../../../lib/serverStore';
-import { broadcast } from '../../../lib/liveBus';
-import { readJSON, writeJSON } from '../../../lib/fileStore';
+import { saveCollection } from '../../../lib/store';
+import { getSessionFromRequest, requireAdmin } from '../../../lib/session';
+import { isPastRun, withDisplayFields } from '../../../lib/runs';
+import { EVENTS_KEY, loadEvents } from '../../../lib/eventsStore';
+import { getAccess } from '../../../lib/access';
 
-// Backed by data/events.json so admin edits survive a server restart.
-const defaultEvents = [
-  {
-    id: 'evt-1',
-    title: 'Sunday Long Run — Lodhi Garden Loop',
-    dateDay: '21',
-    dateMonth: 'Sep',
-    time: 'Sun, 5:45 AM',
-    location: 'Lodhi Garden Gate 2, Delhi',
-    distance: '10K & 5K',
-    category: 'Sunday Long Run',
-    status: 'upcoming',
-    pacers: ['4:45/km', '5:30/km', '6:15/km', '7:00 Run-Walk'],
-    description: 'Delhi’s flagship morning community loop with pacers and hydration bag drop.'
-  },
-  {
-    id: 'evt-2',
-    title: 'Track Tuesdays — Speed & VO2 Max Intervals',
-    dateDay: '24',
-    dateMonth: 'Sep',
-    time: 'Tue, 6:00 AM',
-    location: 'Yamuna Sports Complex',
-    distance: 'Intervals (400m–1600m)',
-    category: 'Track & Intervals',
-    status: 'upcoming',
-    pacers: ['A-Pack: 6x800m', 'B-Pack: 8x400m', 'Intro Track'],
-    description: 'Interval ladders under morning lights. Cadence drills, hip mobility, and coached splits.'
-  },
-  {
-    id: 'evt-3',
-    title: 'The Chase 10K — Season Opener Race',
-    dateDay: '12',
-    dateMonth: 'Oct',
-    time: 'Sun, 6:00 AM',
-    location: 'India Gate Circuit, Kartavya Path',
-    distance: '10K Official',
-    category: 'Official Race',
-    status: 'upcoming',
-    pacers: ['RFID Chip Timed', 'Finisher Medals', 'Post-Race Brunch'],
-    description: 'Official timed road race with finisher medals, recovery brunch, and timing certificates.'
-  },
-  {
-    id: 'evt-4',
-    title: 'Sunrise Recovery & Guided Mobility Flow',
-    dateDay: '15',
-    dateMonth: 'Oct',
-    time: 'Wed, 6:15 AM',
-    location: 'Nehru Park Chanakyapuri',
-    distance: '5K Easy Shakeout',
-    category: 'Recovery & Mobility',
-    status: 'ongoing',
-    pacers: ['Conversational Zone 2', 'Guided Hip Mobility', 'All Levels'],
-    description: 'Easy conversational 5K shakeout followed by 25-minute runner mobility flow.'
-  }
+// Only fields the admin form can set are accepted from the client.
+const EDITABLE_FIELDS = [
+  'title', 'runNumber', 'dateISO', 'startTime', 'venue', 'location', 'mapsUrl', 'distance',
+  'category', 'partner', 'priceFrom', 'priceLabel', 'spots', 'status', 'pacers', 'description'
 ];
 
-let serverEvents = readJSON('events.json', defaultEvents.map((e) => ({ ...e })));
-
-function persistEvents() {
-  writeJSON('events.json', serverEvents);
+function sanitize(body) {
+  const out = {};
+  EDITABLE_FIELDS.forEach((k) => {
+    if (body[k] !== undefined) out[k] = body[k];
+  });
+  if (out.runNumber !== undefined) out.runNumber = Number(out.runNumber) || null;
+  if (out.priceFrom !== undefined) out.priceFrom = Number(out.priceFrom) || null;
+  if (out.spots !== undefined) out.spots = Number(out.spots) || null;
+  if (out.pacers !== undefined && !Array.isArray(out.pacers)) out.pacers = [];
+  if (out.status && !['upcoming', 'ongoing', 'completed'].includes(out.status)) out.status = 'upcoming';
+  return out;
 }
 
-// Runners who are not yet an approved member only ever receive the theme
-// name for each session — never the real title, time, location, distance,
-// or description — so there is nothing to inspect via devtools either.
-function toTeaser(evt) {
-  return { id: evt.id, category: evt.category || 'Club Session', status: evt.status };
+// Upcoming runs are locked per person: until Club Admin approves someone's
+// request to join a given run, the server only ever sends them that run's
+// theme and date — never the title, meet point, map link, price or
+// description — so there is nothing to find in devtools or by calling the
+// API directly. Runs that have already happened are the club's public
+// track record and are shown in full.
+function toTeaser(evt, request) {
+  return withDisplayFields({
+    id: evt.id,
+    category: evt.category || 'Club Run',
+    status: evt.status,
+    dateISO: evt.dateISO,
+    startTime: evt.startTime,
+    dateDay: evt.dateDay,
+    dateMonth: evt.dateMonth,
+    year: evt.year,
+    time: evt.time,
+    locked: true,
+    request: request || null
+  });
 }
 
 export async function GET(request) {
-  const { searchParams } = new URL(request.url);
-  const email = searchParams.get('email');
-  const approved = isApprovedEmail(email);
+  // The requester's identity comes from their verified session — never from
+  // an unauthenticated query param.
+  const access = await getAccess(getSessionFromRequest(request));
 
-  const events = approved ? serverEvents : serverEvents.map(toTeaser);
-  return NextResponse.json({ success: true, events, full: approved });
+  const serverEvents = await loadEvents();
+  const now = Date.now();
+  const events = serverEvents.map((e) => {
+    if (access.isAdmin || isPastRun(e, now)) return e;
+    const status = access.runStatus.get(e.id) || null;
+    return status === 'approved' ? { ...e, request: 'approved' } : toTeaser(e, status);
+  });
+  return NextResponse.json({ success: true, events, full: access.isAdmin });
 }
 
 export async function POST(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
   try {
     const body = await request.json();
-    if (body.action === 'reset') {
-      serverEvents = defaultEvents.map((e) => ({ ...e }));
-      persistEvents();
-      broadcast('events');
-      return NextResponse.json({ success: true, events: serverEvents });
-    }
+
     if (body.action === 'clear_all') {
-      serverEvents = [];
-      persistEvents();
-      broadcast('events');
+      await saveCollection(EVENTS_KEY, []);
       return NextResponse.json({ success: true, events: [] });
     }
 
-    const newEvent = {
-      ...body,
-      id: body.id || 'evt-' + Date.now(),
-      status: body.status || 'upcoming'
-    };
-    serverEvents = [newEvent, ...serverEvents];
-    persistEvents();
-    broadcast('events');
-    return NextResponse.json({ success: true, event: newEvent, events: serverEvents });
+    const serverEvents = await loadEvents();
+    const newEvent = withDisplayFields({
+      status: 'upcoming',
+      ...sanitize(body),
+      id: body.id || 'evt-' + Date.now()
+    });
+    const updated = [newEvent, ...serverEvents.filter((e) => e.id !== newEvent.id)];
+    await saveCollection(EVENTS_KEY, updated);
+    return NextResponse.json({ success: true, event: newEvent, events: updated });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
+  try {
+    const body = await request.json();
+    if (!body.id) {
+      return NextResponse.json({ success: false, error: 'Missing run id.' }, { status: 400 });
+    }
+    const serverEvents = await loadEvents();
+    const existing = serverEvents.find((e) => e.id === body.id);
+    if (!existing) {
+      return NextResponse.json({ success: false, error: 'Run not found.' }, { status: 404 });
+    }
+    const event = withDisplayFields({ ...existing, ...sanitize(body), id: existing.id });
+    const updated = serverEvents.map((e) => (e.id === event.id ? event : e));
+    await saveCollection(EVENTS_KEY, updated);
+    return NextResponse.json({ success: true, event, events: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
 export async function DELETE(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
-    if (id) {
-      serverEvents = serverEvents.filter(e => e.id !== id);
-      persistEvents();
-      broadcast('events');
-    }
-    return NextResponse.json({ success: true, events: serverEvents });
+    const serverEvents = await loadEvents();
+    const updated = id ? serverEvents.filter((e) => e.id !== id) : serverEvents;
+    if (id) await saveCollection(EVENTS_KEY, updated);
+    return NextResponse.json({ success: true, events: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

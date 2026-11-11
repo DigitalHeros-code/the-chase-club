@@ -1,0 +1,141 @@
+import { NextResponse } from 'next/server';
+import { requireAdmin, requireSession } from '../../../lib/session';
+import { getUserByEmail, normalizeEmail } from '../../../lib/serverStore';
+import { loadEvents } from '../../../lib/eventsStore';
+import { isPastRun, withDisplayFields } from '../../../lib/runs';
+import { loadRequests, saveRequests, newRequestId, REQUEST_STATUSES } from '../../../lib/access';
+import { sendRequestApprovedEmail } from '../../../lib/mailer';
+import { rateLimit } from '../../../lib/security';
+
+export const dynamic = 'force-dynamic';
+
+function runLabel(run) {
+  if (!run) return 'Removed run';
+  const r = withDisplayFields(run);
+  const date = r.dateDay ? ` (${r.dateDay} ${r.dateMonth})` : '';
+  return `${r.title || r.category || 'Club Run'}${date}`;
+}
+
+// Admin: every request, with the run it is for. Runner: only their own,
+// without anything about a run they are not yet approved to see.
+export async function GET(request) {
+  const session = requireSession(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Sign-in required.' }, { status: 401 });
+  }
+
+  const all = await loadRequests();
+
+  if (session.role === 'admin') {
+    const runs = new Map((await loadEvents()).map((e) => [e.id, e]));
+    const requests = all
+      .map((r) => ({ ...r, label: r.type === 'games' ? 'Games access' : runLabel(runs.get(r.runId)) }))
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return NextResponse.json({ success: true, requests });
+  }
+
+  const email = normalizeEmail(session.email);
+  const requests = all
+    .filter((r) => r.email === email)
+    .map(({ id, type, runId, status, createdAt }) => ({ id, type, runId, status, createdAt }));
+  return NextResponse.json({ success: true, requests });
+}
+
+// A signed-in runner asks to join a run, or to play the games.
+export async function POST(request) {
+  const session = requireSession(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: 'Sign in to send a request.' }, { status: 401 });
+  }
+  if (session.role === 'admin') {
+    return NextResponse.json({ success: false, error: 'Admins already have full access.' }, { status: 400 });
+  }
+
+  try {
+    const email = normalizeEmail(session.email);
+    const limited = await rateLimit(`request:${email}`, 20, 3600);
+    if (limited) return limited;
+
+    // The profile is always read from the account on the server — nothing
+    // about who is asking is taken from the request body.
+    const user = await getUserByEmail(email);
+    if (!user) {
+      return NextResponse.json({ success: false, error: 'Account not found. Please sign in again.' }, { status: 401 });
+    }
+
+    const body = await request.json();
+    const type = body.type === 'games' ? 'games' : 'run';
+    let runId = null;
+
+    if (type === 'run') {
+      runId = String(body.runId || '');
+      const run = (await loadEvents()).find((e) => e.id === runId);
+      if (!run || isPastRun(run)) {
+        return NextResponse.json({ success: false, error: 'This run is no longer open for requests.' }, { status: 404 });
+      }
+    }
+
+    const all = await loadRequests();
+    const existing = all.find((r) => r.email === email && r.type === type && (type === 'games' || r.runId === runId));
+    if (existing) {
+      return NextResponse.json({ success: true, request: { id: existing.id, type, runId, status: existing.status } });
+    }
+
+    const entry = {
+      id: newRequestId(),
+      type,
+      runId,
+      email,
+      name: user.name,
+      phone: user.phone,
+      instagram: user.instagram || '',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      decidedAt: null
+    };
+    await saveRequests([entry, ...all]);
+    return NextResponse.json({ success: true, request: { id: entry.id, type, runId, status: 'pending' } });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: 'Could not send the request. Please try again.' }, { status: 500 });
+  }
+}
+
+// Club Admin approves or rejects a request.
+export async function PATCH(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const status = body.status;
+    if (!REQUEST_STATUSES.includes(status)) {
+      return NextResponse.json({ success: false, error: 'Invalid status.' }, { status: 400 });
+    }
+
+    const all = await loadRequests();
+    const target = all.find((r) => r.id === body.id);
+    if (!target) {
+      return NextResponse.json({ success: false, error: 'Request not found.' }, { status: 404 });
+    }
+
+    const wasApproved = target.status === 'approved';
+    const updated = { ...target, status, decidedAt: new Date().toISOString() };
+    await saveRequests(all.map((r) => (r.id === updated.id ? updated : r)));
+
+    const run = updated.type === 'run' ? (await loadEvents()).find((e) => e.id === updated.runId) : null;
+    const label = updated.type === 'games' ? 'Games access' : runLabel(run);
+
+    let emailResult = null;
+    if (status === 'approved' && !wasApproved) {
+      emailResult = await sendRequestApprovedEmail(updated.email, updated.name, { type: updated.type, runLabel: label }).catch((err) => {
+        console.warn('[api/requests] Approval email failed:', err.message);
+        return { sent: false, reason: 'send_failed' };
+      });
+    }
+
+    return NextResponse.json({ success: true, request: { ...updated, label }, email: emailResult });
+  } catch (error) {
+    return NextResponse.json({ success: false, error: 'Could not update the request.' }, { status: 500 });
+  }
+}

@@ -1,29 +1,30 @@
-# The Chase Club — Delhi's Running & Fitness Crew
+# The Chase Club — Delhi's Community Running Crew
 
-> "We chase pace, not perfection."
+> Run. Sweat. Connect. Belong.
 
-The Chase Club is a running and fitness crew based in Delhi for people who show up at dawn, run weekly sessions, and race together.
+Next.js site for The Chase Club: free member sign-up, upcoming runs that unlock per person once Club Admin approves their request to join, a public run log, approval-gated club games, and an admin panel.
 
-## Features
-- **Modern Responsive Design**: Editorial-style typography and dark/paper aesthetic.
-- **Weekly Events & Meetups**: Lodhi Loop, Track Tuesdays, Season Openers, Recovery runs.
-- **Fast & Lightweight**: Pure HTML and CSS with zero external JS dependencies.
-- **Vercel Ready**: Pre-configured for immediate deployment on Vercel.
+## Access rules
+- **Sign-up is free and instant.** No approval is needed to create an account or sign in.
+- **Runs:** an upcoming run shows only its theme and date until a member sends a request to join it and Club Admin approves that request in **/admin > Join Requests**. Until then the server never sends the title, meet point, map link or price.
+- **Games:** anyone approved for a run can play. Members can also send a games-only request from the Games page. The game links come from `/api/games` and are only sent to approved members, each with a signed pass that expires after 6 hours.
+- **Locking the game app itself:** the game app (a separate project) reads the `#pass=` it is opened with and its server calls `GET https://thechaseclub.in/api/games/verify?pass=...`. It returns `{ valid: true, name, admin }` for approved members and 401 otherwise. Until the game app does this, anyone who knows its address can still open it directly.
+- Only the club admin gets the Host (organizer) links; members get Play only.
+- Set `GAME_APP_URL` to change where the games live (defaults to the Vercel address).
 
-## Project Structure
-```text
-├── assets/
-│   └── chase-club-logo.jpg   # Brand logo and mark
-├── .gitignore
-├── index.html                # Main landing page
-├── README.md
-└── vercel.json               # Vercel configuration
+## Run data
+- Everything about runs is managed from **/admin**: post a run, edit it, or remove it.
+- A run moves from **Upcoming** to the public **Run Log** automatically 6 hours after its start time (Delhi time). You can also set its status to *Completed* by hand.
+- Homepage numbers (runs hosted, venues, upcoming runs) are counted from the run log; nothing is typed in by hand.
+- The countdown follows the earliest upcoming run, unless the admin sets a manual "Next Run" override.
+- The club's run history up to Nov 2026 lives in `lib/runs.js` (`CLUB_RUNS`) and is seeded into the store once. After that the admin panel owns the list.
+
+## Running locally
+```bash
+npm install
+npm run dev
 ```
+Without Redis env vars, data is stored in `/data/*.json`.
 
-## Running Locally
-Simply open `index.html` in any modern web browser or serve with any static HTTP server.
-
-## Deploying to Vercel
-1. Import this repository into [Vercel](https://vercel.com).
-2. Framework Preset: **Other** (Static HTML).
-3. Click **Deploy**.
+## Deploying (Vercel)
+Set the env vars from `.env.local` in the Vercel project, plus a Redis/Upstash integration (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) so data persists across serverless instances.

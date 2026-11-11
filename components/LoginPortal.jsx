@@ -2,9 +2,8 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Lock, ArrowRight, AlertCircle } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle, X } from 'lucide-react';
 
-const PACE_OPTIONS = ['< 5:00 min/km', '5:00–6:00 min/km', '6:00–7:00 min/km', 'Beginner / Walk-Run'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPortal({ onComplete, onCancel }) {
@@ -23,11 +22,10 @@ export default function LoginPortal({ onComplete, onCancel }) {
   const [phone, setPhone] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [instagram, setInstagram] = useState('');
-  const [pace, setPace] = useState(PACE_OPTIONS[1]);
 
   // Signing up or signing in never needs admin approval — everyone gets
-  // straight into the site. Approval only ever gates seeing full run
-  // details and reserving a spot, which the events section itself handles.
+  // straight into the site. Approval only applies to a request to join a
+  // run (which unlocks that run's details) or to play the club games.
   const handleAuthResult = (res) => {
     if (!res.success) {
       setError(res.error || 'Something went wrong.');
@@ -68,7 +66,7 @@ export default function LoginPortal({ onComplete, onCancel }) {
     }
 
     setBusy(true);
-    const res = await register({ name, email: email.trim(), phone: digits, password, instagram, pace });
+    const res = await register({ name, email: email.trim(), phone: digits, password, instagram });
     setBusy(false);
     handleAuthResult(res);
   };
@@ -79,24 +77,30 @@ export default function LoginPortal({ onComplete, onCancel }) {
   };
 
   return (
-    <div className="login-portal-overlay" onClick={onCancel}>
-      <div className="login-portal-card" onClick={(e) => e.stopPropagation()}>
+    <div className="sheet-overlay" onClick={onCancel}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="login-title" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grabber" />
+        <button type="button" className="icon-btn sheet-close" onClick={onCancel} aria-label="Close">
+          <X size={18} />
+        </button>
 
-        <div className="portal-header">
-          <div className="brand-mark-sm">
-            <img src="/assets/chase-club-logo.jpg" alt="The Chase Club" />
+        <div className="sheet-header">
+          <div className="sheet-logo">
+            <img src="/assets/chase-club-logo.jpg" alt="" />
           </div>
-          <h2 className="portal-title">The Chase Club</h2>
-          <p className="portal-sub">Sign in to view runs and reserve your spot.</p>
+          <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : 'Join the crew'}</h2>
+          <p className="sheet-sub">
+            {tab === 'login' ? 'Sign in to request a run or play the games.' : 'Free and instant. No approval needed to sign up.'}
+          </p>
         </div>
 
-        <div className="auth-tab-switch">
-          <button type="button" className={tab === 'login' ? 'active' : ''} onClick={() => switchTab('login')}>Sign In</button>
-          <button type="button" className={tab === 'register' ? 'active' : ''} onClick={() => switchTab('register')}>Register</button>
+        <div className="segmented" role="tablist" style={{ marginBottom: 18 }}>
+          <button type="button" role="tab" aria-selected={tab === 'login'} className={tab === 'login' ? 'active' : ''} onClick={() => switchTab('login')}>Sign In</button>
+          <button type="button" role="tab" aria-selected={tab === 'register'} className={tab === 'register' ? 'active' : ''} onClick={() => switchTab('register')}>Register</button>
         </div>
 
         {error && (
-          <div className="form-error-banner">
+          <div className="form-error-banner" role="alert">
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
@@ -105,8 +109,9 @@ export default function LoginPortal({ onComplete, onCancel }) {
         {tab === 'login' && (
           <form onSubmit={handleLogin}>
             <div className="form-group">
-              <label>Gmail Address *</label>
+              <label htmlFor="login-email">Gmail Address</label>
               <input
+                id="login-email"
                 type="email"
                 name="chase-login-email"
                 required
@@ -115,11 +120,13 @@ export default function LoginPortal({ onComplete, onCancel }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
+                inputMode="email"
               />
             </div>
             <div className="form-group">
-              <label>Password *</label>
+              <label htmlFor="login-password">Password</label>
               <input
+                id="login-password"
                 type="password"
                 name="chase-login-password"
                 required
@@ -131,34 +138,37 @@ export default function LoginPortal({ onComplete, onCancel }) {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
               <Lock size={16} />
               <span>{busy ? 'Signing in…' : 'Sign In'}</span>
             </button>
 
-            <p className="portal-note">
-              New here? <button type="button" className="portal-inline-link" onClick={() => switchTab('register')}>Register for the website</button>
+            <p className="sheet-note">
+              New here? <button type="button" className="text-link" onClick={() => switchTab('register')}>Create an account</button>
             </p>
           </form>
         )}
 
         {tab === 'register' && (
-          <form onSubmit={handleRegister} className="portal-scroll-form">
+          <form onSubmit={handleRegister}>
             <div className="form-group">
-              <label>Your Name *</label>
+              <label htmlFor="reg-name">Your Name</label>
               <input
+                id="reg-name"
                 type="text"
                 required
                 className="input-field"
                 placeholder="Aarav Sharma"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
               />
             </div>
 
             <div className="form-group">
-              <label>Gmail Address *</label>
+              <label htmlFor="reg-email">Gmail Address</label>
               <input
+                id="reg-email"
                 type="email"
                 name="chase-register-email"
                 required
@@ -167,14 +177,16 @@ export default function LoginPortal({ onComplete, onCancel }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
+                inputMode="email"
               />
             </div>
 
             <div className="form-group">
-              <label>Mobile Number *</label>
+              <label htmlFor="reg-phone">Mobile Number</label>
               <div className="phone-input-wrap">
                 <span className="phone-prefix">+91</span>
                 <input
+                  id="reg-phone"
                   type="tel"
                   name="chase-register-phone"
                   required
@@ -191,8 +203,9 @@ export default function LoginPortal({ onComplete, onCancel }) {
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label>Password *</label>
+                <label htmlFor="reg-password">Password</label>
                 <input
+                  id="reg-password"
                   type="password"
                   name="chase-register-password"
                   required
@@ -204,8 +217,9 @@ export default function LoginPortal({ onComplete, onCancel }) {
                 />
               </div>
               <div className="form-group">
-                <label>Confirm Password *</label>
+                <label htmlFor="reg-confirm">Confirm Password</label>
                 <input
+                  id="reg-confirm"
                   type="password"
                   name="chase-register-confirm-password"
                   required
@@ -219,42 +233,33 @@ export default function LoginPortal({ onComplete, onCancel }) {
             </div>
 
             <div className="form-group">
-              <label>Instagram Handle (optional)</label>
+              <label htmlFor="reg-ig">Instagram Handle (optional)</label>
               <input
+                id="reg-ig"
                 type="text"
                 className="input-field"
                 placeholder="@aarav_runs"
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
               />
             </div>
 
-            <div className="form-group">
-              <label>Typical Pace</label>
-              <div className="pace-grid-selector">
-                {PACE_OPTIONS.map((p) => (
-                  <label key={p} className={`pace-option-card ${pace === p ? 'selected' : ''}`}>
-                    <input type="radio" name="paceGroup" checked={pace === p} onChange={() => setPace(p)} />
-                    <span>{p}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-              <span>{busy ? 'Creating account…' : 'Register For The Website'}</span>
+            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
+              <span>{busy ? 'Creating account…' : 'Create Account'}</span>
               <ArrowRight size={16} />
             </button>
 
-            <p className="portal-note">
-              Already registered? <button type="button" className="portal-inline-link" onClick={() => switchTab('login')}>Sign in instead</button>
+            <p className="sheet-note">
+              Already registered? <button type="button" className="text-link" onClick={() => switchTab('login')}>Sign in instead</button>
             </p>
           </form>
         )}
 
-        <div className="portal-guest-link">
-          <button type="button" onClick={onCancel}>
-            Or browse as guest without signing in &rarr;
+        <div className="sheet-footer-link">
+          <button type="button" className="text-link subtle" onClick={onCancel}>
+            Browse as guest &rarr;
           </button>
         </div>
       </div>

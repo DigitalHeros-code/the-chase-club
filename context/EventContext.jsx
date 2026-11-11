@@ -1,68 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from './AuthContext';
 import { useLiveSync } from './LiveSyncContext';
+import { splitRuns, runStats, startISO, withDisplayFields } from '../lib/runs';
 
 const EventContext = createContext();
 
-const initialDefaultEvents = [
-  {
-    id: 'evt-1',
-    title: 'Sunday Long Run — Lodhi Garden Loop',
-    dateDay: '21',
-    dateMonth: 'Sep',
-    time: 'Sun, 5:45 AM',
-    location: 'Lodhi Garden Gate 2, Delhi',
-    distance: '10K & 5K',
-    category: 'Sunday Long Run',
-    status: 'upcoming',
-    pacers: ['4:45/km', '5:30/km', '6:15/km', '7:00 Run-Walk'],
-    description: 'Delhi’s flagship morning community loop with pacers and hydration bag drop.'
-  },
-  {
-    id: 'evt-2',
-    title: 'Track Tuesdays — Speed & VO2 Max Intervals',
-    dateDay: '24',
-    dateMonth: 'Sep',
-    time: 'Tue, 6:00 AM',
-    location: 'Yamuna Sports Complex',
-    distance: 'Intervals (400m–1600m)',
-    category: 'Track & Intervals',
-    status: 'upcoming',
-    pacers: ['A-Pack: 6x800m', 'B-Pack: 8x400m', 'Intro Track'],
-    description: 'Interval ladders under morning lights. Cadence drills, hip mobility, and coached splits.'
-  },
-  {
-    id: 'evt-3',
-    title: 'The Chase 10K — Season Opener Race',
-    dateDay: '12',
-    dateMonth: 'Oct',
-    time: 'Sun, 6:00 AM',
-    location: 'India Gate Circuit, Kartavya Path',
-    distance: '10K Official',
-    category: 'Official Race',
-    status: 'upcoming',
-    pacers: ['RFID Chip Timed', 'Finisher Medals', 'Post-Race Brunch'],
-    description: 'Official timed road race with finisher medals, recovery brunch, and timing certificates.'
-  },
-  {
-    id: 'evt-4',
-    title: 'Sunrise Recovery & Guided Mobility Flow',
-    dateDay: '15',
-    dateMonth: 'Oct',
-    time: 'Wed, 6:15 AM',
-    location: 'Nehru Park Chanakyapuri',
-    distance: '5K Easy Shakeout',
-    category: 'Recovery & Mobility',
-    status: 'ongoing',
-    pacers: ['Conversational Zone 2', 'Guided Hip Mobility', 'All Levels'],
-    description: 'Easy conversational 5K shakeout followed by 25-minute runner mobility flow.'
-  }
-];
-
 export function EventProvider({ children }) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const liveEvent = useLiveSync();
   const [events, setEvents] = useState([]);
   const [registrations, setRegistrations] = useState([]);
@@ -70,15 +16,16 @@ export function EventProvider({ children }) {
   // Next run is unset (null) until an admin explicitly configures it — never a fabricated default.
   const [nextRun, setNextRun] = useState({ dateTimeISO: null, location: '' });
 
-  const isApproved = user?.status === 'approved';
+  const isAdmin = user?.role === 'admin';
+  const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
 
-  // Events are re-fetched whenever sign-in/approval state changes. Unapproved
-  // viewers are never sent full event details — the server itself only
-  // returns a theme name for them — so there is nothing sensitive cached
-  // client-side either.
-  const loadEvents = useCallback(async (email) => {
+  // Events are re-fetched whenever sign-in state or any join request
+  // changes. The server works out who is asking from the verified session
+  // token and only sends full details for runs that person is approved
+  // for — everything else arrives as a locked teaser (theme + date).
+  const loadEvents = useCallback(async () => {
     try {
-      const res = await fetch(`/api/events${email ? `?email=${encodeURIComponent(email)}` : ''}`);
+      const res = await fetch('/api/events', { headers: authHeader });
       if (res.ok) {
         const data = await res.json();
         setEvents(data.events || []);
@@ -86,15 +33,18 @@ export function EventProvider({ children }) {
     } catch (err) {
       setEvents([]);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
-    loadEvents(user?.email);
-  }, [user?.email, isApproved, loadEvents]);
+    loadEvents();
+  }, [user?.email, loadEvents]);
 
+  // Only admins see the RSVP roster (it carries every runner's mobile
+  // number and Instagram handle), so only admins fetch it.
   const loadRegistrations = useCallback(async () => {
+    if (!isAdmin || !token) return;
     try {
-      const regRes = await fetch('/api/registrations');
+      const regRes = await fetch('/api/registrations', { headers: authHeader });
       if (regRes.ok) {
         const regData = await regRes.json();
         if (regData.registrations) {
@@ -106,11 +56,11 @@ export function EventProvider({ children }) {
       const localReg = localStorage.getItem('chase_event_registrations');
       if (localReg) setRegistrations(JSON.parse(localReg));
     }
-  }, []);
+  }, [isAdmin, token]);
 
   const loadSettings = useCallback(async () => {
     try {
-      const settingsRes = await fetch('/api/settings');
+      const settingsRes = await fetch('/api/settings', { headers: authHeader });
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
         if (settingsData.settings?.nextRun) {
@@ -122,16 +72,17 @@ export function EventProvider({ children }) {
       const localNextRun = localStorage.getItem('chase_next_run');
       if (localNextRun) setNextRun(JSON.parse(localNextRun));
     }
-  }, []);
+  }, [token]);
 
-  // Live-pushed updates: an admin action instantly re-fetches just the
-  // affected slice for every connected tab — no polling.
+  // liveEvent comes from a short poll against a shared version counter
+  // (see LiveSyncContext) — when it flags a changed collection, re-fetch
+  // just that slice for this tab.
   useEffect(() => {
-    if (!liveEvent) return;
-    if (liveEvent.type === 'events') loadEvents(user?.email);
-    if (liveEvent.type === 'settings') loadSettings();
-    if (liveEvent.type === 'registrations') loadRegistrations();
-  }, [liveEvent, loadEvents, loadSettings, loadRegistrations, user?.email]);
+    if (!liveEvent?.types) return;
+    if (liveEvent.types.includes('events') || liveEvent.types.includes('requests')) loadEvents();
+    if (liveEvent.types.includes('settings') || liveEvent.types.includes('requests')) loadSettings();
+    if (liveEvent.types.includes('registrations')) loadRegistrations();
+  }, [liveEvent, loadEvents, loadSettings, loadRegistrations]);
 
   // Sync registrations + next-run settings on mount
   useEffect(() => {
@@ -155,7 +106,7 @@ export function EventProvider({ children }) {
     try {
       await fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         body: JSON.stringify({ nextRun: payload })
       });
     } catch (e) {
@@ -171,7 +122,7 @@ export function EventProvider({ children }) {
     try {
       await fetch('/api/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         body: JSON.stringify({ action: 'clear_next_run' })
       });
     } catch (e) {
@@ -180,21 +131,20 @@ export function EventProvider({ children }) {
   };
 
   const addEvent = async (newEvent) => {
-    const eventWithId = {
+    const eventWithId = withDisplayFields({
       ...newEvent,
       id: 'evt-' + Date.now(),
       status: newEvent.status || 'upcoming'
-    };
-    
+    });
+
     // Update local state immediately
-    const updated = [eventWithId, ...events];
-    setEvents(updated);
+    setEvents((prev) => [eventWithId, ...prev]);
 
     // Post to shared server-side API so all other users/devices receive it
     try {
       await fetch('/api/events', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         body: JSON.stringify(eventWithId)
       });
     } catch (e) {
@@ -204,13 +154,26 @@ export function EventProvider({ children }) {
     return eventWithId;
   };
 
+  const updateEvent = async (id, changes) => {
+    setEvents((prev) => prev.map((e) => (e.id === id ? withDisplayFields({ ...e, ...changes, id }) : e)));
+    try {
+      await fetch('/api/events', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authHeader },
+        body: JSON.stringify({ ...changes, id })
+      });
+    } catch (e) {
+      console.warn('Sync update to server failed:', e);
+    }
+  };
+
   const removeEvent = async (id) => {
-    const updated = events.filter(e => e.id !== id);
-    setEvents(updated);
+    setEvents((prev) => prev.filter((e) => e.id !== id));
 
     try {
       await fetch(`/api/events?id=${encodeURIComponent(id)}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: authHeader
       });
     } catch (e) {
       console.warn('Sync delete to server failed:', e);
@@ -223,7 +186,7 @@ export function EventProvider({ children }) {
     try {
       await fetch('/api/events', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         body: JSON.stringify({ action: 'clear_all' })
       });
     } catch (e) {
@@ -231,16 +194,42 @@ export function EventProvider({ children }) {
     }
   };
 
-  const resetDefaultEvents = async () => {
-    setEvents(initialDefaultEvents);
+  // Upcoming vs. past is worked out from each run's date, so a run moves
+  // into the run log on its own once it has happened. Re-evaluated every
+  // minute so an open tab rolls over without a refresh.
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setClock(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  const { upcoming: upcomingRuns, past: pastRuns } = useMemo(() => splitRuns(events, clock), [events, clock]);
+  const stats = useMemo(() => runStats(events, clock), [events, clock]);
+
+  // The countdown targets the admin's manual "Next Run" setting when one is
+  // set; otherwise it follows the earliest upcoming run on the schedule.
+  const effectiveNextRun = useMemo(() => {
+    if (nextRun?.dateTimeISO && Date.parse(nextRun.dateTimeISO) > clock) return nextRun;
+    const next = upcomingRuns.find((e) => e.dateISO);
+    if (next) return { dateTimeISO: startISO(next.dateISO, next.startTime), location: next.venue || next.location || '' };
+    return { dateTimeISO: null, location: '' };
+  }, [nextRun, upcomingRuns, clock]);
+
+  // Ask Club Admin to join one upcoming run. Returns { success, error }.
+  const requestRun = async (runId) => {
+    if (!token) return { success: false, error: 'Sign in to send a request.' };
     try {
-      await fetch('/api/events', {
+      const res = await fetch('/api/requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'reset' })
+        headers: { 'Content-Type': 'application/json', ...authHeader },
+        body: JSON.stringify({ type: 'run', runId })
       });
-    } catch (e) {
-      console.warn('Sync reset to server failed:', e);
+      const data = await res.json();
+      if (!res.ok || !data.success) return { success: false, error: data.error || 'Could not send the request.' };
+      setEvents((prev) => prev.map((e) => (e.id === runId && e.locked ? { ...e, request: data.request.status } : e)));
+      if (data.request.status === 'approved') loadEvents();
+      return { success: true, status: data.request.status };
+    } catch (err) {
+      return { success: false, error: 'Network error. Please try again.' };
     }
   };
 
@@ -257,7 +246,7 @@ export function EventProvider({ children }) {
     try {
       await fetch('/api/registrations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeader },
         body: JSON.stringify(newReg)
       });
     } catch (e) {
@@ -270,14 +259,19 @@ export function EventProvider({ children }) {
   return (
     <EventContext.Provider value={{
       events,
+      upcomingRuns,
+      pastRuns,
+      stats,
       registrations,
       isLoaded,
       addEvent,
+      updateEvent,
       removeEvent,
       removeAllEvents,
-      resetDefaultEvents,
       registerForEvent,
+      requestRun,
       nextRun,
+      effectiveNextRun,
       updateNextRun,
       clearNextRun
     }}>

@@ -3,7 +3,6 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import Navbar from '../../components/Navbar';
-import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 
 export default function LoginPage() {
@@ -23,13 +22,9 @@ export default function LoginPage() {
 
   return (
     <>
-      <Navbar />
-      <main style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 16px' }}>
-        <div style={{ width: '100%', maxWidth: 500 }}>
-          <LoginPortal onComplete={handleComplete} onCancel={handleCancel} />
-        </div>
-      </main>
-      <Footer />
+      <Navbar onOpenLogin={() => {}} />
+      <main style={{ minHeight: '60vh' }} />
+      <LoginPortal onComplete={handleComplete} onCancel={handleCancel} />
     </>
   );
 }

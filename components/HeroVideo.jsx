@@ -4,7 +4,7 @@ import React from 'react';
 
 export default function HeroVideo() {
   return (
-    <div className="hero-media">
+    <div className="hero-media" aria-hidden="true">
       <video
         className="hero-media-video"
         src="/assets/video/hero-mobile.mp4"
@@ -13,7 +13,7 @@ export default function HeroVideo() {
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
       />
       <div className="hero-media-scrim" />
     </div>

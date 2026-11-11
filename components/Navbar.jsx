@@ -6,19 +6,44 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import AdminLoginForm from './AdminLoginForm';
-import { Sun, Moon, Shield, User, LogOut, Menu, X, Calendar } from 'lucide-react';
+import {
+  Sun, Moon, Shield, User, LogOut, Home, CalendarDays, Gamepad2,
+  ChevronRight, X, LogIn, AtSign, MessageCircle
+} from 'lucide-react';
 
+const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
+const WHATSAPP_URL = 'https://chat.whatsapp.com/FragqSRzuKQIxEHsNAs9EQ';
+
+function initialsOf(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
+}
+
+// App chrome for every page: a glass app bar on top and, on phones, a
+// floating glass tab bar at the bottom. The account sheet replaces the old
+// hamburger drawer and holds sign-in, theme, admin access and sign-out.
 export default function Navbar({ onOpenRegister, onOpenLogin }) {
   const { theme, toggleTheme } = useTheme();
-  const { user, logout, isAdmin, isApproved, isPending } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout, isAdmin } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
+  const tabs = [
+    { href: '/', label: 'Home', icon: Home },
+    { href: '/events', label: 'Runs', icon: CalendarDays },
+    { href: '/games', label: 'Games', icon: Gamepad2 },
+    ...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])
+  ];
+  const isActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
+
+  const closeAccount = () => setAccountOpen(false);
+
   const openLogin = () => {
-    setMobileMenuOpen(false);
+    closeAccount();
     if (onOpenLogin) onOpenLogin();
+    else router.push('/login');
   };
 
   const handleAdminLoginSuccess = () => {
@@ -26,137 +51,151 @@ export default function Navbar({ onOpenRegister, onOpenLogin }) {
     router.push('/admin');
   };
 
+  const statusPill = user
+    ? user.role === 'admin'
+      ? { cls: 'admin', label: 'Admin' }
+      : { cls: 'approved', label: 'Member' }
+    : null;
+
+  const initials = user ? initialsOf(user.name) : '';
+
   return (
     <>
       {showAdminLogin && (
         <AdminLoginForm onClose={() => setShowAdminLogin(false)} onSuccess={handleAdminLoginSuccess} />
       )}
-      <header className="site-navbar">
-      <div className="container nav-flex">
-        <Link href="/" className="nav-brand">
-          <div className="brand-logo-large">
-            <img src="/assets/chase-club-logo.jpg" alt="The Chase Club Logo" />
-          </div>
-          <div className="brand-text-block">
-            <span className="brand-title">The Chase Club</span>
-            <span className="brand-city">DELHI &bull; DAWN CREW</span>
-          </div>
-        </Link>
 
-        <nav className="nav-menu-desktop">
-          <Link href="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>Home</Link>
-          <Link href="/events" className={`nav-link ${pathname === '/events' ? 'active' : ''}`}>
-            <Calendar size={14} style={{ marginRight: 4, verticalAlign: 'text-bottom' }} />
-            Events
-          </Link>
-          <Link href="/#purpose" className="nav-link">About</Link>
-          <Link href="/#community" className="nav-link">Community</Link>
-          {isAdmin && (
-            <Link href="/admin" className={`nav-link admin-pill ${pathname === '/admin' ? 'active' : ''}`}>
-              <Shield size={14} /> Admin
-            </Link>
-          )}
-        </nav>
-
-        <div className="nav-tools-desktop">
-          <button
-            onClick={toggleTheme}
-            className="theme-toggle-btn"
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
-
-          {user ? (
-            <div className="user-dropdown">
-              <div className="user-badge">
-                <User size={13} />
-                <span>{user.name?.split(' ')[0]}</span>
-                {user.role === 'admin' && <span className="admin-tag">ADMIN</span>}
-                {isPending && <span className="status-chip">PENDING</span>}
-              </div>
-              <button onClick={logout} className="logout-btn" title="Sign Out">
-                <LogOut size={15} />
-              </button>
-            </div>
-          ) : onOpenLogin ? (
-            <button onClick={onOpenLogin} className="btn btn-secondary btn-sm">
-              Sign In
-            </button>
-          ) : (
-            <Link href="/login" className="btn btn-secondary btn-sm">
-              Sign In
-            </Link>
-          )}
-
-          {isApproved && onOpenRegister && (
-            <button onClick={onOpenRegister} className="btn btn-primary btn-sm">
-              <span>Join Next Run</span>
-            </button>
-          )}
-
-          {!isAdmin && pathname !== '/admin' && (
-            <button
-              onClick={() => setShowAdminLogin(true)}
-              className="theme-toggle-btn"
-              title="Admin Login"
-            >
-              <Shield size={16} />
-            </button>
-          )}
-        </div>
-
-        <button className="mobile-hamburger" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle menu">
-          {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
-      </div>
-
-      {mobileMenuOpen && (
-        <div className="mobile-drawer">
-          <Link href="/" onClick={() => setMobileMenuOpen(false)} className="mobile-nav-link">Home</Link>
-          <Link href="/events" onClick={() => setMobileMenuOpen(false)} className="mobile-nav-link">Events</Link>
-          <Link href="/#purpose" onClick={() => setMobileMenuOpen(false)} className="mobile-nav-link">About</Link>
-          <Link href="/#community" onClick={() => setMobileMenuOpen(false)} className="mobile-nav-link">Community</Link>
-          {isAdmin && (
-            <Link href="/admin" onClick={() => setMobileMenuOpen(false)} className="mobile-nav-link">Admin Portal</Link>
-          )}
-
-          <div className="mobile-drawer-bottom">
-            <button onClick={toggleTheme} className="theme-toggle-btn" style={{ width: '100%', justifyContent: 'center' }}>
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-              <span style={{ display: 'inline', marginLeft: 8 }}>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+      {accountOpen && (
+        <div className="sheet-overlay" onClick={closeAccount}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Account" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grabber" />
+            <button type="button" className="icon-btn sheet-close" onClick={closeAccount} aria-label="Close">
+              <X size={18} />
             </button>
 
             {user ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Hi, {user.name}</span>
-                <button onClick={logout} className="btn btn-secondary btn-sm">Sign Out</button>
+              <div className="profile-head">
+                <div className="avatar-lg">{initials}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="profile-name">{user.name}</div>
+                  <div className="profile-meta">{user.email || (user.phone ? `+91 ${user.phone}` : '')}</div>
+                  {statusPill && <span className={`status-pill ${statusPill.cls}`}>{statusPill.label}</span>}
+                </div>
               </div>
-            ) : onOpenLogin ? (
-              <button onClick={openLogin} className="btn btn-secondary btn-block">Sign In</button>
             ) : (
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="btn btn-secondary btn-block">Sign In</Link>
+              <div className="profile-head">
+                <div className="avatar-lg ghost"><User size={24} /></div>
+                <div>
+                  <div className="profile-name">Welcome, runner</div>
+                  <div className="profile-meta" style={{ wordBreak: 'normal' }}>Sign up free, then request to join a run.</div>
+                </div>
+              </div>
             )}
 
-            {isApproved && onOpenRegister && (
-              <button onClick={() => { setMobileMenuOpen(false); onOpenRegister(); }} className="btn btn-primary btn-block">
-                Join The Next Run
+            {!user && (
+              <button type="button" onClick={openLogin} className="btn btn-accent btn-block">
+                <LogIn size={17} /><span>Sign In / Register</span>
               </button>
             )}
 
-            {!isAdmin && pathname !== '/admin' && (
-              <button
-                onClick={() => { setMobileMenuOpen(false); setShowAdminLogin(true); }}
-                className="btn btn-secondary btn-block"
-              >
-                <Shield size={14} />
-                <span>Admin Login</span>
+            <div className="list-group">
+              <button type="button" className="list-row" onClick={toggleTheme} role="switch" aria-checked={theme === 'dark'}>
+                <span className="list-icon">{theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}</span>
+                <span className="list-label">Dark Mode</span>
+                <span className={`switch ${theme === 'dark' ? 'on' : ''}`} aria-hidden="true"><span className="switch-knob" /></span>
+              </button>
+
+              {isAdmin ? (
+                <Link href="/admin" className="list-row" onClick={closeAccount}>
+                  <span className="list-icon"><Shield size={16} /></span>
+                  <span className="list-label">Admin Control Centre</span>
+                  <ChevronRight size={18} className="list-chevron" />
+                </Link>
+              ) : pathname !== '/admin' && (
+                <button type="button" className="list-row" onClick={() => { closeAccount(); setShowAdminLogin(true); }}>
+                  <span className="list-icon"><Shield size={16} /></span>
+                  <span className="list-label">Admin Login</span>
+                  <ChevronRight size={18} className="list-chevron" />
+                </button>
+              )}
+
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="list-row">
+                <span className="list-icon"><AtSign size={16} /></span>
+                <span className="list-label">Follow @thechaseeclub</span>
+                <ChevronRight size={18} className="list-chevron" />
+              </a>
+
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="list-row">
+                <span className="list-icon"><MessageCircle size={16} /></span>
+                <span className="list-label">Join the WhatsApp Community</span>
+                <ChevronRight size={18} className="list-chevron" />
+              </a>
+            </div>
+
+            {user && (
+              <button type="button" onClick={() => { closeAccount(); logout(); }} className="btn btn-secondary btn-block btn-danger-soft">
+                <LogOut size={16} /><span>Sign Out</span>
               </button>
             )}
           </div>
         </div>
       )}
+
+      <header className="app-bar">
+        <div className="container app-bar-inner">
+          <Link href="/" className="brand" aria-label="The Chase Club home">
+            <div className="brand-logo">
+              <img src="/assets/chase-club-logo.jpg" alt="" />
+            </div>
+            <div className="brand-text">
+              <span className="brand-title">The Chase Club</span>
+              <span className="brand-sub">DELHI · DAWN CREW</span>
+            </div>
+          </Link>
+
+          <nav className="app-bar-links" aria-label="Primary">
+            {tabs.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} className={isActive(href) ? 'active' : ''}>
+                <Icon size={15} />{label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="app-bar-tools">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="icon-btn"
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccountOpen(true)}
+              className={`avatar-btn ${user ? 'signed-in' : ''}`}
+              aria-label="Account"
+            >
+              {user ? initials : <User size={18} />}
+            </button>
+          </div>
+        </div>
       </header>
+
+      <nav className="tab-bar" aria-label="Primary">
+        {tabs.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className={`tab-item ${isActive(href) ? 'active' : ''}`} aria-current={isActive(href) ? 'page' : undefined}>
+            <span className="tab-icon"><Icon size={21} strokeWidth={isActive(href) ? 2.4 : 2} /></span>
+            <span>{label}</span>
+          </Link>
+        ))}
+        <button type="button" className={`tab-item ${accountOpen ? 'active' : ''}`} onClick={() => setAccountOpen(true)}>
+          <span className="tab-icon">
+            {user ? <span className="tab-avatar">{initials}</span> : <User size={21} />}
+          </span>
+          <span>{user ? 'Me' : 'Sign In'}</span>
+        </button>
+      </nav>
     </>
   );
 }

@@ -12,6 +12,7 @@ desktop.ini
 # Node / Build outputs
 node_modules/
 .next/
+.next-check/
 out/
 .vercel/
 dist/

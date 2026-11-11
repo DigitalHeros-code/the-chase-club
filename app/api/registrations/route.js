@@ -1,31 +1,42 @@
 import { NextResponse } from 'next/server';
-import { broadcast } from '../../../lib/liveBus';
-import { readJSON, writeJSON } from '../../../lib/fileStore';
+import { loadCollection, saveCollection } from '../../../lib/store';
+import { requireAdmin, requireSession } from '../../../lib/session';
 
-// Backed by data/registrations.json so it survives a server restart.
-let serverRegistrations = readJSON('registrations.json', []);
+const REGISTRATIONS_KEY = 'registrations';
 
-function persistRegistrations() {
-  writeJSON('registrations.json', serverRegistrations);
-}
-
-export async function GET() {
-  return NextResponse.json({ success: true, registrations: serverRegistrations });
+// RSVPs contain each runner's mobile number and Instagram handle — only the
+// admin dashboard gets to list them.
+export async function GET(request) {
+  if (!requireAdmin(request)) {
+    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
+  }
+  const registrations = await loadCollection(REGISTRATIONS_KEY, []);
+  return NextResponse.json({ success: true, registrations });
 }
 
 export async function POST(request) {
+  if (!requireSession(request)) {
+    return NextResponse.json({ success: false, error: 'Sign-in required.' }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
+    const registrations = await loadCollection(REGISTRATIONS_KEY, []);
+    const clip = (v, max) => String(v ?? '').trim().slice(0, max);
     const newReg = {
-      ...body,
+      firstName: clip(body.firstName, 60),
+      lastName: clip(body.lastName, 60),
+      mobile: clip(body.mobile, 20),
+      instagram: clip(body.instagram, 60),
+      pace: clip(body.pace, 40),
+      selectedEvent: clip(body.selectedEvent, 160),
       id: 'reg-' + Date.now(),
       registeredAt: new Date().toISOString()
     };
-    serverRegistrations = [newReg, ...serverRegistrations];
-    persistRegistrations();
-    broadcast('registrations');
-    return NextResponse.json({ success: true, registration: newReg, registrations: serverRegistrations });
+    const updated = [newReg, ...registrations];
+    await saveCollection(REGISTRATIONS_KEY, updated);
+    return NextResponse.json({ success: true, registration: newReg });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Something went wrong. Please try again.' }, { status: 500 });
   }
 }
