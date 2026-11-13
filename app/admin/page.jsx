@@ -286,7 +286,7 @@ export default function AdminPage() {
               {pendingCount > 0 && <span className="count-pill">{pendingCount} pending</span>}
             </div>
             <p className="card-hint">
-              Approving a run request shows that runner the run&apos;s full details and meet point, and lets them play the games. A games request only unlocks the games.
+              Approving a run request shows that runner the run&apos;s full details and meet point. Games are open to everyone, so no games approval is needed.
             </p>
 
             <div className="filter-rail" role="tablist">

@@ -61,7 +61,7 @@ const PILLARS = [
 const STEPS = [
   { icon: ShieldCheck, title: 'Create your free account', body: 'Register with your name, Gmail and mobile number. Your account works straight away, with no approval needed.' },
   { icon: Clock, title: 'Request to join a run', body: 'Pick an upcoming run and send a request. Club Admin reviews each one to keep sessions safe and community-first.' },
-  { icon: Footprints, title: 'Get approved & show up', body: 'Once approved you see the meet point and full details for that run, and you can play the club games too.' }
+  { icon: Footprints, title: 'Get approved & show up', body: 'Once approved you see the meet point and full details for that run.' }
 ];
 
 const ZERO_TIME = { days: '00', hours: '00', mins: '00', secs: '00' };

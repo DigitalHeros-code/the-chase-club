@@ -55,7 +55,7 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
               ? 'Your request is with Club Admin. The meet point, distance and full details appear here the moment you are approved. No need to refresh.'
               : state === 'rejected'
                 ? 'Club Admin did not approve your request for this run. Reach out to the crew if you think this is a mistake.'
-                : 'Send a request to join. Once Club Admin approves it, you get the meet point, distance and full details, plus access to the club games.'}
+                : 'Send a request to join. Once Club Admin approves it, you get the meet point, distance and full details.'}
           </p>
 
           <div className="ticket-meta">

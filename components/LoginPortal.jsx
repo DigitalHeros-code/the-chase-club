@@ -90,7 +90,7 @@ export default function LoginPortal({ onComplete, onCancel }) {
           </div>
           <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : 'Join the crew'}</h2>
           <p className="sheet-sub">
-            {tab === 'login' ? 'Sign in to request a run or play the games.' : 'Free and instant. No approval needed to sign up.'}
+            {tab === 'login' ? 'Sign in to request a run.' : 'Free and instant. No approval needed to sign up.'}
           </p>
         </div>
 

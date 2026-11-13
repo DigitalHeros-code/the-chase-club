@@ -1,46 +1,35 @@
 import { NextResponse } from 'next/server';
 import { getSessionFromRequest, signSession } from '../../../lib/session';
-import { getAccess } from '../../../lib/access';
 import { getUserByEmail } from '../../../lib/serverStore';
 import { GAME_APP_URL, GAME_PATHS, GAME_PASS_TTL_SECONDS } from '../../../lib/games';
 
 export const dynamic = 'force-dynamic';
 
-// Tells the Games page where this person stands, and — only if Club Admin
-// has approved them (for a run, or for the games directly) — the links to
-// play, each carrying a signed pass that expires after a few hours.
+// Games are open to everyone: no sign-in or approval needed. Every visitor
+// gets play links carrying a signed, expiring pass. Signed-in members play
+// under their own name; only the club admin also gets the organizer (host) link.
 export async function GET(request) {
   const session = getSessionFromRequest(request);
-  if (!session) {
-    return NextResponse.json({ success: true, signedIn: false, access: false, status: null });
-  }
+  const isAdmin = session?.role === 'admin';
 
-  const access = await getAccess(session);
-  if (!access.gamesAccess) {
-    return NextResponse.json({ success: true, signedIn: true, access: false, status: access.gamesStatus });
-  }
+  let name = 'Player';
+  if (isAdmin) name = 'Club Admin';
+  else if (session?.email) name = (await getUserByEmail(session.email))?.name || 'Runner';
 
-  const user = access.isAdmin ? null : await getUserByEmail(access.email);
   // `kind` marks this as a game pass: lib/session.js refuses to accept it
   // as a website sign-in, so a pass that leaks from a URL can't be used to
-  // act as the member here.
+  // act as a member here.
   const pass = signSession(
-    {
-      kind: 'game-pass',
-      email: access.email,
-      admin: access.isAdmin,
-      name: access.isAdmin ? 'Club Admin' : user?.name || 'Runner'
-    },
+    { kind: 'game-pass', email: session?.email || 'guest', admin: isAdmin, name },
     GAME_PASS_TTL_SECONDS
   );
   // The pass rides in the URL fragment (#pass=), which browsers never send
-  // to a server: it stays out of hosting logs and Referer headers. Only the
-  // club admin gets the organizer (host) link.
+  // to a server, so it stays out of hosting logs and Referer headers.
   const fragment = `#pass=${encodeURIComponent(pass)}`;
   const links = Object.fromEntries(Object.entries(GAME_PATHS).map(([id, path]) => [id, {
     playUrl: `${GAME_APP_URL}/${path}${fragment}`,
-    ...(access.isAdmin ? { hostUrl: `${GAME_APP_URL}/${path}/admin${fragment}` } : {})
+    ...(isAdmin ? { hostUrl: `${GAME_APP_URL}/${path}/admin${fragment}` } : {})
   }]));
 
-  return NextResponse.json({ success: true, signedIn: true, access: true, status: 'approved', links });
+  return NextResponse.json({ success: true, signedIn: Boolean(session), access: true, status: 'open', links });
 }

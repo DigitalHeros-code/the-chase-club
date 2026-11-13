@@ -1,18 +1,15 @@
 import { NextResponse } from 'next/server';
 import { verifySession } from '../../../../lib/session';
-import { getAccess } from '../../../../lib/access';
+import { normalizeEmail } from '../../../../lib/serverStore';
 import { GAME_APP_URL } from '../../../../lib/games';
 import { clientIp, rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
 
-// The game app calls this with the pass it was opened with (#pass=...), to
-// confirm the player is an approved club member:
+// The game app calls this with the pass it was opened with (#pass=...):
 //   GET /api/games/verify?pass=<pass>  ->  { valid: true, name, admin } | { valid: false }
-// The game server checks every player from one IP, so the per-IP cap is
-// high; it only exists to stop someone hammering the endpoint.
-// Access is re-checked live, so a pass stops working the moment Club Admin
-// rejects the person.
+// Games are open to everyone, so any genuine, unexpired pass from /api/games
+// is valid. Admin (host) rights still require the configured admin email.
 const cors = {
   'Access-Control-Allow-Origin': GAME_APP_URL,
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -33,9 +30,7 @@ export async function GET(request) {
     return NextResponse.json({ valid: false }, { status: 401, headers: cors });
   }
 
-  const access = await getAccess({ email: payload.email, role: payload.admin ? 'admin' : 'member' });
-  if (!access.gamesAccess) {
-    return NextResponse.json({ valid: false }, { status: 401, headers: cors });
-  }
-  return NextResponse.json({ valid: true, name: payload.name, admin: access.isAdmin }, { headers: cors });
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const admin = Boolean(payload.admin && adminEmail && normalizeEmail(payload.email) === normalizeEmail(adminEmail));
+  return NextResponse.json({ valid: true, name: payload.name || 'Player', admin, ...(admin ? { email: normalizeEmail(adminEmail) } : {}) }, { headers: cors });
 }

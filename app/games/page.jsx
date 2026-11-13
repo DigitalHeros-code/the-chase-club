@@ -5,14 +5,12 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import { useAuth } from '../../context/AuthContext';
-import { useLiveSync } from '../../context/LiveSyncContext';
-import { MapPin, Radar, Timer, Users, ArrowRight, Shield, Biohazard, House, Package, Compass, KeyRound, Trophy, Lock, Hourglass, Ban } from 'lucide-react';
+import { MapPin, Radar, Timer, Users, ArrowRight, Shield, Biohazard, House, Package, Compass, KeyRound, Trophy } from 'lucide-react';
 import styles from './games.module.css';
 
-// The games run as their own web app. Its address is deliberately not in
-// this file: /api/games only sends the play links (with a signed, expiring
-// pass) to people Club Admin has approved, for a run or for the games.
-// Each game has its own address and organizer portal inside that app.
+// The games run as their own web app and are open to everyone: /api/games
+// hands every visitor play links with a signed, expiring pass. Only the
+// club admin also gets each game's organizer (host) link.
 
 const GAMES = [
   {
@@ -82,58 +80,25 @@ const INFECTION_BLIPS = [
 ];
 
 export default function GamesPage() {
-  const { user, token, loading } = useAuth();
-  const liveEvent = useLiveSync();
+  const { token, loading } = useAuth();
   const [showLoginPortal, setShowLoginPortal] = useState(false);
-  // { access, status, links } as decided by the server for this person.
-  const [gate, setGate] = useState({ access: false, status: null, links: null });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  // Play links (with a signed pass) from the server. Open to everyone.
+  const [links, setLinks] = useState(null);
 
-  const loadGate = useCallback(async () => {
-    if (!token) {
-      setGate({ access: false, status: null, links: null });
-      return;
-    }
+  const loadLinks = useCallback(async () => {
     try {
-      const res = await fetch('/api/games', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const res = await fetch('/api/games', { headers, cache: 'no-store' });
       const data = await res.json();
-      if (data.success) setGate({ access: Boolean(data.access), status: data.status || null, links: data.links || null });
+      if (data.success) setLinks(data.links || null);
     } catch (err) {
-      // keep the last known state; retried on the next live tick
+      // keep the last known links
     }
   }, [token]);
 
   useEffect(() => {
-    if (!loading) loadGate();
-  }, [loading, loadGate]);
-
-  // Unlocks (or locks) within a few seconds of Club Admin's decision.
-  useEffect(() => {
-    if (liveEvent?.types?.includes('requests')) loadGate();
-  }, [liveEvent, loadGate]);
-
-  const requestAccess = async () => {
-    if (!user) {
-      setShowLoginPortal(true);
-      return;
-    }
-    setError('');
-    setBusy(true);
-    try {
-      const res = await fetch('/api/requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ type: 'games' })
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) setError(data.error || 'Could not send the request.');
-      await loadGate();
-    } catch (err) {
-      setError('Network error. Please try again.');
-    }
-    setBusy(false);
-  };
+    if (!loading) loadLinks();
+  }, [loading, loadLinks]);
 
   return (
     <>
@@ -152,38 +117,6 @@ export default function GamesPage() {
               Games built for the crew. Get outside, run and play. Open one on your phone and join with a room code.
             </p>
           </header>
-
-          {!gate.access && (
-            <div className={`${styles.gate} glass-panel`} role="status">
-              <div className="badge-ink">
-                {gate.status === 'pending' ? <Hourglass size={20} /> : gate.status === 'rejected' ? <Ban size={20} /> : <Lock size={20} />}
-              </div>
-              <div className={styles.gateText}>
-                <h2>
-                  {gate.status === 'pending'
-                    ? 'Request pending'
-                    : gate.status === 'rejected'
-                      ? 'Request not approved'
-                      : 'Games are for approved members'}
-                </h2>
-                <p>
-                  {gate.status === 'pending'
-                    ? 'Your request is with Club Admin. The games unlock here the moment you are approved. No need to refresh.'
-                    : gate.status === 'rejected'
-                      ? 'Club Admin did not approve your request to play. Reach out to the crew if you think this is a mistake.'
-                      : user
-                        ? 'Anyone approved for a run can play. Not on a run yet? Send a request here and Club Admin will review it.'
-                        : 'Create a free account, then send a request to play. Anyone approved for a run gets the games too.'}
-                </p>
-                {error && <p className={styles.gateError} role="alert">{error}</p>}
-              </div>
-              {!gate.status && (
-                <button type="button" onClick={requestAccess} disabled={busy} className="btn btn-accent">
-                  <span>{busy ? 'Sending…' : user ? 'Request to play' : 'Sign in to request'}</span> <ArrowRight size={16} />
-                </button>
-              )}
-            </div>
-          )}
 
           <div className={styles.grid}>
             {GAMES.map((game) => (
@@ -230,21 +163,22 @@ export default function GamesPage() {
                     ))}
                   </ul>
 
-                  {gate.access && gate.links?.[game.id] ? (
+                  {links?.[game.id] ? (
                     <div className={styles.actions}>
-                      <a href={gate.links[game.id].playUrl} className="btn btn-accent" target="_blank" rel="noopener noreferrer">
+                      <a href={links[game.id].playUrl} className="btn btn-accent" target="_blank" rel="noopener noreferrer">
                         <span>Play now</span> <ArrowRight size={16} />
                       </a>
-                      {gate.links[game.id].hostUrl && (
-                        <a href={gate.links[game.id].hostUrl} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                      {links[game.id].hostUrl && (
+                        <a href={links[game.id].hostUrl} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
                           <Shield size={15} /> <span>Host</span>
                         </a>
                       )}
                     </div>
                   ) : (
-                    <div className={styles.locked}>
-                      <Lock size={14} />
-                      <span>{gate.status === 'pending' ? 'Unlocks when your request is approved' : 'Locked. Approved members only'}</span>
+                    <div className={styles.actions}>
+                      <button type="button" className="btn btn-accent" disabled>
+                        <span>Loading…</span>
+                      </button>
                     </div>
                   )}
                   {game.hostNote && <p className={styles.note}>{game.hostNote}</p>}
