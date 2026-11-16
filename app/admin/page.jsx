@@ -11,14 +11,69 @@ import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
 import {
   Shield, Plus, Trash2, RefreshCw, Calendar, MapPin, Clock, Users,
-  LogOut, AlertTriangle, CheckCircle2, X, Eye, Check, Ban, UserCheck, Timer, Gamepad2, ChevronDown
+  LogOut, AlertTriangle, CheckCircle2, X, Eye, Check, Ban, UserCheck, Timer, Gamepad2, ChevronDown,
+  Pencil, ImagePlus, Save
 } from 'lucide-react';
+
+const EMPTY_RUN = {
+  title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
+  venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
+  status: 'upcoming', description: '', pacers: '', posterUrl: ''
+};
+
+// Fills the run form from a saved run (for editing).
+function runToForm(evt) {
+  return {
+    ...Object.fromEntries(Object.keys(EMPTY_RUN).map((k) => [k, evt[k] ?? EMPTY_RUN[k]])),
+    runNumber: evt.runNumber ? String(evt.runNumber) : '',
+    priceFrom: evt.priceFrom ? String(evt.priceFrom) : '',
+    spots: evt.spots ? String(evt.spots) : '',
+    pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : ''
+  };
+}
+
+// Posters straight off a phone are several MB. Shrink to at most 1350px on
+// the long edge and re-encode as JPEG until it is under ~450 KB, so it
+// uploads fast and loads fast for runners on mobile data.
+const POSTER_TARGET_BYTES = 450 * 1024;
+async function shrinkPoster(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That file is not an image we can read.'));
+      el.src = url;
+    });
+    let maxEdge = 1350;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      for (const q of [0.86, 0.78, 0.7, 0.6]) {
+        const dataUrl = canvas.toDataURL('image/jpeg', q);
+        if ((dataUrl.length - 23) * 0.75 <= POSTER_TARGET_BYTES) return dataUrl;
+      }
+      maxEdge = Math.round(maxEdge * 0.8);
+    }
+    throw new Error('Could not make that poster small enough. Try a different image.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export default function AdminPage() {
   const { user, token, logout, loading } = useAuth();
   const liveEvent = useLiveSync();
   const {
-    events, addEvent, removeEvent, removeAllEvents, resetDefaultEvents, registrations,
+    events, addEvent, updateEvent, removeEvent, removeAllEvents, resetDefaultEvents, registrations,
     nextRun, updateNextRun, clearNextRun
   } = useEvents();
   const router = useRouter();
@@ -48,10 +103,16 @@ export default function AdminPage() {
   // Requests to join a run or play the games: the only thing admin approves.
   const [joinRequests, setJoinRequests] = useState([]);
   const [requestsFilter, setRequestsFilter] = useState('pending');
-  const [newEvent, setNewEvent] = useState({
-    title: '', dateDay: '', dateMonth: 'Sep', time: '', location: '',
-    distance: '', category: 'Sunday Long Run', status: 'upcoming', description: '', pacers: ''
-  });
+  const [newEvent, setNewEvent] = useState(EMPTY_RUN);
+  // null while posting a new run; the run's id while editing one.
+  const [editingId, setEditingId] = useState(null);
+  // A freshly picked poster (shrunk data URL) waiting to be uploaded on save.
+  const [posterDraft, setPosterDraft] = useState('');
+  const [posterBusy, setPosterBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
+  // Run id whose poster is uploading from the run list.
+  const [rowPosterBusy, setRowPosterBusy] = useState(null);
 
   const loadRequests = useCallback(async () => {
     if (!token) return;
@@ -125,13 +186,103 @@ export default function AdminPage() {
 
   const flash = (msg) => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 3000); };
 
-  const handleAddEvent = (e) => {
-    e.preventDefault();
-    const pacersArray = newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : [];
-    addEvent({ ...newEvent, pacers: pacersArray });
-    setNewEvent({ title: '', dateDay: '', dateMonth: 'Sep', time: '', location: '', distance: '', category: 'Sunday Long Run', status: 'upcoming', description: '', pacers: '' });
+  const resetRunForm = () => {
+    setNewEvent(EMPTY_RUN);
+    setEditingId(null);
+    setPosterDraft('');
+    setFormError('');
     setShowAddForm(false);
-    flash('Event posted successfully!');
+  };
+
+  const startNewRun = () => {
+    setNewEvent(EMPTY_RUN);
+    setEditingId(null);
+    setPosterDraft('');
+    setFormError('');
+    setShowAddForm(true);
+  };
+
+  const startEditRun = (evt) => {
+    setNewEvent(runToForm(evt));
+    setEditingId(evt.id);
+    setPosterDraft('');
+    setFormError('');
+    setShowAddForm(true);
+    requestAnimationFrame(() => document.getElementById('run-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const handlePosterPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setFormError('');
+    setPosterBusy(true);
+    try {
+      setPosterDraft(await shrinkPoster(file));
+    } catch (err) {
+      setFormError(err.message || 'Could not read that image.');
+    }
+    setPosterBusy(false);
+  };
+
+  const uploadPoster = async (dataUrl) => {
+    const res = await fetch('/api/posters', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ dataUrl })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || 'Could not upload the poster.');
+    return data.posterUrl;
+  };
+
+  // Quick "Add poster" on a run in the list, without opening the full form.
+  const handleRowPoster = async (evt, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || rowPosterBusy) return;
+    setRowPosterBusy(evt.id);
+    try {
+      const posterUrl = await uploadPoster(await shrinkPoster(file));
+      await updateEvent(evt.id, { posterUrl });
+      flash(`Poster ${evt.posterUrl ? 'updated' : 'added'} for "${evt.title}".`);
+    } catch (err) {
+      flash(err.message || 'Could not upload the poster.');
+    }
+    setRowPosterBusy(null);
+  };
+
+  const removePoster = () => {
+    setPosterDraft('');
+    setNewEvent((prev) => ({ ...prev, posterUrl: '' }));
+  };
+
+  const handleAddEvent = async (e) => {
+    e.preventDefault();
+    if (saving) return;
+    setFormError('');
+    setSaving(true);
+    try {
+      let posterUrl = newEvent.posterUrl || '';
+      if (posterDraft) posterUrl = await uploadPoster(posterDraft);
+      const payload = {
+        ...newEvent,
+        posterUrl,
+        title: newEvent.title.trim(),
+        pacers: newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : []
+      };
+      if (editingId) {
+        await updateEvent(editingId, payload);
+        flash('Run updated. Everyone sees the change live.');
+      } else {
+        await addEvent(payload);
+        flash('Run posted. Runners can register now.');
+      }
+      resetRunForm();
+    } catch (err) {
+      setFormError(err.message || 'Could not save the run.');
+    }
+    setSaving(false);
   };
 
   const handleRemoveEvent = (id, title) => {
@@ -190,8 +341,9 @@ export default function AdminPage() {
     }
   };
 
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const CATEGORIES = ['Sunday Long Run', 'Track & Intervals', 'Official Race', 'Recovery & Mobility', 'Special Event'];
+  const CATEGORIES = ['Sunday Run', 'Evening Run', 'Run + Rave', 'Run + Compete', 'Special Event'];
+  const posterPreview = posterDraft || newEvent.posterUrl;
+  const setField = (k) => (e) => setNewEvent((prev) => ({ ...prev, [k]: e.target.value }));
 
   const pendingCount = joinRequests.filter((r) => r.status === 'pending').length;
   const filteredRequests = requestsFilter === 'all' ? joinRequests : joinRequests.filter((r) => r.status === requestsFilter);
@@ -261,7 +413,7 @@ export default function AdminPage() {
                 </div>
                 <div className="form-group">
                   <label htmlFor="nr-loc">Location</label>
-                  <input id="nr-loc" type="text" className="input-field" placeholder="Lodhi Garden Gate 2, Delhi" value={nextRunForm.location} onChange={(e) => setNextRunForm({ ...nextRunForm, location: e.target.value })} />
+                  <input id="nr-loc" type="text" className="input-field" placeholder="Gate No. 4, Nehru Park" value={nextRunForm.location} onChange={(e) => setNextRunForm({ ...nextRunForm, location: e.target.value })} />
                 </div>
               </div>
               <div className="form-actions">
@@ -418,8 +570,8 @@ export default function AdminPage() {
 
           {/* ============ EVENT TOOLS ============ */}
           <div className="admin-toolbar neu-card">
-            <button type="button" onClick={() => setShowAddForm(!showAddForm)} className="btn btn-accent btn-sm">
-              {showAddForm ? <X size={14} /> : <Plus size={14} />}<span>{showAddForm ? 'Cancel' : 'Post Event'}</span>
+            <button type="button" onClick={() => (showAddForm ? resetRunForm() : startNewRun())} className="btn btn-accent btn-sm">
+              {showAddForm ? <X size={14} /> : <Plus size={14} />}<span>{showAddForm ? 'Cancel' : 'Post Run'}</span>
             </button>
             {/* resetDefaultEvents isn't provided by EventContext today — only show the button if it is. */}
             {typeof resetDefaultEvents === 'function' ? (
@@ -433,64 +585,114 @@ export default function AdminPage() {
           </div>
 
           {showAddForm && (
-            <section className="admin-card neu-card">
+            <section className="admin-card neu-card" id="run-form">
               <div className="card-title-row">
-                <div className="badge-ink badge-accent"><Plus size={17} /></div>
-                <h2>Post New Event</h2>
+                <div className="badge-ink badge-accent">{editingId ? <Pencil size={17} /> : <Plus size={17} />}</div>
+                <h2>{editingId ? 'Edit Run' : 'Post New Run'}</h2>
               </div>
+              <p className="card-hint">
+                The poster and run details are public, so anyone can register on the site. The venue, meet point and map link only show to runners you approve.
+              </p>
               <form onSubmit={handleAddEvent}>
                 <div className="form-grid-2">
                   <div className="form-group span-all">
-                    <label htmlFor="ev-title">Event Title</label>
-                    <input id="ev-title" type="text" required className="input-field" placeholder="e.g. Sunday Long Run — Lodhi Garden Loop" value={newEvent.title} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} />
+                    <label htmlFor="ev-poster">Poster</label>
+                    <div className="poster-field">
+                      {posterPreview ? (
+                        <div className="poster-preview">
+                          <img src={posterPreview} alt="Poster preview" />
+                        </div>
+                      ) : (
+                        <div className="poster-empty"><ImagePlus size={22} /><span>No poster yet</span></div>
+                      )}
+                      <div className="poster-actions">
+                        <label htmlFor="ev-poster" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                          <ImagePlus size={14} /><span>{posterBusy ? 'Preparing…' : posterPreview ? 'Change poster' : 'Upload poster'}</span>
+                        </label>
+                        <input id="ev-poster" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePosterPick} disabled={posterBusy} className="visually-hidden" />
+                        {posterPreview && (
+                          <button type="button" onClick={removePoster} className="btn btn-secondary btn-sm btn-danger-soft"><X size={14} /><span>Remove</span></button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="form-group span-all">
+                    <label htmlFor="ev-title">Run Title</label>
+                    <input id="ev-title" type="text" required className="input-field" placeholder="e.g. The Chase Club × Sky Ball: Run + Rave" value={newEvent.title} onChange={setField('title')} />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-day">Day</label>
-                    <input id="ev-day" type="number" inputMode="numeric" required min="1" max="31" className="input-field" placeholder="21" value={newEvent.dateDay} onChange={(e) => setNewEvent({ ...newEvent, dateDay: e.target.value })} />
+                    <label htmlFor="ev-date">Date</label>
+                    <input id="ev-date" type="date" required className="input-field" value={newEvent.dateISO} onChange={setField('dateISO')} />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-month">Month</label>
-                    <select id="ev-month" className="input-field" value={newEvent.dateMonth} onChange={(e) => setNewEvent({ ...newEvent, dateMonth: e.target.value })}>
-                      {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label htmlFor="ev-time">Time</label>
-                    <input id="ev-time" type="text" required className="input-field" placeholder="Sun, 5:45 AM" value={newEvent.time} onChange={(e) => setNewEvent({ ...newEvent, time: e.target.value })} />
+                    <label htmlFor="ev-time">Start Time</label>
+                    <input id="ev-time" type="time" required className="input-field" value={newEvent.startTime} onChange={setField('startTime')} />
                   </div>
                   <div className="form-group">
                     <label htmlFor="ev-cat">Category</label>
-                    <select id="ev-cat" className="input-field" value={newEvent.category} onChange={(e) => setNewEvent({ ...newEvent, category: e.target.value })}>
-                      {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    <input id="ev-cat" type="text" list="ev-cat-list" className="input-field" placeholder="Sunday Run" value={newEvent.category} onChange={setField('category')} />
+                    <datalist id="ev-cat-list">{CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-loc">Location</label>
-                    <input id="ev-loc" type="text" required className="input-field" placeholder="Lodhi Garden Gate 2, Delhi" value={newEvent.location} onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })} />
+                    <label htmlFor="ev-num">Run # (optional)</label>
+                    <input id="ev-num" type="number" inputMode="numeric" min="1" className="input-field" placeholder="6" value={newEvent.runNumber} onChange={setField('runNumber')} />
                   </div>
                   <div className="form-group">
                     <label htmlFor="ev-dist">Distance / Format</label>
-                    <input id="ev-dist" type="text" required className="input-field" placeholder="10K & 5K" value={newEvent.distance} onChange={(e) => setNewEvent({ ...newEvent, distance: e.target.value })} />
+                    <input id="ev-dist" type="text" className="input-field" placeholder="3 to 6 km + games" value={newEvent.distance} onChange={setField('distance')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-price">Price (₹, blank if free)</label>
+                    <input id="ev-price" type="number" inputMode="numeric" min="0" className="input-field" placeholder="199" value={newEvent.priceFrom} onChange={setField('priceFrom')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-price-label">Price Note (optional)</label>
+                    <input id="ev-price-label" type="text" className="input-field" placeholder="₹199 incl. coffee" value={newEvent.priceLabel} onChange={setField('priceLabel')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-spots">Spots (optional)</label>
+                    <input id="ev-spots" type="number" inputMode="numeric" min="1" className="input-field" placeholder="60" value={newEvent.spots} onChange={setField('spots')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-venue">Venue (approved runners only)</label>
+                    <input id="ev-venue" type="text" className="input-field" placeholder="Nehru Park" value={newEvent.venue} onChange={setField('venue')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-loc">Meet Point (approved runners only)</label>
+                    <input id="ev-loc" type="text" required className="input-field" placeholder="Gate No. 4, Nehru Park, Chanakyapuri" value={newEvent.location} onChange={setField('location')} />
                   </div>
                   <div className="form-group span-all">
+                    <label htmlFor="ev-map">Google Maps Link (approved runners only)</label>
+                    <input id="ev-map" type="url" className="input-field" placeholder="https://maps.app.goo.gl/…" value={newEvent.mapsUrl} onChange={setField('mapsUrl')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-partner">Partner (optional)</label>
+                    <input id="ev-partner" type="text" className="input-field" placeholder="Sky Ball" value={newEvent.partner} onChange={setField('partner')} />
+                  </div>
+                  <div className="form-group">
                     <label htmlFor="ev-status">Status</label>
-                    <select id="ev-status" className="input-field" value={newEvent.status} onChange={(e) => setNewEvent({ ...newEvent, status: e.target.value })}>
+                    <select id="ev-status" className="input-field" value={newEvent.status} onChange={setField('status')}>
                       <option value="upcoming">Upcoming</option>
                       <option value="ongoing">Ongoing Series</option>
+                      <option value="completed">Completed</option>
                     </select>
                   </div>
                   <div className="form-group span-all">
-                    <label htmlFor="ev-desc">Description</label>
-                    <textarea id="ev-desc" required className="input-field" rows={3} placeholder="Brief description…" value={newEvent.description} onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })} style={{ resize: 'vertical' }} />
+                    <label htmlFor="ev-desc">Run Details</label>
+                    <textarea id="ev-desc" required className="input-field" rows={4} placeholder="What's happening, what to bring, what's included…" value={newEvent.description} onChange={setField('description')} style={{ resize: 'vertical' }} />
                   </div>
                   <div className="form-group span-all">
                     <label htmlFor="ev-pacers">Pace Groups / Tags (comma-separated)</label>
-                    <input id="ev-pacers" type="text" className="input-field" placeholder="4:45/km, 5:30/km, 6:15/km" value={newEvent.pacers} onChange={(e) => setNewEvent({ ...newEvent, pacers: e.target.value })} />
+                    <input id="ev-pacers" type="text" className="input-field" placeholder="Walkers welcome, 6:30/km, 5:30/km" value={newEvent.pacers} onChange={setField('pacers')} />
                   </div>
                 </div>
+                {formError && <p className="ticket-error" role="alert" style={{ marginBottom: 10 }}>{formError}</p>}
                 <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 10, marginTop: 4 }}>
-                  <button type="submit" className="btn btn-accent"><Plus size={15} /><span>Post Event</span></button>
-                  <button type="button" onClick={() => setShowAddForm(false)} className="btn btn-secondary">Cancel</button>
+                  <button type="submit" className="btn btn-accent" disabled={saving || posterBusy}>
+                    {editingId ? <Save size={15} /> : <Plus size={15} />}
+                    <span>{saving ? 'Saving…' : editingId ? 'Save Changes' : 'Post Run'}</span>
+                  </button>
+                  <button type="button" onClick={resetRunForm} className="btn btn-secondary">Cancel</button>
                 </div>
               </form>
             </section>
@@ -506,8 +708,8 @@ export default function AdminPage() {
               <div className="empty-card neu-card">
                 <div className="badge-ink"><Calendar size={22} /></div>
                 <h3>No Events Posted</h3>
-                <p style={{ marginBottom: 18 }}>Post a new event to get started.</p>
-                <button type="button" onClick={() => setShowAddForm(true)} className="btn btn-accent btn-sm"><Plus size={14} /> Post Event</button>
+                <p style={{ marginBottom: 18 }}>Post a run with its poster so people can register.</p>
+                <button type="button" onClick={startNewRun} className="btn btn-accent btn-sm"><Plus size={14} /> Post Run</button>
               </div>
             ) : (
               <div style={{ display: 'grid', gap: 12 }}>
@@ -527,7 +729,35 @@ export default function AdminPage() {
                           {evt.location && <span><MapPin size={12} />{evt.location}</span>}
                           {evt.distance && <span><Users size={12} />{evt.distance}</span>}
                         </div>
+                        <div className="row-poster">
+                          {evt.posterUrl && <img src={evt.posterUrl} alt="" className="row-poster-thumb" />}
+                          <label
+                            htmlFor={`poster-${evt.id}`}
+                            className={`btn btn-secondary btn-sm ${rowPosterBusy === evt.id ? 'is-busy' : ''}`}
+                            style={{ cursor: 'pointer' }}
+                          >
+                            <ImagePlus size={14} />
+                            <span>{rowPosterBusy === evt.id ? 'Uploading…' : evt.posterUrl ? 'Change poster' : 'Add poster'}</span>
+                          </label>
+                          <input
+                            id={`poster-${evt.id}`}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="visually-hidden"
+                            disabled={Boolean(rowPosterBusy)}
+                            onChange={(e) => handleRowPoster(evt, e)}
+                          />
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => startEditRun(evt)}
+                        className="icon-btn"
+                        aria-label={`Edit ${evt.title}`}
+                        style={{ width: 40, height: 40 }}
+                      >
+                        <Pencil size={16} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleRemoveEvent(evt.id, evt.title)}

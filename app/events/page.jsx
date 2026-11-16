@@ -21,6 +21,9 @@ export default function DiscoverEventsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState('upcoming');
   const [showLoginPortal, setShowLoginPortal] = useState(false);
+  // A guest who taps Register signs in first; their registration is then
+  // sent automatically so they don't have to find the run and tap again.
+  const [pendingRunId, setPendingRunId] = useState(null);
 
   // /events?view=past deep-links straight to the run log.
   useEffect(() => {
@@ -28,15 +31,23 @@ export default function DiscoverEventsPage() {
     if (v === 'past') setView('past');
   }, []);
 
-  // Guests are sent to sign in / register first (free, no approval); a
-  // signed-in runner's request goes straight to Club Admin.
+  // Guests are sent to sign in / sign up first (free, no approval); a
+  // signed-in runner's registration goes straight to Club Admin.
   const handleRequest = async (runId) => {
     if (!user) {
+      setPendingRunId(runId);
       setShowLoginPortal(true);
       return { success: false };
     }
     return requestRun(runId);
   };
+
+  useEffect(() => {
+    if (user && pendingRunId && !showLoginPortal) {
+      setPendingRunId(null);
+      requestRun(pendingRunId);
+    }
+  }, [user, pendingRunId, showLoginPortal, requestRun]);
 
   const q = searchQuery.toLowerCase().trim();
   const upcoming = upcomingRuns.filter((e) => matches(e, q));
@@ -61,7 +72,7 @@ export default function DiscoverEventsPage() {
   return (
     <>
       {showLoginPortal && (
-        <LoginPortal onComplete={() => setShowLoginPortal(false)} onCancel={() => setShowLoginPortal(false)} />
+        <LoginPortal onComplete={() => setShowLoginPortal(false)} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
@@ -73,7 +84,7 @@ export default function DiscoverEventsPage() {
             <h1 className="page-title">Club Runs</h1>
             <p className="page-sub">
               {stats.runsHosted > 0
-                ? `${stats.runsHosted} runs hosted across ${stats.venues} Delhi venue${stats.venues === 1 ? '' : 's'} so far. See what's next, or look back at every run.`
+                ? `${stats.runsHosted} run${stats.runsHosted === 1 ? '' : 's'} hosted so far. See what's next and register, or look back at every run.`
                 : "See what's next on the calendar."}
             </p>
           </header>

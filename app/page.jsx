@@ -60,14 +60,17 @@ const PILLARS = [
 
 const STEPS = [
   { icon: ShieldCheck, title: 'Create your free account', body: 'Register with your name, Gmail and mobile number. Your account works straight away, with no approval needed.' },
-  { icon: Clock, title: 'Request to join a run', body: 'Pick an upcoming run and send a request. Club Admin reviews each one to keep sessions safe and community-first.' },
-  { icon: Footprints, title: 'Get approved & show up', body: 'Once approved you see the meet point and full details for that run.' }
+  { icon: Clock, title: 'Register for a run', body: 'Check the poster and run details, then tap Register. No Google Forms: everything happens right here. Club Admin reviews each registration to keep sessions safe and community-first.' },
+  { icon: Footprints, title: 'Get approved & show up', body: 'Once approved, the meet point and map link unlock for you.' }
 ];
 
 const ZERO_TIME = { days: '00', hours: '00', mins: '00', secs: '00' };
 
 export default function HomePage() {
   const [showLoginPortal, setShowLoginPortal] = useState(false);
+  // A guest who taps Register signs in first; their registration is then
+  // sent automatically so they don't have to tap again.
+  const [pendingRunId, setPendingRunId] = useState(null);
   const { upcomingRuns, pastRuns, stats, effectiveNextRun: nextRun, requestRun } = useEvents();
   const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
@@ -83,11 +86,19 @@ export default function HomePage() {
 
   const handleRequest = async (runId) => {
     if (!user) {
+      setPendingRunId(runId);
       setShowLoginPortal(true);
       return { success: false };
     }
     return requestRun(runId);
   };
+
+  useEffect(() => {
+    if (user && pendingRunId && !showLoginPortal) {
+      setPendingRunId(null);
+      requestRun(pendingRunId);
+    }
+  }, [user, pendingRunId, showLoginPortal, requestRun]);
 
   // Real-time countdown — only counts down to a run date the admin has actually set.
   // No fabricated schedule: with nothing configured, every field stays at '00'.
@@ -132,7 +143,7 @@ export default function HomePage() {
   return (
     <>
       {showLoginPortal && (
-        <LoginPortal onComplete={handleLoginComplete} onCancel={() => setShowLoginPortal(false)} />
+        <LoginPortal onComplete={handleLoginComplete} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
@@ -199,7 +210,7 @@ export default function HomePage() {
             <div className="dock-ctas">
               {user ? (
                 <a href="#events" className="btn btn-accent">
-                  <span>Request To Join A Run</span>
+                  <span>Register For A Run</span>
                   <ArrowRight size={17} />
                 </a>
               ) : (
@@ -213,7 +224,6 @@ export default function HomePage() {
 
             <div className="stat-grid">
               <div className="stat-tile"><div className="stat-num">{stats.runsHosted}</div><div className="stat-lbl">Runs hosted</div></div>
-              <div className="stat-tile"><div className="stat-num">{stats.venues}</div><div className="stat-lbl">Delhi venues</div></div>
               <div className="stat-tile"><div className="stat-num">{stats.upcoming}</div><div className="stat-lbl">Upcoming</div></div>
             </div>
           </div>
@@ -251,7 +261,7 @@ export default function HomePage() {
               <div>
                 <span className="eyebrow">Next on the calendar</span>
                 <h2 className="section-title">Upcoming Runs</h2>
-                <p className="section-sub">Posted by Club Admin. Request to join a run and its meet point and full details unlock once you are approved.</p>
+                <p className="section-sub">Posters and run details from Club Admin. Register right here, and the meet point unlocks once you are approved.</p>
               </div>
               {isAdmin && (
                 <Link href="/admin" className="see-all">Manage <ChevronRight size={15} /></Link>

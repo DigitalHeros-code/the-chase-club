@@ -6,16 +6,16 @@ Next.js site for The Chase Club: free member sign-up, upcoming runs that unlock 
 
 ## Access rules
 - **Sign-up is free and instant.** No approval is needed to create an account or sign in.
-- **Runs:** an upcoming run shows only its theme and date until a member sends a request to join it and Club Admin approves that request in **/admin > Join Requests**. Until then the server never sends the title, meet point, map link or price.
+- **Runs:** an upcoming run's poster and details (title, date, description, distance, price, spots) are public, and people register for it on the site. There are no Google Forms. Club Admin approves each registration in **/admin > Join Requests**. Until then the server never sends that person the venue, meet point or map link.
 - **Games:** anyone approved for a run can play. Members can also send a games-only request from the Games page. The game links come from `/api/games` and are only sent to approved members, each with a signed pass that expires after 6 hours.
 - **Locking the game app itself:** the game app (a separate project) reads the `#pass=` it is opened with and its server calls `GET https://thechaseclub.in/api/games/verify?pass=...`. It returns `{ valid: true, name, admin }` for approved members and 401 otherwise. Until the game app does this, anyone who knows its address can still open it directly.
 - Only the club admin gets the Host (organizer) links; members get Play only.
 - Set `GAME_APP_URL` to change where the games live (defaults to the Vercel address).
 
 ## Run data
-- Everything about runs is managed from **/admin**: post a run, edit it, or remove it.
+- Everything about runs is managed from **/admin**: post a run with its poster, edit it, or remove it. Posters are shrunk in the browser (about 1350px, under 450 KB), stored under their own key and served from `/api/posters/<id>`.
 - A run moves from **Upcoming** to the public **Run Log** automatically 6 hours after its start time (Delhi time). You can also set its status to *Completed* by hand.
-- Homepage numbers (runs hosted, venues, upcoming runs) are counted from the run log; nothing is typed in by hand.
+- Homepage numbers (runs hosted, upcoming runs) are counted from the run log; nothing is typed in by hand.
 - The countdown follows the earliest upcoming run, unless the admin sets a manual "Next Run" override.
 - The club's run history up to Nov 2026 lives in `lib/runs.js` (`CLUB_RUNS`) and is seeded into the store once. After that the admin panel owns the list.
 

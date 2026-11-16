@@ -112,16 +112,18 @@ export default function GamesPage() {
         <div className="container">
           <header className="page-head">
             <span className="eyebrow">Play together</span>
-            <h1 className="page-title">Club Games</h1>
+            <h1 className={`page-title ${styles.headTitle}`}>Club Games</h1>
             <p className="page-sub">
               Games built for the crew. Get outside, run and play. Open one on your phone and join with a room code.
             </p>
           </header>
 
+          <div className={styles.strip} aria-hidden="true"><span /><span /><span /></div>
+
           <div className={styles.grid}>
             {GAMES.map((game) => (
-              <article key={game.id} className={`${styles.card} neu-card`}>
-                <div className={`${styles.art} ${styles[game.art] || ''}`} aria-hidden="true">
+              <article key={game.id} className={`${styles.card} ${styles[`tone_${game.id}`]} neu-card`}>
+                <div className={`${styles.art} ${game.art !== 'radar' ? styles[game.art] || '' : ''}`} aria-hidden="true">
                   <div className={styles.radar}>
                     <span className={styles.sweep} />
                     <span className={styles.wave} />
@@ -165,18 +167,18 @@ export default function GamesPage() {
 
                   {links?.[game.id] ? (
                     <div className={styles.actions}>
-                      <a href={links[game.id].playUrl} className="btn btn-accent" target="_blank" rel="noopener noreferrer">
+                      <a href={links[game.id].playUrl} className={`btn btn-accent ${styles.play}`} target="_blank" rel="noopener noreferrer">
                         <span>Play now</span> <ArrowRight size={16} />
                       </a>
                       {links[game.id].hostUrl && (
-                        <a href={links[game.id].hostUrl} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                        <a href={links[game.id].hostUrl} className={`btn btn-secondary ${styles.host}`} target="_blank" rel="noopener noreferrer">
                           <Shield size={15} /> <span>Host</span>
                         </a>
                       )}
                     </div>
                   ) : (
                     <div className={styles.actions}>
-                      <button type="button" className="btn btn-accent" disabled>
+                      <button type="button" className={`btn btn-accent ${styles.play}`} disabled>
                         <span>Loading…</span>
                       </button>
                     </div>

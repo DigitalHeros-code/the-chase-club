@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from '../context/ThemeContext';
@@ -13,6 +13,11 @@ import {
 
 const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
 const WHATSAPP_URL = 'https://chat.whatsapp.com/FragqSRzuKQIxEHsNAs9EQ';
+
+// Runs before paint in the browser, so the tab pill can start at the tab
+// you came from without a visible jump; plain useEffect on the server.
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const TAB_KEY = 'chase_tab_idx';
 
 function initialsOf(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -37,6 +42,32 @@ export default function Navbar({ onOpenRegister, onOpenLogin }) {
     ...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])
   ];
   const isActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
+  const activeIndex = tabs.findIndex((t) => isActive(t.href));
+  const tabCount = tabs.length + 1; // + the Me / Sign In button
+  const indicatorRef = useRef(null);
+
+  // Every page renders its own Navbar, so remember which tab was active and
+  // slide the pill from there to the new tab after navigation.
+  useIsoLayoutEffect(() => {
+    const el = indicatorRef.current;
+    let prev = null;
+    try {
+      prev = sessionStorage.getItem(TAB_KEY);
+      sessionStorage.setItem(TAB_KEY, String(activeIndex));
+    } catch {
+      // storage blocked: the pill just appears in place
+    }
+    const from = prev === null ? NaN : Number(prev);
+    if (!el || activeIndex < 0 || !(from >= 0) || from === activeIndex) return undefined;
+    el.style.transition = 'none';
+    el.style.setProperty('--tab-index', String(from));
+    el.getBoundingClientRect();
+    const raf = requestAnimationFrame(() => {
+      el.style.transition = '';
+      el.style.setProperty('--tab-index', String(activeIndex));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeIndex]);
 
   const closeAccount = () => setAccountOpen(false);
 
@@ -183,8 +214,14 @@ export default function Navbar({ onOpenRegister, onOpenLogin }) {
       </header>
 
       <nav className="tab-bar" aria-label="Primary">
+        <span
+          ref={indicatorRef}
+          className={`tab-indicator ${activeIndex < 0 ? 'hidden' : ''}`}
+          style={{ '--tab-count': tabCount, '--tab-index': Math.max(activeIndex, 0) }}
+          aria-hidden="true"
+        />
         {tabs.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className={`tab-item ${isActive(href) ? 'active' : ''}`} aria-current={isActive(href) ? 'page' : undefined}>
+          <Link key={href} href={href} className={`tab-item ${isActive(href) ? 'current' : ''}`} aria-current={isActive(href) ? 'page' : undefined}>
             <span className="tab-icon"><Icon size={21} strokeWidth={isActive(href) ? 2.4 : 2} /></span>
             <span>{label}</span>
           </Link>
