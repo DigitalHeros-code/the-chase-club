@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import RunCard from '../../components/RunCard';
+import RunRegisterModal from '../../components/RunRegisterModal';
 import { useEvents } from '../../context/EventContext';
 import { useAuth } from '../../context/AuthContext';
 import { Search, Calendar, X } from 'lucide-react';
@@ -16,14 +17,17 @@ function matches(evt, q) {
 }
 
 export default function DiscoverEventsPage() {
-  const { upcomingRuns, pastRuns, stats, requestRun } = useEvents();
+  const { upcomingRuns, pastRuns, stats } = useEvents();
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState('upcoming');
   const [showLoginPortal, setShowLoginPortal] = useState(false);
-  // A guest who taps Register signs in first; their registration is then
-  // sent automatically so they don't have to find the run and tap again.
+  // A guest who taps Register signs in first; the registration form then
+  // opens by itself so they don't have to find the run and tap again.
   const [pendingRunId, setPendingRunId] = useState(null);
+  // The run whose registration form is open.
+  const [registerRunId, setRegisterRunId] = useState(null);
+  const registerRun = registerRunId ? upcomingRuns.find((e) => e.id === registerRunId) : null;
 
   // /events?view=past deep-links straight to the run log.
   useEffect(() => {
@@ -39,15 +43,16 @@ export default function DiscoverEventsPage() {
       setShowLoginPortal(true);
       return { success: false };
     }
-    return requestRun(runId);
+    setRegisterRunId(runId);
+    return { success: true };
   };
 
   useEffect(() => {
     if (user && pendingRunId && !showLoginPortal) {
       setPendingRunId(null);
-      requestRun(pendingRunId);
+      if (user.role !== 'admin') setRegisterRunId(pendingRunId);
     }
-  }, [user, pendingRunId, showLoginPortal, requestRun]);
+  }, [user, pendingRunId, showLoginPortal]);
 
   const q = searchQuery.toLowerCase().trim();
   const upcoming = upcomingRuns.filter((e) => matches(e, q));
@@ -73,6 +78,10 @@ export default function DiscoverEventsPage() {
     <>
       {showLoginPortal && (
         <LoginPortal onComplete={() => setShowLoginPortal(false)} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
+      )}
+
+      {registerRun && (
+        <RunRegisterModal run={registerRun} onClose={() => setRegisterRunId(null)} />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />

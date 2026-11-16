@@ -2,6 +2,21 @@ import { NextResponse } from 'next/server';
 import { loadCollection, saveCollection } from '../../../lib/store';
 import { getSessionFromRequest, requireAdmin } from '../../../lib/session';
 import { getAccess } from '../../../lib/access';
+import { deletePoster, posterIdFromUrl } from '../../../lib/posters';
+
+const UPI_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,40}$/;
+
+// Payment screen shown in the run registration form. Public on purpose:
+// runners need the UPI ID and QR code to pay.
+function cleanPayment(raw = {}) {
+  const upiId = String(raw.upiId || '').trim();
+  return {
+    upiId: UPI_RE.test(upiId) ? upiId : '',
+    payeeName: String(raw.payeeName || '').trim().slice(0, 60),
+    qrUrl: posterIdFromUrl(raw.qrUrl) ? raw.qrUrl : '',
+    note: String(raw.note || '').trim().slice(0, 300)
+  };
+}
 
 const SETTINGS_KEY = 'settings';
 
@@ -33,6 +48,13 @@ export async function POST(request) {
     let updated = current;
     if (body.action === 'clear_next_run') {
       updated = { ...current, nextRun: { dateTimeISO: null, location: '' } };
+    } else if (body.payment) {
+      const payment = cleanPayment(body.payment);
+      if (body.payment.upiId && !payment.upiId) {
+        return NextResponse.json({ success: false, error: 'That UPI ID does not look right (e.g. chaseclub@okaxis).' }, { status: 400 });
+      }
+      if (current.payment?.qrUrl && current.payment.qrUrl !== payment.qrUrl) await deletePoster(current.payment.qrUrl);
+      updated = { ...current, payment };
     } else if (body.nextRun) {
       updated = {
         ...current,

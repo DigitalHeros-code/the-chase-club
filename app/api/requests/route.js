@@ -6,6 +6,9 @@ import { isPastRun, withDisplayFields } from '../../../lib/runs';
 import { loadRequests, saveRequests, newRequestId, REQUEST_STATUSES } from '../../../lib/access';
 import { sendRequestApprovedEmail } from '../../../lib/mailer';
 import { rateLimit } from '../../../lib/security';
+import { saveBlob, deleteBlob } from '../../../lib/store';
+import { parsePosterDataUrl, POSTER_MAX_BYTES } from '../../../lib/posters';
+import { validateRegistration, WAIVER_VERSION } from '../../../lib/registration';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,18 +69,21 @@ export async function POST(request) {
     const body = await request.json();
     const type = body.type === 'games' ? 'games' : 'run';
     let runId = null;
+    let run = null;
 
     if (type === 'run') {
       runId = String(body.runId || '');
-      const run = (await loadEvents()).find((e) => e.id === runId);
+      run = (await loadEvents()).find((e) => e.id === runId);
       if (!run || isPastRun(run)) {
-        return NextResponse.json({ success: false, error: 'This run is no longer open for requests.' }, { status: 404 });
+        return NextResponse.json({ success: false, error: 'This run is no longer open for registration.' }, { status: 404 });
       }
     }
 
     const all = await loadRequests();
     const existing = all.find((r) => r.email === email && r.type === type && (type === 'games' || r.runId === runId));
-    if (existing) {
+    // A rejected registration can be sent again (e.g. with a clearer payment
+    // screenshot); anything else is answered with what is already on file.
+    if (existing && !(type === 'run' && existing.status === 'rejected')) {
       return NextResponse.json({ success: true, request: { id: existing.id, type, runId, status: existing.status } });
     }
 
@@ -93,7 +99,46 @@ export async function POST(request) {
       createdAt: new Date().toISOString(),
       decidedAt: null
     };
-    await saveRequests([entry, ...all]);
+
+    // Run registrations carry the on-site registration form (this replaced
+    // the Google Form). Everything is validated here, not just in the form.
+    if (type === 'run') {
+      const amount = Number(run.priceFrom) || 0;
+      const { values, errors } = validateRegistration(body.form || {}, { needsPayment: amount > 0 });
+      const firstError = Object.values(errors)[0];
+      if (firstError) {
+        return NextResponse.json({ success: false, error: firstError, fields: errors }, { status: 400 });
+      }
+      let hasProof = false;
+      if (amount > 0) {
+        const proof = parsePosterDataUrl(body.form.paymentProof);
+        if (!proof) {
+          return NextResponse.json({ success: false, error: 'Upload your payment screenshot as an image.', fields: { paymentProof: 'Upload an image.' } }, { status: 400 });
+        }
+        if (proof.bytes > POSTER_MAX_BYTES) {
+          return NextResponse.json({ success: false, error: 'That screenshot is too large. Try again.', fields: { paymentProof: 'Too large.' } }, { status: 413 });
+        }
+        await saveBlob(`proof:${entry.id}`, body.form.paymentProof);
+        hasProof = true;
+      }
+      Object.assign(entry, {
+        name: values.name,
+        phone: values.whatsapp,
+        whatsapp: values.whatsapp,
+        instagram: values.instagram,
+        emergencyPhone: values.emergencyPhone,
+        gender: values.gender,
+        source: values.source,
+        waiverAcceptedAt: entry.createdAt,
+        waiverVersion: WAIVER_VERSION,
+        amount: amount || null,
+        hasProof
+      });
+    }
+
+    const rest = existing ? all.filter((r) => r.id !== existing.id) : all;
+    await saveRequests([entry, ...rest]);
+    if (existing?.hasProof) await deleteBlob(`proof:${existing.id}`).catch(() => {});
     return NextResponse.json({ success: true, request: { id: entry.id, type, runId, status: 'pending' } });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Could not send the request. Please try again.' }, { status: 500 });

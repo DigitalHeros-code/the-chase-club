@@ -57,6 +57,12 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
       footAction = <span className="status-pill approved"><Check size={12} /> You&apos;re in</span>;
     } else if (state === 'pending') {
       footAction = <span className="status-pill pending"><Hourglass size={12} /> Registration pending</span>;
+    } else if (state === 'rejected' && onRequest) {
+      footAction = (
+        <button type="button" onClick={handleRequest} disabled={busy} className="btn btn-secondary btn-sm">
+          Register again <ArrowRight size={14} />
+        </button>
+      );
     } else if (state === 'rejected') {
       footAction = <span className="status-pill denied"><Ban size={12} /> Not approved</span>;
     } else if (locked && onRequest) {
@@ -87,7 +93,7 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
                 {state === 'pending'
                   ? 'Meet point shows here as soon as Club Admin approves you. No need to refresh.'
                   : state === 'rejected'
-                    ? 'Club Admin did not approve this registration. Reach out to the crew if this is a mistake.'
+                    ? 'Club Admin could not approve this registration (often an unclear payment screenshot). You can register again.'
                     : 'Meet point is shared once your registration is approved'}
               </span>
             </div>

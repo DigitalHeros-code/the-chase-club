@@ -9,11 +9,13 @@ import AdminLoginForm from '../../components/AdminLoginForm';
 import { useAuth } from '../../context/AuthContext';
 import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
+import { shrinkImage } from '../../lib/shrinkImage';
 import {
   Shield, Plus, Trash2, RefreshCw, Calendar, MapPin, Clock, Users,
   LogOut, AlertTriangle, CheckCircle2, X, Eye, Check, Ban, UserCheck, Timer, Gamepad2, ChevronDown,
-  Pencil, ImagePlus, Save
+  Pencil, ImagePlus, Save, Receipt, IndianRupee
 } from 'lucide-react';
+import { GENDERS, SOURCES, labelOf } from '../../lib/registration';
 
 const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
@@ -32,49 +34,14 @@ function runToForm(evt) {
   };
 }
 
-// Posters straight off a phone are several MB. Shrink to at most 1350px on
-// the long edge and re-encode as JPEG until it is under ~450 KB, so it
-// uploads fast and loads fast for runners on mobile data.
-const POSTER_TARGET_BYTES = 450 * 1024;
-async function shrinkPoster(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('That file is not an image we can read.'));
-      el.src = url;
-    });
-    let maxEdge = 1350;
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.round(img.naturalWidth * scale);
-      const h = Math.round(img.naturalHeight * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      for (const q of [0.86, 0.78, 0.7, 0.6]) {
-        const dataUrl = canvas.toDataURL('image/jpeg', q);
-        if ((dataUrl.length - 23) * 0.75 <= POSTER_TARGET_BYTES) return dataUrl;
-      }
-      maxEdge = Math.round(maxEdge * 0.8);
-    }
-    throw new Error('Could not make that poster small enough. Try a different image.');
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
+const shrinkPoster = (file) => shrinkImage(file);
 
 export default function AdminPage() {
   const { user, token, logout, loading } = useAuth();
   const liveEvent = useLiveSync();
   const {
     events, addEvent, updateEvent, removeEvent, removeAllEvents, resetDefaultEvents, registrations,
-    nextRun, updateNextRun, clearNextRun
+    nextRun, updateNextRun, clearNextRun, payment, updatePayment
   } = useEvents();
   const router = useRouter();
   const [nextRunForm, setNextRunForm] = useState({ date: '', time: '', location: '' });
@@ -113,6 +80,21 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   // Run id whose poster is uploading from the run list.
   const [rowPosterBusy, setRowPosterBusy] = useState(null);
+  // Payment screen shown to runners in the registration form.
+  const [paymentForm, setPaymentForm] = useState({ upiId: '', payeeName: '', qrUrl: '', note: '' });
+  const [qrDraft, setQrDraft] = useState('');
+  const [paymentSaving, setPaymentSaving] = useState(false);
+  // The payment screenshot being viewed: { name, amount, url, error }.
+  const [proof, setProof] = useState(null);
+
+  useEffect(() => {
+    setPaymentForm({
+      upiId: payment?.upiId || '',
+      payeeName: payment?.payeeName || '',
+      qrUrl: payment?.qrUrl || '',
+      note: payment?.note || ''
+    });
+  }, [payment]);
 
   const loadRequests = useCallback(async () => {
     if (!token) return;
@@ -316,6 +298,53 @@ export default function AdminPage() {
     flash('Next run cleared. Countdown will show 00 until it is set again.');
   };
 
+  // Payment screenshots are admin-only, so they are fetched with the admin
+  // token and shown from a temporary blob URL.
+  const openProof = async (r) => {
+    setProof({ name: r.name, amount: r.amount, url: '', error: '' });
+    try {
+      const res = await fetch(`/api/requests/proof?id=${encodeURIComponent(r.id)}`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error();
+      const url = URL.createObjectURL(await res.blob());
+      setProof((prev) => (prev ? { ...prev, url } : prev));
+    } catch {
+      setProof((prev) => (prev ? { ...prev, error: 'Could not load the screenshot.' } : prev));
+    }
+  };
+  const closeProof = () => {
+    if (proof?.url) URL.revokeObjectURL(proof.url);
+    setProof(null);
+  };
+
+  const handleSavePayment = async (e) => {
+    e.preventDefault();
+    if (paymentSaving) return;
+    setPaymentSaving(true);
+    try {
+      let qrUrl = paymentForm.qrUrl || '';
+      if (qrDraft) qrUrl = await uploadPoster(qrDraft);
+      const res = await updatePayment({ ...paymentForm, qrUrl });
+      if (!res.success) throw new Error(res.error);
+      setQrDraft('');
+      flash('Payment details saved. Runners see them in the registration form.');
+    } catch (err) {
+      flash(err.message || 'Could not save the payment details.');
+    }
+    setPaymentSaving(false);
+  };
+
+  const handleQrPick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      // QR codes need to stay sharp: keep them as large as the size cap allows.
+      setQrDraft(await shrinkImage(file, { maxEdge: 1000, targetBytes: 400 * 1024 }));
+    } catch (err) {
+      flash(err.message || 'Could not read that image.');
+    }
+  };
+
   const updateRequestStatus = async (id, status) => {
     try {
       const res = await fetch('/api/requests', {
@@ -358,6 +387,24 @@ export default function AdminPage() {
     <>
       <Navbar />
 
+      {proof && (
+        <div className="sheet-overlay" onClick={closeProof}>
+          <div className="sheet proof-sheet" role="dialog" aria-modal="true" aria-label={`Payment screenshot from ${proof.name}`} onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-grabber" />
+            <button type="button" className="icon-btn sheet-close" onClick={closeProof} aria-label="Close"><X size={18} /></button>
+            <h2 style={{ fontSize: '1.15rem', marginBottom: 4 }}>Payment from {proof.name}</h2>
+            {proof.amount ? <p className="card-hint">Run fee: ₹{proof.amount}. Check the amount and transaction ID before approving.</p> : null}
+            {proof.error ? (
+              <p className="ticket-error">{proof.error}</p>
+            ) : proof.url ? (
+              <img src={proof.url} alt={`Payment screenshot from ${proof.name}`} className="proof-full" />
+            ) : (
+              <p className="card-hint">Loading…</p>
+            )}
+          </div>
+        </div>
+      )}
+
       {successMsg && (
         <div className="toast glass-panel" role="status">
           <CheckCircle2 size={18} />{successMsg}
@@ -391,6 +438,55 @@ export default function AdminPage() {
               </button>
             </div>
           </header>
+
+          {/* ============ PAYMENT SCREEN (registration form) ============ */}
+          <section className="admin-card neu-card">
+            <div className="card-title-row">
+              <div className="badge-ink badge-accent"><IndianRupee size={17} /></div>
+              <h2>Payment Details</h2>
+            </div>
+            <p className="card-hint">
+              Shown in the registration form for every paid run, with the run&apos;s price as the amount. Runners must upload a payment screenshot to register.
+            </p>
+            <form onSubmit={handleSavePayment}>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label htmlFor="pay-upi">UPI ID</label>
+                  <input id="pay-upi" type="text" className="input-field" autoCapitalize="none" placeholder="chaseclub@okaxis" value={paymentForm.upiId} onChange={(e) => setPaymentForm({ ...paymentForm, upiId: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="pay-name">Payee Name</label>
+                  <input id="pay-name" type="text" className="input-field" placeholder="The Chase Club" value={paymentForm.payeeName} onChange={(e) => setPaymentForm({ ...paymentForm, payeeName: e.target.value })} />
+                </div>
+                <div className="form-group span-all">
+                  <label htmlFor="pay-qr">UPI QR Code</label>
+                  <div className="poster-field">
+                    {qrDraft || paymentForm.qrUrl ? (
+                      <div className="poster-preview qr"><img src={qrDraft || paymentForm.qrUrl} alt="UPI QR code preview" /></div>
+                    ) : (
+                      <div className="poster-empty qr"><ImagePlus size={22} /><span>No QR yet</span></div>
+                    )}
+                    <div className="poster-actions">
+                      <label htmlFor="pay-qr" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                        <ImagePlus size={14} /><span>{qrDraft || paymentForm.qrUrl ? 'Change QR' : 'Upload QR'}</span>
+                      </label>
+                      <input id="pay-qr" type="file" accept="image/*" onChange={handleQrPick} className="visually-hidden" />
+                      {(qrDraft || paymentForm.qrUrl) && (
+                        <button type="button" onClick={() => { setQrDraft(''); setPaymentForm({ ...paymentForm, qrUrl: '' }); }} className="btn btn-secondary btn-sm btn-danger-soft"><X size={14} /><span>Remove</span></button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group span-all">
+                  <label htmlFor="pay-note">Note for runners (optional)</label>
+                  <input id="pay-note" type="text" className="input-field" placeholder="Add your name in the payment remarks" value={paymentForm.note} onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={paymentSaving}><Save size={14} /><span>{paymentSaving ? 'Saving…' : 'Save Payment Details'}</span></button>
+              </div>
+            </form>
+          </section>
 
           {/* ============ NEXT RUN / LIVE COUNTDOWN ============ */}
           <section className="admin-card neu-card">
@@ -438,7 +534,7 @@ export default function AdminPage() {
               {pendingCount > 0 && <span className="count-pill">{pendingCount} pending</span>}
             </div>
             <p className="card-hint">
-              Approving a run request shows that runner the run&apos;s full details and meet point. Games are open to everyone, so no games approval is needed.
+              Run registrations from the site, with each runner&apos;s form details and payment screenshot. Approving one shows that runner the meet point and map link, and emails them.
             </p>
 
             <div className="filter-rail" role="tablist">
@@ -474,11 +570,21 @@ export default function AdminPage() {
                         {r.label}
                       </span>
                       <span>{r.email || '—'}</span>
-                      <span>+91 {r.phone}</span>
-                      <span>IG: {r.instagram || '—'}</span>
-                      <span style={{ color: 'var(--text-dim)' }}>Requested {new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
+                      <span>WhatsApp: +91 {r.whatsapp || r.phone}</span>
+                      <span>IG: {r.instagram ? `@${r.instagram}` : '—'}</span>
+                      {r.emergencyPhone && <span>Emergency: +91 {r.emergencyPhone}</span>}
+                      {r.gender && <span>Gender: {labelOf(GENDERS, r.gender)}</span>}
+                      {r.waiverAcceptedAt && <span>Heard via: {labelOf(SOURCES, r.source) || '—'}</span>}
+                      {r.waiverAcceptedAt && <span>Waiver: accepted ✓</span>}
+                      {r.amount ? <span>Fee: ₹{r.amount}</span> : null}
+                      <span style={{ color: 'var(--text-dim)' }}>Registered {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                     </div>
                     <div className="req-actions">
+                      {r.hasProof && (
+                        <button type="button" onClick={() => openProof(r)} className="btn btn-secondary btn-sm">
+                          <Receipt size={15} /> View payment
+                        </button>
+                      )}
                       {r.status !== 'approved' && (
                         <button type="button" onClick={() => updateRequestStatus(r.id, 'approved')} className="btn btn-primary btn-sm">
                           <Check size={15} /> Approve

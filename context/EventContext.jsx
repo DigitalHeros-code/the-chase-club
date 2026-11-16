@@ -15,6 +15,8 @@ export function EventProvider({ children }) {
   const [isLoaded, setIsLoaded] = useState(false);
   // Next run is unset (null) until an admin explicitly configures it — never a fabricated default.
   const [nextRun, setNextRun] = useState({ dateTimeISO: null, location: '' });
+  // Payment screen for the run registration form (UPI ID, payee, QR code).
+  const [payment, setPayment] = useState(null);
 
   const isAdmin = user?.role === 'admin';
   const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
@@ -63,6 +65,7 @@ export function EventProvider({ children }) {
       const settingsRes = await fetch('/api/settings', { headers: authHeader });
       if (settingsRes.ok) {
         const settingsData = await settingsRes.json();
+        setPayment(settingsData.settings?.payment || null);
         if (settingsData.settings?.nextRun) {
           setNextRun(settingsData.settings.nextRun);
           localStorage.setItem('chase_next_run', JSON.stringify(settingsData.settings.nextRun));
@@ -214,17 +217,31 @@ export function EventProvider({ children }) {
     return { dateTimeISO: null, location: '' };
   }, [nextRun, upcomingRuns, clock]);
 
-  // Ask Club Admin to join one upcoming run. Returns { success, error }.
-  const requestRun = async (runId) => {
-    if (!token) return { success: false, error: 'Sign in to send a request.' };
+  // Admin: save the payment screen shown in the registration form.
+  const updatePayment = async (next) => {
+    const res = await fetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeader },
+      body: JSON.stringify({ payment: next })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) return { success: false, error: data.error || 'Could not save the payment details.' };
+    setPayment(data.settings.payment);
+    return { success: true };
+  };
+
+  // Register for one upcoming run with the on-site registration form.
+  // Club Admin then approves it. Returns { success, error, fields }.
+  const requestRun = async (runId, form) => {
+    if (!token) return { success: false, error: 'Sign in to register.' };
     try {
       const res = await fetch('/api/requests', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeader },
-        body: JSON.stringify({ type: 'run', runId })
+        body: JSON.stringify({ type: 'run', runId, form })
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) return { success: false, error: data.error || 'Could not send the request.' };
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) return { success: false, error: data.error || 'Could not send your registration.', fields: data.fields };
       setEvents((prev) => prev.map((e) => (e.id === runId && e.locked ? { ...e, request: data.request.status } : e)));
       if (data.request.status === 'approved') loadEvents();
       return { success: true, status: data.request.status };
@@ -271,6 +288,8 @@ export function EventProvider({ children }) {
       registerForEvent,
       requestRun,
       nextRun,
+      payment,
+      updatePayment,
       effectiveNextRun,
       updateNextRun,
       clearNextRun

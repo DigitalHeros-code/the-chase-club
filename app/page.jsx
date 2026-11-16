@@ -8,6 +8,7 @@ import Footer from '../components/Footer';
 import LoginPortal from '../components/LoginPortal';
 import HeroVideo from '../components/HeroVideo';
 import RunCard from '../components/RunCard';
+import RunRegisterModal from '../components/RunRegisterModal';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -68,10 +69,13 @@ const ZERO_TIME = { days: '00', hours: '00', mins: '00', secs: '00' };
 
 export default function HomePage() {
   const [showLoginPortal, setShowLoginPortal] = useState(false);
-  // A guest who taps Register signs in first; their registration is then
-  // sent automatically so they don't have to tap again.
+  // A guest who taps Register signs in first; the registration form then
+  // opens by itself so they don't have to tap again.
   const [pendingRunId, setPendingRunId] = useState(null);
-  const { upcomingRuns, pastRuns, stats, effectiveNextRun: nextRun, requestRun } = useEvents();
+  // The run whose registration form is open.
+  const [registerRunId, setRegisterRunId] = useState(null);
+  const { upcomingRuns, pastRuns, stats, effectiveNextRun: nextRun } = useEvents();
+  const registerRun = registerRunId ? upcomingRuns.find((e) => e.id === registerRunId) : null;
   const { user, logout, isAdmin } = useAuth();
   const router = useRouter();
 
@@ -90,15 +94,16 @@ export default function HomePage() {
       setShowLoginPortal(true);
       return { success: false };
     }
-    return requestRun(runId);
+    setRegisterRunId(runId);
+    return { success: true };
   };
 
   useEffect(() => {
     if (user && pendingRunId && !showLoginPortal) {
       setPendingRunId(null);
-      requestRun(pendingRunId);
+      if (user.role !== 'admin') setRegisterRunId(pendingRunId);
     }
-  }, [user, pendingRunId, showLoginPortal, requestRun]);
+  }, [user, pendingRunId, showLoginPortal]);
 
   // Real-time countdown — only counts down to a run date the admin has actually set.
   // No fabricated schedule: with nothing configured, every field stays at '00'.
@@ -144,6 +149,10 @@ export default function HomePage() {
     <>
       {showLoginPortal && (
         <LoginPortal onComplete={handleLoginComplete} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
+      )}
+
+      {registerRun && (
+        <RunRegisterModal run={registerRun} onClose={() => setRegisterRunId(null)} />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
