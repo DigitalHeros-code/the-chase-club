@@ -17,6 +17,13 @@ import {
 } from 'lucide-react';
 import { GENDERS, SOURCES, labelOf } from '../../lib/registration';
 
+// Must match the ids in lib/games.js GAME_PATHS.
+const HOSTED_GAMES = [
+  { id: 'thechase', title: 'TheChase' },
+  { id: 'infection', title: 'Infection' },
+  { id: 'hunt', title: 'Treasure Hunt' }
+];
+
 const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
   venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
@@ -129,6 +136,34 @@ export default function AdminPage() {
   useEffect(() => {
     if (user?.role === 'admin' && liveEvent?.types?.includes('requests')) loadJoinRequests();
   }, [liveEvent, user, loadJoinRequests]);
+
+  // Host + play links for each club game. /api/games only adds hostUrl when
+  // the token is a valid admin session, so a missing hostUrl means the
+  // session is no longer accepted and the admin needs to sign in again.
+  const [gameLinks, setGameLinks] = useState(null);
+  const [gameLinksError, setGameLinksError] = useState('');
+  const loadGameLinks = useCallback(async () => {
+    if (!token) return;
+    setGameLinksError('');
+    try {
+      const res = await fetch('/api/games', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+      const data = await res.json();
+      if (!data.success) throw new Error();
+      const hasHost = Object.values(data.links || {}).some((l) => l.hostUrl);
+      if (!hasHost) {
+        setGameLinksError('expired');
+        setGameLinks(null);
+        return;
+      }
+      setGameLinks(data.links);
+    } catch {
+      setGameLinksError('Could not load the game links. Try again.');
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (user?.role === 'admin') loadGameLinks();
+  }, [user, loadGameLinks]);
 
   useEffect(() => {
     if (user?.role === 'admin') {
@@ -438,6 +473,59 @@ export default function AdminPage() {
               </button>
             </div>
           </header>
+
+          {/* ============ HOST A GAME ============ */}
+          <section className="admin-card neu-card">
+            <div className="card-title-row">
+              <div className="badge-ink badge-accent"><Gamepad2 size={17} /></div>
+              <h2>Host a Game</h2>
+            </div>
+            <p className="card-hint">
+              Opens the game&apos;s organizer screen, where you create the room and share the code. Host links stay valid for 6 hours; refresh them here if one expires.
+            </p>
+            {gameLinksError === 'expired' ? (
+              <div className="form-error-banner" role="alert">
+                <AlertTriangle size={16} />
+                <span>
+                  Your admin session has expired.{' '}
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { logout(); }}>Sign in again</button>
+                </span>
+              </div>
+            ) : gameLinksError ? (
+              <p className="ticket-error" role="alert">{gameLinksError}</p>
+            ) : null}
+            <div style={{ display: 'grid', gap: 10 }}>
+              {HOSTED_GAMES.map((g) => {
+                const l = gameLinks?.[g.id];
+                return (
+                  <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                    <strong style={{ color: 'var(--text-main)' }}>{g.title}</strong>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {l?.hostUrl ? (
+                        <a href={l.hostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+                          <Shield size={14} /><span>Host</span>
+                        </a>
+                      ) : (
+                        <button type="button" className="btn btn-primary btn-sm" disabled>
+                          <Shield size={14} /><span>{gameLinksError ? 'Host' : 'Loading…'}</span>
+                        </button>
+                      )}
+                      {l?.playUrl && (
+                        <a href={l.playUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                          <span>Play</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="form-actions">
+              <button type="button" onClick={loadGameLinks} className="btn btn-secondary btn-sm">
+                <RefreshCw size={14} /><span>Refresh links</span>
+              </button>
+            </div>
+          </section>
 
           {/* ============ PAYMENT SCREEN (registration form) ============ */}
           <section className="admin-card neu-card">

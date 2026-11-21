@@ -5,6 +5,19 @@ import { useLiveSync } from './LiveSyncContext';
 
 const AuthContext = createContext();
 
+// Session tokens are "<base64url JSON>.<signature>"; the payload carries
+// `exp` (ms). Reading it client-side is only a convenience check, the
+// server still verifies the signature on every request.
+function tokenExpired(token) {
+  try {
+    const part = String(token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(part + '='.repeat((4 - (part.length % 4)) % 4)));
+    return !payload.exp || Date.now() > payload.exp;
+  } catch {
+    return true;
+  }
+}
+
 export function AuthProvider({ children }) {
   const liveEvent = useLiveSync();
   const [user, setUser] = useState(null);
@@ -15,8 +28,20 @@ export function AuthProvider({ children }) {
     const savedToken = localStorage.getItem('chase_auth_token');
     const savedUser = localStorage.getItem('chase_user_profile');
     if (savedToken && savedUser) {
-      setToken(savedToken);
-      setUser(JSON.parse(savedUser));
+      if (tokenExpired(savedToken)) {
+        // The server would reject it anyway; showing the dashboard with a
+        // dead token just makes every admin action silently fail.
+        localStorage.removeItem('chase_auth_token');
+        localStorage.removeItem('chase_user_profile');
+      } else {
+        try {
+          setToken(savedToken);
+          setUser(JSON.parse(savedUser));
+        } catch {
+          localStorage.removeItem('chase_auth_token');
+          localStorage.removeItem('chase_user_profile');
+        }
+      }
     }
     setLoading(false);
   }, []);

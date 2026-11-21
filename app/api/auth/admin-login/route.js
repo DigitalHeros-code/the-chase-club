@@ -5,7 +5,9 @@ import { clientIp, rateLimit } from '../../../../lib/security';
 
 export async function POST(request) {
   try {
-    const limited = await rateLimit(`admin-login:${clientIp(request)}`, 5, 900);
+    // v2: fresh buckets, so anyone stuck behind an old never-expiring
+    // counter can sign in again straight after this deploy.
+    const limited = await rateLimit(`admin-login:v2:${clientIp(request)}`, 10, 900);
     if (limited) return limited;
 
     const body = await request.json();
