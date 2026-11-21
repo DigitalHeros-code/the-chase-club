@@ -53,10 +53,10 @@ const GAMES = [
     title: 'Treasure Hunt',
     tagline: 'Race to hidden checkpoints. Most points wins.',
     description:
-      'The host hides checkpoints around the park. Follow the clues and a hot-or-cold ring, claim each spot in person, crack its question or code, and race the other hunters and teams for points.',
+      'The host hides checkpoints around the park. Follow the clues, press Hint to see every checkpoint for 5 seconds, and feel your phone buzz when you step inside one. Claim it, crack its question or code, and race the other hunters and teams for points.',
     facts: [
       { icon: Users, text: 'Solo or up to 8 teams' },
-      { icon: Compass, text: 'Clues & a hot/cold ring' },
+      { icon: Compass, text: 'Clues & limited hints' },
       { icon: KeyRound, text: 'Questions, codes & photos' },
       { icon: Trophy, text: 'Speed bonus & power-ups' }
     ]
