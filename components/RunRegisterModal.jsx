@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Check, Copy, Upload, ShieldAlert, IndianRupee, Smartphone, CalendarDays } from 'lucide-react';
+import { X, Check, Copy, Upload, ShieldAlert, IndianRupee, Smartphone, CalendarDays, Users, Ticket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEvents } from '../context/EventContext';
-import { formatPrice } from '../lib/runs';
+import { formatPrice, slotsText } from '../lib/runs';
 import { shrinkImage } from '../lib/shrinkImage';
 import {
   GENDERS, SOURCES, WAIVER_POINTS, validateRegistration, toMobile, cleanInstagram
@@ -116,8 +116,9 @@ export default function RunRegisterModal({ run, onClose }) {
             <div className="badge-ink badge-accent"><Check size={24} /></div>
             <h2>You&apos;re registered!</h2>
             <p>
-              Club Admin will check your details{needsPayment ? ' and payment' : ''} and approve you. Once approved, the meet point and map
-              link show up on the run card, and we&apos;ll email you.
+              Spots are limited, so Club Admin checks every registration{needsPayment ? ' and payment' : ''} and approves runners. If you are
+              approved, your run pass unlocks on the run card (timings, meet point, live map and the activity plan) and we email it to you.
+              Nothing is emailed unless you are approved.
             </p>
             <button type="button" className="btn btn-accent btn-block" onClick={onClose}>Done</button>
           </div>
@@ -127,7 +128,8 @@ export default function RunRegisterModal({ run, onClose }) {
             <h2 id="reg-title" className="reg-title">{run.title || run.category || 'Club Run'}</h2>
             <div className="reg-run-meta">
               {run.time && <span><CalendarDays size={14} />{run.dateDay} {run.dateMonth} · {run.time}</span>}
-              {formatPrice(run) && <span><IndianRupee size={14} />{formatPrice(run)}</span>}
+              {formatPrice(run) && <span>{needsPayment ? <IndianRupee size={14} /> : <Ticket size={14} />}{needsPayment ? formatPrice(run) : 'Free run'}</span>}
+              {slotsText(run) && <span><Users size={14} />{slotsText(run)}</span>}
             </div>
 
             <div className="reg-section">

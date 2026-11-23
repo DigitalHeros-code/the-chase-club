@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, MapPin, Route, Ticket, Users, ArrowRight, Lock, Check, Hourglass, Ban } from 'lucide-react';
-import { formatPrice } from '../lib/runs';
+import { createPortal } from 'react-dom';
+import { Clock, MapPin, Route, Ticket, Users, ArrowRight, Lock, Check, Hourglass, Ban, BadgeCheck, AlarmClock } from 'lucide-react';
+import { formatPrice, formatClock, slotsText } from '../lib/runs';
+import RunDetailsSheet from './RunDetailsSheet';
 
 // One ticket-style card for every run, upcoming or past.
 //
@@ -15,11 +17,16 @@ import { formatPrice } from '../lib/runs';
 export default function RunCard({ evt, past = false, onRequest, signedIn = false, compact = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const price = formatPrice(evt);
   const runNo = evt.runNumber ? `RUN #${String(evt.runNumber).padStart(2, '0')}` : null;
   const locked = Boolean(evt.locked);
   const state = evt.request; // null | 'pending' | 'approved' | 'rejected'
   const title = evt.title || `${evt.category || 'Club Run'}`;
+  const full = Boolean(evt.full) && !past;
+  const slots = past ? (evt.spots ? `${evt.spots} spots` : '') : slotsText(evt);
+  // Full details arrived from the server: approved runner, or the admin.
+  const hasPass = !past && !locked && (state === 'approved' || evt.approvedCount !== undefined);
 
   const handleRequest = async () => {
     if (!onRequest || busy) return;
@@ -54,9 +61,21 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
   let footAction = null;
   if (!past) {
     if (state === 'approved') {
-      footAction = <span className="status-pill approved"><Check size={12} /> You&apos;re in</span>;
+      footAction = (
+        <button type="button" onClick={() => setShowPass(true)} className="btn btn-accent btn-sm">
+          <BadgeCheck size={14} /> You&apos;re in · Run pass
+        </button>
+      );
+    } else if (hasPass) {
+      footAction = (
+        <button type="button" onClick={() => setShowPass(true)} className="btn btn-secondary btn-sm">
+          Preview run pass <ArrowRight size={14} />
+        </button>
+      );
     } else if (state === 'pending') {
-      footAction = <span className="status-pill pending"><Hourglass size={12} /> Registration pending</span>;
+      footAction = <span className="status-pill pending"><Hourglass size={12} /> {full ? 'Waitlisted' : 'Registration pending'}</span>;
+    } else if (full) {
+      footAction = <span className="status-pill denied" style={{ textDecoration: 'none' }}><Ban size={12} /> Spots full</span>;
     } else if (state === 'rejected' && onRequest) {
       footAction = (
         <button type="button" onClick={handleRequest} disabled={busy} className="btn btn-secondary btn-sm">
@@ -75,6 +94,8 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
   }
 
   return (
+    <>
+    {showPass && createPortal(<RunDetailsSheet evt={evt} onClose={() => setShowPass(false)} />, document.body)}
     <article className={`ticket protected ${past ? 'past' : 'upcoming'}${locked ? ' locked' : ''}${poster ? ' has-poster' : ''}${compact ? ' compact' : ''}`}>
       {poster}
       {stub}
@@ -86,15 +107,18 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
 
         <div className="ticket-meta">
           {evt.time && <div><Clock size={14} /><span>{evt.time}</span></div>}
+          {!past && !locked && evt.reportingTime && <div><AlarmClock size={14} /><span>Reach by {formatClock(evt.reportingTime)}</span></div>}
           {locked ? (
             <div>
               <Lock size={14} />
               <span>
-                {state === 'pending'
-                  ? 'Meet point shows here as soon as Club Admin approves you. No need to refresh.'
+                {state === 'pending' && full
+                  ? "All spots are approved right now, so you're on the waitlist. If a spot opens up and Club Admin approves you, the details unlock here and we email you."
+                  : state === 'pending'
+                  ? 'Meet point, map, timings and activity plan show here as soon as Club Admin approves you. No need to refresh.'
                   : state === 'rejected'
                     ? 'Club Admin could not approve this registration (often an unclear payment screenshot). You can register again.'
-                    : 'Meet point is shared once your registration is approved'}
+                    : 'Meet point, map, timings and activity plan are shared once your registration is approved'}
               </span>
             </div>
           ) : evt.location && (
@@ -107,7 +131,10 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
           )}
           {evt.distance && <div><Route size={14} /><span>{evt.distance}</span></div>}
           {price && <div><Ticket size={14} /><span>{price}</span></div>}
-          {evt.spots && <div><Users size={14} /><span>{evt.spots} spots</span></div>}
+          {slots && <div><Users size={14} /><span className={full ? 'slots-full' : undefined}>{slots}</span></div>}
+          {evt.approvedCount !== undefined && (
+            <div><Check size={14} /><span>{evt.approvedCount} approved · {evt.pendingCount} pending</span></div>
+          )}
         </div>
 
         {evt.pacers?.length > 0 && (
@@ -130,5 +157,6 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
         </div>
       </div>
     </article>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Navbar from '../../components/Navbar';
@@ -13,9 +13,10 @@ import { shrinkImage } from '../../lib/shrinkImage';
 import {
   Shield, Plus, Trash2, RefreshCw, Calendar, MapPin, Clock, Users,
   LogOut, AlertTriangle, CheckCircle2, X, Eye, Check, Ban, UserCheck, Timer, Gamepad2, ChevronDown,
-  Pencil, ImagePlus, Save, Receipt, IndianRupee
+  Pencil, ImagePlus, Save, Receipt, IndianRupee, Mail, Radio, Send, Lock
 } from 'lucide-react';
 import { GENDERS, SOURCES, labelOf } from '../../lib/registration';
+import { parseSchedule, scheduleToText, isPastRun, slotsText } from '../../lib/runs';
 
 // Must match the ids in lib/games.js GAME_PATHS.
 const HOSTED_GAMES = [
@@ -27,8 +28,14 @@ const HOSTED_GAMES = [
 const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
   venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
-  status: 'upcoming', description: '', pacers: '', posterUrl: ''
+  status: 'upcoming', description: '', pacers: '', posterUrl: '',
+  reportingTime: '', schedule: '', coords: '', contactName: '', contactPhone: '', privateNote: ''
 };
+
+// How often the admin's phone re-sends its position while sharing, even
+// when it has not moved (so runners never see it go stale).
+const LIVE_HEARTBEAT_MS = 30000;
+const LIVE_MIN_GAP_MS = 12000;
 
 // Fills the run form from a saved run (for editing).
 function runToForm(evt) {
@@ -37,7 +44,8 @@ function runToForm(evt) {
     runNumber: evt.runNumber ? String(evt.runNumber) : '',
     priceFrom: evt.priceFrom ? String(evt.priceFrom) : '',
     spots: evt.spots ? String(evt.spots) : '',
-    pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : ''
+    pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : '',
+    schedule: scheduleToText(evt.schedule)
   };
 }
 
@@ -93,6 +101,24 @@ export default function AdminPage() {
   const [paymentSaving, setPaymentSaving] = useState(false);
   // The payment screenshot being viewed: { name, amount, url, error }.
   const [proof, setProof] = useState(null);
+  // Join requests: which run to show ('all', 'games' or a run id).
+  const [requestsRun, setRequestsRun] = useState('all');
+  // Inline "email approved runners" composer: { runId, message, sending }.
+  const [notify, setNotify] = useState(null);
+  // Live location sharing on run day: { runId, title, lastSent, accuracy, error }.
+  const [sharing, setSharing] = useState(null);
+  const watchRef = useRef(null);
+  const heartbeatRef = useRef(null);
+  const lastPosRef = useRef(null);
+  const lastSentRef = useRef(0);
+  const wakeRef = useRef(null);
+
+  // Stop the GPS watch if the admin leaves the page.
+  useEffect(() => () => {
+    if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current);
+    clearInterval(heartbeatRef.current);
+    wakeRef.current?.release?.().catch?.(() => {});
+  }, []);
 
   useEffect(() => {
     setPaymentForm({
@@ -286,7 +312,8 @@ export default function AdminPage() {
         ...newEvent,
         posterUrl,
         title: newEvent.title.trim(),
-        pacers: newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : []
+        pacers: newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : [],
+        schedule: parseSchedule(newEvent.schedule)
       };
       if (editingId) {
         await updateEvent(editingId, payload);
@@ -405,12 +432,102 @@ export default function AdminPage() {
     }
   };
 
+  // ---- Run day: share this phone's live location with approved runners ----
+  const sendPosition = async (runId, pos, force = false) => {
+    const now = Date.now();
+    if (!force && now - lastSentRef.current < LIVE_MIN_GAP_MS) return;
+    lastSentRef.current = now;
+    try {
+      const res = await fetch('/api/run-location', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ runId, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || 'Could not send the location.');
+      setSharing((prev) => (prev && prev.runId === runId ? { ...prev, lastSent: now, accuracy: Math.round(pos.coords.accuracy), error: '' } : prev));
+    } catch (err) {
+      setSharing((prev) => (prev && prev.runId === runId ? { ...prev, error: err.message } : prev));
+    }
+  };
+
+  const stopSharing = async () => {
+    const runId = sharing?.runId;
+    if (watchRef.current !== null) navigator.geolocation?.clearWatch(watchRef.current);
+    watchRef.current = null;
+    clearInterval(heartbeatRef.current);
+    lastPosRef.current = null;
+    wakeRef.current?.release?.().catch?.(() => {});
+    wakeRef.current = null;
+    setSharing(null);
+    if (runId) {
+      await fetch(`/api/run-location?runId=${encodeURIComponent(runId)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      flash('Stopped sharing your location.');
+    }
+  };
+
+  const startSharing = async (evt) => {
+    if (!navigator.geolocation) {
+      flash('This browser cannot share location.');
+      return;
+    }
+    if (sharing) await stopSharing();
+    setSharing({ runId: evt.id, title: evt.title, lastSent: null, accuracy: null, error: '' });
+    lastSentRef.current = 0;
+    watchRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        lastPosRef.current = pos;
+        sendPosition(evt.id, pos);
+      },
+      (err) => setSharing((prev) => (prev ? {
+        ...prev,
+        error: err.code === 1
+          ? 'Location permission is blocked. Allow location for this site in your browser settings, then try again.'
+          : 'Waiting for a GPS fix…'
+      } : prev)),
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 }
+    );
+    heartbeatRef.current = setInterval(() => {
+      if (lastPosRef.current) sendPosition(evt.id, lastPosRef.current, true);
+    }, LIVE_HEARTBEAT_MS);
+    // Keep the screen awake so the phone keeps sending (where supported).
+    try { wakeRef.current = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ }
+  };
+
+  // ---- Email an update / reminder to the runners approved for one run ----
+  const sendNotify = async () => {
+    if (!notify || notify.sending) return;
+    setNotify((prev) => ({ ...prev, sending: true }));
+    try {
+      const res = await fetch('/api/run-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ runId: notify.runId, message: notify.message })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || 'Could not send the emails.');
+      setNotify(null);
+      flash(`Emailed ${data.sent} approved runner${data.sent === 1 ? '' : 's'}.`);
+    } catch (err) {
+      setNotify((prev) => (prev ? { ...prev, sending: false } : prev));
+      flash(err.message);
+    }
+  };
+
   const CATEGORIES = ['Sunday Run', 'Evening Run', 'Run + Rave', 'Run + Compete', 'Special Event'];
   const posterPreview = posterDraft || newEvent.posterUrl;
   const setField = (k) => (e) => setNewEvent((prev) => ({ ...prev, [k]: e.target.value }));
 
   const pendingCount = joinRequests.filter((r) => r.status === 'pending').length;
-  const filteredRequests = requestsFilter === 'all' ? joinRequests : joinRequests.filter((r) => r.status === requestsFilter);
+  const filteredRequests = joinRequests
+    .filter((r) => requestsFilter === 'all' || r.status === requestsFilter)
+    .filter((r) => requestsRun === 'all' || (requestsRun === 'games' ? r.type === 'games' : r.runId === requestsRun));
+  // Runs that have registrations, newest first, for the run filter.
+  const requestRuns = [];
+  joinRequests.forEach((r) => {
+    if (r.type === 'run' && r.runId && !requestRuns.some((x) => x.id === r.runId)) requestRuns.push({ id: r.runId, label: r.label });
+  });
+  const selectedRun = requestsRun !== 'all' && requestsRun !== 'games' ? events.find((e) => e.id === requestsRun) : null;
 
   const eventStatus = (s) => (s === 'completed'
     ? { cls: 'admin', label: 'Completed' }
@@ -622,8 +739,26 @@ export default function AdminPage() {
               {pendingCount > 0 && <span className="count-pill">{pendingCount} pending</span>}
             </div>
             <p className="card-hint">
-              Run registrations from the site, with each runner&apos;s form details and payment screenshot. Approving one shows that runner the meet point and map link, and emails them.
+              Run registrations from the site, with each runner&apos;s form details (and payment screenshot for paid runs). Approving one unlocks that runner&apos;s run pass (timings, meet point, map, live location, activity plan) and emails it to them. You can&apos;t approve more people than the run has spots; anyone left pending is the waitlist.
             </p>
+
+            {(requestRuns.length > 0 || joinRequests.some((r) => r.type === 'games')) && (
+              <div className="form-group" style={{ marginBottom: 12 }}>
+                <label htmlFor="req-run">Run</label>
+                <select id="req-run" className="input-field" value={requestsRun} onChange={(e) => setRequestsRun(e.target.value)}>
+                  <option value="all">All runs</option>
+                  {requestRuns.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  {joinRequests.some((r) => r.type === 'games') && <option value="games">Games access</option>}
+                </select>
+                {selectedRun && (
+                  <p className="card-hint" style={{ margin: '8px 0 0' }}>
+                    <strong style={{ color: 'var(--text-main)' }}>{selectedRun.approvedCount ?? 0} approved</strong>
+                    {selectedRun.spots ? ` of ${selectedRun.spots} spots` : ' (no spot limit set)'} · {selectedRun.pendingCount ?? 0} pending
+                    {selectedRun.full ? ' · full, the rest are waitlisted' : ''}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="filter-rail" role="tablist">
               {['pending', 'approved', 'rejected', 'all'].map((f) => (
@@ -785,7 +920,7 @@ export default function AdminPage() {
                 <h2>{editingId ? 'Edit Run' : 'Post New Run'}</h2>
               </div>
               <p className="card-hint">
-                The poster and run details are public, so anyone can register on the site. The venue, meet point and map link only show to runners you approve.
+                The poster, date, start time and description are public, so anyone can register on the site. Leave the price blank for a free run (no payment step). Everything under &quot;Approved runners only&quot; is shown only to runners you approve.
               </p>
               <form onSubmit={handleAddEvent}>
                 <div className="form-grid-2">
@@ -844,20 +979,61 @@ export default function AdminPage() {
                     <input id="ev-price-label" type="text" className="input-field" placeholder="₹199 incl. coffee" value={newEvent.priceLabel} onChange={setField('priceLabel')} />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-spots">Spots (optional)</label>
+                    <label htmlFor="ev-spots">Spots (limited slots)</label>
                     <input id="ev-spots" type="number" inputMode="numeric" min="1" className="input-field" placeholder="60" value={newEvent.spots} onChange={setField('spots')} />
+                    <small className="field-hint">You can approve up to this many. Registration closes once they are all approved. Leave blank for no limit.</small>
+                  </div>
+
+                  <div className="form-subhead span-all">
+                    <Lock size={14} />
+                    <div>
+                      <strong>Approved runners only</strong>
+                      <span>Hidden from everyone else. Shown on the run pass and in the approval email.</span>
+                    </div>
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-venue">Venue (approved runners only)</label>
+                    <label htmlFor="ev-venue">Venue</label>
                     <input id="ev-venue" type="text" className="input-field" placeholder="Nehru Park" value={newEvent.venue} onChange={setField('venue')} />
                   </div>
                   <div className="form-group">
-                    <label htmlFor="ev-loc">Meet Point (approved runners only)</label>
+                    <label htmlFor="ev-loc">Meet Point</label>
                     <input id="ev-loc" type="text" required className="input-field" placeholder="Gate No. 4, Nehru Park, Chanakyapuri" value={newEvent.location} onChange={setField('location')} />
                   </div>
-                  <div className="form-group span-all">
-                    <label htmlFor="ev-map">Google Maps Link (approved runners only)</label>
+                  <div className="form-group">
+                    <label htmlFor="ev-map">Google Maps Link</label>
                     <input id="ev-map" type="url" className="input-field" placeholder="https://maps.app.goo.gl/…" value={newEvent.mapsUrl} onChange={setField('mapsUrl')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-coords">Exact map pin (optional)</label>
+                    <input id="ev-coords" type="text" inputMode="decimal" className="input-field" placeholder="28.5921, 77.1925" value={newEvent.coords} onChange={setField('coords')} />
+                    <small className="field-hint">In Google Maps, long-press the spot and copy the numbers. Without it, the map searches the meet point.</small>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-report">Reach by (reporting time)</label>
+                    <input id="ev-report" type="time" className="input-field" value={newEvent.reportingTime} onChange={setField('reportingTime')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-cname">On-ground contact name</label>
+                    <input id="ev-cname" type="text" className="input-field" placeholder="Run lead" value={newEvent.contactName} onChange={setField('contactName')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-cphone">On-ground contact number</label>
+                    <input id="ev-cphone" type="tel" inputMode="numeric" className="input-field" placeholder="98765 43210" value={newEvent.contactPhone} onChange={setField('contactPhone')} />
+                  </div>
+                  <div className="form-group span-all">
+                    <label htmlFor="ev-plan">Activity plan (one step per line: time | activity)</label>
+                    <textarea id="ev-plan" className="input-field" rows={6} placeholder={'06:15 | Reporting & bib check\n06:30 | Group warm-up\n06:45 | 5 km run\n07:30 | Games & activities\n08:15 | Coffee & hangout'} value={newEvent.schedule} onChange={setField('schedule')} style={{ resize: 'vertical', fontFamily: 'var(--font-mono)', fontSize: '0.86rem' }} />
+                  </div>
+                  <div className="form-group span-all">
+                    <label htmlFor="ev-note">Note for approved runners (optional)</label>
+                    <textarea id="ev-note" className="input-field" rows={3} placeholder="What to bring, parking, dress code, where to keep bags…" value={newEvent.privateNote} onChange={setField('privateNote')} style={{ resize: 'vertical' }} />
+                  </div>
+                  <div className="form-subhead span-all">
+                    <Eye size={14} />
+                    <div>
+                      <strong>Public</strong>
+                      <span>Everyone sees these on the run card.</span>
+                    </div>
                   </div>
                   <div className="form-group">
                     <label htmlFor="ev-partner">Partner (optional)</label>
@@ -922,7 +1098,62 @@ export default function AdminPage() {
                           {evt.time && <span><Clock size={12} />{evt.time}</span>}
                           {evt.location && <span><MapPin size={12} />{evt.location}</span>}
                           {evt.distance && <span><Users size={12} />{evt.distance}</span>}
+                          {!isPastRun(evt) && (
+                            <span><UserCheck size={12} />{evt.approvedCount ?? 0} approved{evt.spots ? ` / ${evt.spots}` : ''} · {evt.pendingCount ?? 0} pending{evt.full ? ' · FULL' : ''}</span>
+                          )}
                         </div>
+                        {!isPastRun(evt) && (
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => setNotify(notify?.runId === evt.id ? null : { runId: evt.id, message: '', sending: false })}
+                              disabled={!evt.approvedCount}
+                              title={evt.approvedCount ? 'Email only the approved runners' : 'No approved runners yet'}
+                            >
+                              <Mail size={14} /><span>Email approved</span>
+                            </button>
+                            {sharing?.runId === evt.id ? (
+                              <button type="button" className="btn btn-accent btn-sm" onClick={stopSharing}>
+                                <Radio size={14} /><span>Stop live location</span>
+                              </button>
+                            ) : (
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => startSharing(evt)}>
+                                <Radio size={14} /><span>Share live location</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {sharing?.runId === evt.id && (
+                          <p className="live-status" role="status">
+                            <span className="live-dot" aria-hidden="true" />
+                            {sharing.error
+                              ? sharing.error
+                              : sharing.lastSent
+                                ? `Live for approved runners · sent ${new Date(sharing.lastSent).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}${sharing.accuracy ? ` · ±${sharing.accuracy} m` : ''}. Keep this page open with the screen on.`
+                                : 'Getting your location…'}
+                          </p>
+                        )}
+                        {notify?.runId === evt.id && (
+                          <div className="notify-box">
+                            <label htmlFor={`notify-${evt.id}`}>Message to the {evt.approvedCount} approved runner{evt.approvedCount === 1 ? '' : 's'} (optional)</label>
+                            <textarea
+                              id={`notify-${evt.id}`}
+                              className="input-field"
+                              rows={3}
+                              placeholder="e.g. Reminder: we start sharp at 6:30. Meet point moved to Gate 2."
+                              value={notify.message}
+                              onChange={(e) => setNotify({ ...notify, message: e.target.value })}
+                            />
+                            <small className="field-hint">The email always includes the latest timings, meet point, map link and activity plan. Pending and rejected people get nothing.</small>
+                            <div className="row-actions">
+                              <button type="button" className="btn btn-accent btn-sm" onClick={sendNotify} disabled={notify.sending}>
+                                <Send size={14} /><span>{notify.sending ? 'Sending…' : 'Send email'}</span>
+                              </button>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setNotify(null)} disabled={notify.sending}>Cancel</button>
+                            </div>
+                          </div>
+                        )}
                         <div className="row-poster">
                           {evt.posterUrl && <img src={evt.posterUrl} alt="" className="row-poster-thumb" />}
                           <label

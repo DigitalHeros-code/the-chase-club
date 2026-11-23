@@ -1593,3 +1593,41 @@ body.guarded img, body.guarded video { -webkit-user-drag: none; user-drag: none;
 .poster-preview.qr img { object-fit: contain; }
 .proof-sheet { padding-top: 22px; }
 .proof-full { width: 100%; height: auto; border-radius: 14px; margin-top: 12px; box-shadow: var(--neu-inset); }
+
+/* ============ Run pass (approved runners) ============ */
+.pass-sheet { padding-top: 22px; }
+.pass-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 12px 0 4px; }
+.pass-times div { padding: 11px 13px; border-radius: 14px; background: var(--bg-surface); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pass-times span { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.pass-times strong { font-family: var(--font-mono); font-size: 1.05rem; }
+.pass-section { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--border-subtle); }
+.pass-section h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin-bottom: 10px; }
+.pass-section h3 svg { color: var(--text-muted); }
+.pass-section.compact p { font-size: 0.9rem; color: var(--text-main); }
+.pass-place { font-weight: 700; font-size: 0.98rem; margin-bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pass-place small { font-weight: 500; font-size: 0.82rem; color: var(--text-muted); }
+.pass-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.pass-map { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 360px; border-radius: 16px; overflow: hidden; background: var(--bg-surface); box-shadow: var(--neu-inset); }
+.pass-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.pass-live-note, .live-status { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-top: 8px; }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; flex-shrink: 0; box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.6); animation: live-pulse 1.6s ease-out infinite; }
+@keyframes live-pulse { to { box-shadow: 0 0 0 9px rgba(229, 72, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.pass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pass-plan { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.pass-plan li { display: grid; grid-template-columns: 82px 1fr; gap: 12px; padding: 9px 0; font-size: 0.9rem; border-bottom: 1px dashed var(--border-subtle); }
+.pass-plan li:last-child { border-bottom: 0; }
+.pass-plan-time { font-family: var(--font-mono); font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+.pass-note { white-space: pre-line; background: var(--bg-surface); padding: 12px 14px; border-radius: 14px; }
+.slots-full { font-weight: 700; color: var(--text-main); }
+
+/* Admin: run form sections, per-run actions */
+.field-hint { display: block; font-size: 0.74rem; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+.form-subhead { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; margin-top: 6px; border-radius: 14px; background: var(--bg-surface); }
+.form-subhead svg { margin-top: 3px; flex-shrink: 0; color: var(--text-muted); }
+.form-subhead div { display: flex; flex-direction: column; gap: 2px; }
+.form-subhead strong { font-size: 0.88rem; }
+.form-subhead span { font-size: 0.78rem; color: var(--text-muted); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.notify-box { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--bg-surface); }
+.notify-box label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 7px; }

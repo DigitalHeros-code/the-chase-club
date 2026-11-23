@@ -3,7 +3,7 @@ import { requireAdmin, requireSession } from '../../../lib/session';
 import { getUserByEmail, normalizeEmail } from '../../../lib/serverStore';
 import { loadEvents } from '../../../lib/eventsStore';
 import { isPastRun, withDisplayFields } from '../../../lib/runs';
-import { loadRequests, saveRequests, newRequestId, REQUEST_STATUSES } from '../../../lib/access';
+import { loadRequests, saveRequests, newRequestId, approvedForRun, REQUEST_STATUSES } from '../../../lib/access';
 import { sendRequestApprovedEmail } from '../../../lib/mailer';
 import { rateLimit } from '../../../lib/security';
 import { saveBlob, deleteBlob } from '../../../lib/store';
@@ -87,6 +87,13 @@ export async function POST(request) {
       return NextResponse.json({ success: true, request: { id: existing.id, type, runId, status: existing.status } });
     }
 
+    // Limited-slot runs stop taking registrations once every spot is
+    // approved. Pending registrations below that are fine: Club Admin picks
+    // who gets in, and approval is capped too (see PATCH).
+    if (type === 'run' && run.spots && approvedForRun(all, runId).length >= run.spots) {
+      return NextResponse.json({ success: false, error: `All ${run.spots} spot${run.spots === 1 ? "" : "s"} for this run ${run.spots === 1 ? "is" : "are"} taken.`, full: true }, { status: 409 });
+    }
+
     const entry = {
       id: newRequestId(),
       type,
@@ -165,15 +172,27 @@ export async function PATCH(request) {
     }
 
     const wasApproved = target.status === 'approved';
+    const run = target.type === 'run' ? (await loadEvents()).find((e) => e.id === target.runId) : null;
+
+    // Never approve more runners than the run has spots.
+    if (status === 'approved' && !wasApproved && run?.spots) {
+      const taken = approvedForRun(all, run.id).length;
+      if (taken >= run.spots) {
+        return NextResponse.json({
+          success: false,
+          error: `All ${run.spots} spot${run.spots === 1 ? " is" : "s are"} filled. Revoke someone or raise the run's spots to approve more.`
+        }, { status: 409 });
+      }
+    }
+
     const updated = { ...target, status, decidedAt: new Date().toISOString() };
     await saveRequests(all.map((r) => (r.id === updated.id ? updated : r)));
 
-    const run = updated.type === 'run' ? (await loadEvents()).find((e) => e.id === updated.runId) : null;
     const label = updated.type === 'games' ? 'Games access' : runLabel(run);
 
     let emailResult = null;
     if (status === 'approved' && !wasApproved) {
-      emailResult = await sendRequestApprovedEmail(updated.email, updated.name, { type: updated.type, runLabel: label }).catch((err) => {
+      emailResult = await sendRequestApprovedEmail(updated.email, updated.name, { type: updated.type, runLabel: label, run: run ? withDisplayFields(run) : null }).catch((err) => {
         console.warn('[api/requests] Approval email failed:', err.message);
         return { sent: false, reason: 'send_failed' };
       });
