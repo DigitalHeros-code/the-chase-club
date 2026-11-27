@@ -9,6 +9,9 @@ import LoginPortal from '../components/LoginPortal';
 import HeroVideo from '../components/HeroVideo';
 import RunRow from '../components/RunRow';
 import RunRegisterModal from '../components/RunRegisterModal';
+import NextRunSpotlight from '../components/NextRunSpotlight';
+import PastRunsStrip from '../components/PastRunsStrip';
+import Gallery from '../components/Gallery';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
@@ -41,7 +44,8 @@ export default function HomePage() {
   const [pendingRunId, setPendingRunId] = useState(null);
   // The run whose registration form is open.
   const [registerRunId, setRegisterRunId] = useState(null);
-  const { upcomingRuns } = useEvents();
+  const { upcomingRuns, pastRuns } = useEvents();
+  const hasPastRuns = pastRuns.length > 0;
   const registerRun = registerRunId ? upcomingRuns.find((e) => e.id === registerRunId) : null;
   const { user, logout, isAdmin, token, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -81,7 +85,9 @@ export default function HomePage() {
       io.disconnect();
       root.classList.remove('js-reveal');
     };
-  }, []);
+    // The run log section only mounts once runs have loaded; re-run so it
+    // is observed too (sections already shown keep their in-view class).
+  }, [hasPastRuns]);
 
   const handleLoginComplete = (authenticatedUser) => {
     setShowLoginPortal(false);
@@ -143,6 +149,19 @@ export default function HomePage() {
     );
   }
 
+  // The spotlight's button: register while the next run is open; the row
+  // below it carries the pending / approved / run-pass states.
+  let spotAction = null;
+  if (isAdmin) {
+    spotAction = <Link href="/admin" className="btn btn-accent tc-hero-btn">Manage in Control</Link>;
+  } else if (nextOpen) {
+    spotAction = (
+      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => handleRequest(nextRun.id)}>
+        Grab your spot · {nextPrice}
+      </button>
+    );
+  }
+
   return (
     <>
       {showLoginPortal && (
@@ -170,6 +189,7 @@ export default function HomePage() {
         <section className="tc-hero">
           <HeroVideo />
           <div className="container tc-hero-inner">
+            <img className="tc-hero-logo" src="/assets/club-logo.png" alt="The Chase Club" width="200" height="140" />
             <span className="tc-label">Delhi · Dawn crew</span>
             <h1 className="tc-hero-title">
               Run. Sweat.<br />Connect. <em>Belong.</em>
@@ -195,6 +215,8 @@ export default function HomePage() {
             <span className="tc-label">Upcoming</span>
             <h2 className="tc-title">Join us at dawn</h2>
 
+            {nextRun && <NextRunSpotlight run={nextRun} action={spotAction} />}
+
             {upcomingRuns.length === 0 ? (
               <div className="tc-empty">
                 <p>The next run is announced here first.</p>
@@ -211,6 +233,38 @@ export default function HomePage() {
             <Link href="/events" className="tc-link tc-more">Posters and full run details</Link>
           </div>
         </section>
+
+        {/* ============ GALLERY ============ */}
+        <section className="tc-section" id="gallery">
+          <div className="container">
+            <span className="tc-label">Gallery</span>
+            <h2 className="tc-title">Mornings with the crew</h2>
+            <Gallery />
+            <div className="tc-crew">
+              {CREW.map(({ caption, src, tone }) => (
+                <figure key={caption} className={`tc-crew-item tone-${tone}`}>
+                  {src && <img src={src} alt={caption} loading="lazy" decoding="async" />}
+                  <figcaption>{caption}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ============ PREVIOUS RUNS ============ */}
+        {hasPastRuns && (
+          <section className="tc-section" id="previous">
+            <div className="container">
+              <span className="tc-label">Run log</span>
+              <h2 className="tc-title">Where we've <em>been</em></h2>
+              <p className="tc-body">{pastRuns.length} run{pastRuns.length === 1 ? '' : 's'} and counting. Here's what the crew got up to.</p>
+            </div>
+            <PastRunsStrip runs={pastRuns} />
+            <div className="container">
+              <Link href="/events?view=past" className="tc-link tc-more">Full run log</Link>
+            </div>
+          </section>
+        )}
 
         {/* ============ TREASURE HUNT ============ */}
         <section className="tc-section">
@@ -288,31 +342,6 @@ export default function HomePage() {
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
-
-        {/* ============ GALLERY ============ */}
-        <section className="tc-section" id="gallery">
-          <div className="container">
-            <span className="tc-label">Gallery</span>
-            <h2 className="tc-title">Mornings with the crew</h2>
-            <figure className="tc-gallery-video">
-              <video
-                src="/assets/video/hero-club.mp4"
-                poster="/assets/video/hero-club-poster.jpg"
-                controls
-                playsInline
-                preload="none"
-              />
-            </figure>
-            <div className="tc-crew">
-              {CREW.map(({ caption, src, tone }) => (
-                <figure key={caption} className={`tc-crew-item tone-${tone}`}>
-                  {src && <img src={src} alt={caption} loading="lazy" decoding="async" />}
-                  <figcaption>{caption}</figcaption>
-                </figure>
-              ))}
-            </div>
           </div>
         </section>
 
