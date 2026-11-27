@@ -7,7 +7,7 @@ import ContentGuard from '../components/ContentGuard';
 
 export const metadata = {
   title: "The Chase Club — Delhi's Running & Fitness Crew",
-  description: "Delhi's community running crew. 3 to 6 km runs followed by games, fitness challenges, raves and coffee. Run, sweat, connect, belong.",
+  description: 'Short community runs, games and treasure hunts in Delhi. We chase pace, not perfection. Run, sweat, connect, belong.',
   applicationName: 'The Chase Club',
   appleWebApp: {
     capable: true,
@@ -29,22 +29,13 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#eef0f4' },
-    { media: '(prefers-color-scheme: dark)', color: '#0d0f13' }
-  ]
+  colorScheme: 'dark',
+  themeColor: '#0b0c0f'
 };
-
-// Applies the saved (or system) theme before first paint so there is no
-// light→dark flash when the app opens.
-const themeBootScript = `(function(){try{var t=localStorage.getItem('chase_theme');if(t!=='dark'&&t!=='logo'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'logo';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-theme="logo" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-      </head>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
         <ContentGuard />
         <ThemeProvider>

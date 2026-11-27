@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Clock, MapPin, Route, Ticket, Users, ArrowRight, Lock, Check, Hourglass, Ban, BadgeCheck, AlarmClock } from 'lucide-react';
-import { formatPrice, formatClock, slotsText } from '../lib/runs';
+import { Clock, MapPin, Route, Ticket, Users, ArrowRight, Lock, Check, Hourglass, Ban, BadgeCheck, AlarmClock, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatPrice, formatClock, slotsText, runPosters } from '../lib/runs';
 import RunDetailsSheet from './RunDetailsSheet';
 
 // One ticket-style card for every run, upcoming or past.
@@ -18,6 +18,9 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const trackRef = useRef(null);
+  const posters = runPosters(evt);
   const price = formatPrice(evt);
   const runNo = evt.runNumber ? `RUN #${String(evt.runNumber).padStart(2, '0')}` : null;
   const locked = Boolean(evt.locked);
@@ -52,10 +55,38 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
     </div>
   );
 
-  const poster = evt.posterUrl && !compact ? (
-    <a href={evt.posterUrl} target="_blank" rel="noopener noreferrer" className="ticket-poster" aria-label={`Open the poster for ${title}`}>
-      <img src={evt.posterUrl} alt={`Poster: ${title}`} loading="lazy" decoding="async" />
-    </a>
+  const goTo = (i) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const next = Math.max(0, Math.min(posters.length - 1, i));
+    track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' });
+  };
+  const onTrackScroll = () => {
+    const track = trackRef.current;
+    if (track?.clientWidth) setSlide(Math.round(track.scrollLeft / track.clientWidth));
+  };
+
+  // One poster, or a swipeable strip when the run has several.
+  const poster = posters.length && !compact ? (
+    <div className="ticket-poster">
+      <div className="poster-track" ref={trackRef} onScroll={posters.length > 1 ? onTrackScroll : undefined}>
+        {posters.map((src, i) => (
+          <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="poster-slide" aria-label={`Open poster ${i + 1} of ${posters.length} for ${title}`}>
+            <img src={src} alt={`Poster ${i + 1}: ${title}`} loading="lazy" decoding="async" />
+          </a>
+        ))}
+      </div>
+      {posters.length > 1 && (
+        <>
+          <span className="poster-count">{slide + 1}/{posters.length}</span>
+          <button type="button" className="poster-nav prev" onClick={() => goTo(slide - 1)} disabled={slide === 0} aria-label="Previous poster"><ChevronLeft size={18} /></button>
+          <button type="button" className="poster-nav next" onClick={() => goTo(slide + 1)} disabled={slide >= posters.length - 1} aria-label="Next poster"><ChevronRight size={18} /></button>
+          <div className="poster-dots" aria-hidden="true">
+            {posters.map((src, i) => <span key={src} className={i === slide ? 'on' : ''} />)}
+          </div>
+        </>
+      )}
+    </div>
   ) : null;
 
   let footAction = null;
@@ -96,7 +127,7 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
   return (
     <>
     {showPass && createPortal(<RunDetailsSheet evt={evt} onClose={() => setShowPass(false)} />, document.body)}
-    <article className={`ticket protected ${past ? 'past' : 'upcoming'}${locked ? ' locked' : ''}${poster ? ' has-poster' : ''}${compact ? ' compact' : ''}`}>
+    <article id={`run-${evt.id}`} className={`ticket protected ${past ? 'past' : 'upcoming'}${locked ? ' locked' : ''}${poster ? ' has-poster' : ''}${compact ? ' compact' : ''}`}>
       {poster}
       {stub}
 

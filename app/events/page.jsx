@@ -18,7 +18,7 @@ function matches(evt, q) {
 
 export default function DiscoverEventsPage() {
   const { upcomingRuns, pastRuns, stats } = useEvents();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState('upcoming');
   const [showLoginPortal, setShowLoginPortal] = useState(false);
@@ -29,10 +29,15 @@ export default function DiscoverEventsPage() {
   const [registerRunId, setRegisterRunId] = useState(null);
   const registerRun = registerRunId ? upcomingRuns.find((e) => e.id === registerRunId) : null;
 
+  // /events?register=<runId> is the link Club Admin shares for one run.
+  const [linkedRunId, setLinkedRunId] = useState(null);
+
   // /events?view=past deep-links straight to the run log.
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get('view');
-    if (v === 'past') setView('past');
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'past') setView('past');
+    const reg = params.get('register');
+    if (reg) setLinkedRunId(reg);
   }, []);
 
   // Guests are sent to sign in / sign up first (free, no approval); a
@@ -46,6 +51,18 @@ export default function DiscoverEventsPage() {
     setRegisterRunId(runId);
     return { success: true };
   };
+
+  // Once sign-in state and the run list are known, jump to the linked run
+  // and open its registration (guests sign in first, then it opens).
+  useEffect(() => {
+    if (!linkedRunId || authLoading) return;
+    const run = upcomingRuns.find((e) => e.id === linkedRunId);
+    if (!run) return;
+    setLinkedRunId(null);
+    requestAnimationFrame(() => document.getElementById(`run-${run.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    if (run.request === 'pending' || run.request === 'approved' || run.full || user?.role === 'admin') return;
+    handleRequest(run.id);
+  }, [linkedRunId, authLoading, upcomingRuns, user]);
 
   useEffect(() => {
     if (user && pendingRunId && !showLoginPortal) {

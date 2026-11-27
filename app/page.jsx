@@ -1,71 +1,38 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Navbar from '../components/Navbar';
+import Navbar, { INSTAGRAM_URL, WHATSAPP_URL } from '../components/Navbar';
 import Footer from '../components/Footer';
 import LoginPortal from '../components/LoginPortal';
 import HeroVideo from '../components/HeroVideo';
-import RunCard from '../components/RunCard';
+import RunRow from '../components/RunRow';
 import RunRegisterModal from '../components/RunRegisterModal';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
-import {
-  ArrowRight, Calendar, Clock, Shield, LogOut, ChevronRight,
-  Footprints, Trophy, Coffee, Lock, ShieldCheck
-} from 'lucide-react';
-
-function useRevealOnScroll() {
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in-view');
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12 }
-    );
-
-    document.querySelectorAll('.reveal:not(.in-view)').forEach((el) => io.observe(el));
-
-    // Content that renders later (e.g. the events grid once the async fetch
-    // resolves) mounts after this effect runs — watch for it too, so it
-    // never gets stuck invisible.
-    const mo = new MutationObserver((mutations) => {
-      mutations.forEach((mutation) => {
-        mutation.addedNodes.forEach((node) => {
-          if (node.nodeType !== 1) return;
-          if (node.matches?.('.reveal:not(.in-view)')) io.observe(node);
-          node.querySelectorAll?.('.reveal:not(.in-view)').forEach((el) => io.observe(el));
-        });
-      });
-    });
-    mo.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      io.disconnect();
-      mo.disconnect();
-    };
-  }, []);
-}
-
-const PILLARS = [
-  { icon: Footprints, title: 'Run', body: '3 to 6 km community runs at Delhi venues, morning and evening, with a group warm-up and cool-down.' },
-  { icon: Trophy, title: 'Play & Compete', body: 'After the run: games, the Zombie Run, ice baths for the brave, and sprint, squat and push-up challenges with cash prizes.' },
-  { icon: Coffee, title: 'Connect', body: 'Morning raves, coffee at Cafe Coffee Day, and a WhatsApp group with the final updates for every run.' }
-];
+import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
+import { GAMES } from '../lib/clubGames';
 
 const STEPS = [
-  { icon: ShieldCheck, title: 'Create your free account', body: 'Register with your name, Gmail and mobile number. Your account works straight away, with no approval needed.' },
-  { icon: Clock, title: 'Register for a run', body: 'Check the poster and run details, then tap Register. No Google Forms: everything happens right here. Club Admin reviews each registration to keep sessions safe and community-first.' },
-  { icon: Footprints, title: 'Get approved & show up', body: 'Once approved, the meet point and map link unlock for you.' }
+  { title: 'Sign up free', body: 'Name, Gmail and mobile.' },
+  { title: 'Pick a run', body: 'Register in one tap.' },
+  { title: 'Get approved', body: 'The meet point unlocks here once Club Admin approves you.' }
 ];
 
-const ZERO_TIME = { days: '00', hours: '00', mins: '00', secs: '00' };
+// Photos from past runs (public/assets/crew/). A tile with no `src` shows
+// a dawn gradient instead.
+const CREW = [
+  { caption: 'The treasure hunt crew', src: '/assets/crew/group.jpg', tone: 'a' },
+  { caption: 'Checkpoints set in the hunt app', src: '/assets/crew/hunt-app.jpg', tone: 'b' },
+  { caption: 'Briefing at the start line', src: '/assets/crew/hunt-briefing.jpg', tone: 'c' }
+];
+
+const QUESTIONS = [
+  { q: 'Who can join?', a: 'Walkers, joggers and runners. Every pace is welcome.' },
+  { q: 'Is it free?', a: 'Joining is free. Each run shows its price.' },
+  { q: 'Why is approval needed?', a: 'Safety. We unlock the meet point after you are approved.' }
+];
 
 export default function HomePage() {
   const [showLoginPortal, setShowLoginPortal] = useState(false);
@@ -74,18 +41,51 @@ export default function HomePage() {
   const [pendingRunId, setPendingRunId] = useState(null);
   // The run whose registration form is open.
   const [registerRunId, setRegisterRunId] = useState(null);
-  const { upcomingRuns, pastRuns, stats, effectiveNextRun: nextRun } = useEvents();
+  const { upcomingRuns } = useEvents();
   const registerRun = registerRunId ? upcomingRuns.find((e) => e.id === registerRunId) : null;
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout, isAdmin, token, loading: authLoading } = useAuth();
   const router = useRouter();
 
-  useRevealOnScroll();
+  // Play links for the club games (signed, short-lived passes from the
+  // server, open to everyone; the admin also gets host links).
+  const [gameLinks, setGameLinks] = useState(null);
+  const loadGameLinks = useCallback(async () => {
+    try {
+      const res = await fetch('/api/games', { headers: token ? { Authorization: `Bearer ${token}` } : {}, cache: 'no-store' });
+      const data = await res.json();
+      if (data.success) setGameLinks(data.links || null);
+    } catch {
+      // keep the last known links
+    }
+  }, [token]);
+  useEffect(() => {
+    if (!authLoading) loadGameLinks();
+  }, [authLoading, loadGameLinks]);
+
+  // Sections fade up as they scroll into view. The class on <html> is only
+  // added here, so without JavaScript everything simply shows.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const root = document.documentElement;
+    root.classList.add('js-reveal');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    document.querySelectorAll('.tc-home .tc-section').forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      root.classList.remove('js-reveal');
+    };
+  }, []);
 
   const handleLoginComplete = (authenticatedUser) => {
     setShowLoginPortal(false);
-    if (authenticatedUser?.role === 'admin') {
-      router.push('/admin');
-    }
+    if (authenticatedUser?.role === 'admin') router.push('/admin');
   };
 
   const handleRequest = async (runId) => {
@@ -105,45 +105,43 @@ export default function HomePage() {
     }
   }, [user, pendingRunId, showLoginPortal]);
 
-  // Real-time countdown — only counts down to a run date the admin has actually set.
-  // No fabricated schedule: with nothing configured, every field stays at '00'.
-  const [timeLeft, setTimeLeft] = useState(ZERO_TIME);
+  // The next run is the first upcoming run with a real date. With nothing
+  // scheduled, the next-run line under the button is hidden.
+  const nextRun = upcomingRuns.find((e) => e.dateISO) || null;
+  const nextHunt = upcomingRuns.find((e) => isTreasureHunt(e)) || null;
+  const nextWhen = nextRun ? runWhen(nextRun) : null;
+  const nextPrice = nextRun ? formatPrice(nextRun) || 'Free' : '';
+  const nextSpots = nextRun && !nextRun.full && nextRun.spotsLeft > 0 ? `${nextRun.spotsLeft} spots left` : '';
+  const nextOpen = nextRun && !nextRun.full && !nextRun.request && nextRun.locked;
 
-  useEffect(() => {
-    if (!nextRun?.dateTimeISO) {
-      setTimeLeft(ZERO_TIME);
-      return;
-    }
+  const scrollToRun = (id) => document.getElementById(id ? `run-${id}` : 'upcoming')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-    const target = new Date(nextRun.dateTimeISO);
-
-    const tick = () => {
-      const diff = target.getTime() - Date.now();
-      if (diff > 0) {
-        const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const m = Math.floor((diff / 1000 / 60) % 60);
-        const s = Math.floor((diff / 1000) % 60);
-        setTimeLeft({
-          days: String(d).padStart(2, '0'),
-          hours: String(h).padStart(2, '0'),
-          mins: String(m).padStart(2, '0'),
-          secs: String(s).padStart(2, '0')
-        });
-      } else {
-        setTimeLeft(ZERO_TIME);
-      }
-    };
-
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [nextRun?.dateTimeISO]);
-
-  const hasNextRun = Boolean(nextRun?.dateTimeISO);
-  const nextRunWhen = hasNextRun
-    ? new Date(nextRun.dateTimeISO).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
-    : '';
+  let heroCta;
+  if (nextOpen) {
+    heroCta = (
+      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => handleRequest(nextRun.id)}>
+        Join the next run · {nextPrice}
+      </button>
+    );
+  } else if (nextRun) {
+    heroCta = (
+      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => scrollToRun(nextRun.id)}>
+        See the next run · {nextPrice}
+      </button>
+    );
+  } else if (!user) {
+    heroCta = (
+      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => setShowLoginPortal(true)}>
+        Join the club · Free
+      </button>
+    );
+  } else {
+    heroCta = (
+      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-accent tc-hero-btn">
+        Get run updates
+      </a>
+    );
+  }
 
   return (
     <>
@@ -158,200 +156,183 @@ export default function HomePage() {
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
 
       {isAdmin && (
-        <div className="admin-banner glass-panel">
-          <div className="admin-banner-text">
-            <Shield size={15} style={{ flexShrink: 0, color: 'var(--accent)' }} />
-            <span>Admin · <strong>{user?.name || 'Club Admin'}</strong> · edits sync live</span>
-          </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
-            <Link href="/admin" className="btn btn-primary btn-sm" style={{ minHeight: 34 }}>Panel</Link>
-            <button type="button" onClick={logout} className="icon-btn" style={{ width: 34, height: 34 }} aria-label="Sign out">
-              <LogOut size={15} />
-            </button>
-          </div>
+        <div className="container tc-admin-line">
+          <span>Signed in as Club Admin · edits sync live</span>
+          <span className="tc-admin-links">
+            <Link href="/admin" className="tc-link">Admin panel</Link>
+            <button type="button" className="tc-link tc-link-muted" onClick={logout}>Sign out</button>
+          </span>
         </div>
       )}
 
-      <main>
-        {/* ============ HERO — immersive video stage ============ */}
-        <section className="hero">
-          <div className="hero-stage">
-            <HeroVideo />
-            <div className="hero-content">
-              <div className="live-pill">
-                <span className={`live-dot ${hasNextRun ? '' : 'idle'}`} />
-                <span>
-                  {hasNextRun
-                    ? `NEXT RUN · ${nextRunWhen.toUpperCase()}`
-                    : 'NEXT RUN · TO BE ANNOUNCED'}
-                </span>
-              </div>
-
-              <h1 className="hero-title">
-                A running club for people who <span className="dawn">show up at dawn.</span>
-              </h1>
-
-              <p className="hero-sub">
-                Delhi&apos;s community running crew. A few kilometres together, then games, challenges and coffee with your new crew.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Floating dock — countdown, primary action and stats layered over the hero edge */}
-        <div className="container">
-          <div className="hero-dock glass-panel">
-            <div>
-              <div className="dock-head">
-                <span className="dock-label">Next group run</span>
-                <span className="dock-meta">{hasNextRun ? (nextRun.location || nextRunWhen) : 'To be announced'}</span>
-              </div>
-              <div className="countdown" role="timer" aria-label="Countdown to next run">
-                {[['days', 'Days'], ['hours', 'Hrs'], ['mins', 'Min'], ['secs', 'Sec']].map(([k, lbl]) => (
-                  <div className="flip" key={k}>
-                    <div className="flip-card"><div className="flip-num">{timeLeft[k]}</div></div>
-                    <div className="flip-lbl">{lbl}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="dock-ctas">
-              {user ? (
-                <a href="#events" className="btn btn-accent">
-                  <span>Register For A Run</span>
-                  <ArrowRight size={17} />
-                </a>
-              ) : (
-                <button type="button" onClick={() => setShowLoginPortal(true)} className="btn btn-accent">
-                  <span>Join Free</span>
-                  <ArrowRight size={17} />
-                </button>
-              )}
-              <a href="#purpose" className="btn btn-secondary">What We Do</a>
-            </div>
-
-            <div className="stat-grid">
-              <div className="stat-tile"><div className="stat-num">{stats.runsHosted}</div><div className="stat-lbl">Runs hosted</div></div>
-              <div className="stat-tile"><div className="stat-num">{stats.upcoming}</div><div className="stat-lbl">Upcoming</div></div>
-            </div>
-          </div>
-        </div>
-
-        {/* ============ PURPOSE / WHAT WE DO ============ */}
-        <section className="section" id="purpose">
-          <div className="container">
-            <div className="section-head reveal">
-              <div>
-                <span className="eyebrow">Run · Sweat · Connect · Belong</span>
-                <h2 className="section-title">We chase pace, not perfection.</h2>
-                <p className="section-sub">
-                  No experience needed, just energy. First-timers, regulars and gym people are all welcome. Walk, jog or run at your own pace.
+      <main className="tc-home">
+        {/* ============ HERO ============ */}
+        <section className="tc-hero">
+          <HeroVideo />
+          <div className="container tc-hero-inner">
+            <span className="tc-label">Delhi · Dawn crew</span>
+            <h1 className="tc-hero-title">
+              Run. Sweat.<br />Connect. <em>Belong.</em>
+            </h1>
+            <p className="tc-hero-sub">
+              Short community runs, games and treasure hunts in Delhi. We chase pace, not perfection.
+            </p>
+            <div className="tc-hero-actions">
+              {heroCta}
+              {nextRun && (
+                <p className="tc-next">
+                  {nextWhen.date} · {nextWhen.time} · {nextRun.venue || nextRun.title}
+                  {nextSpots && <><br />{nextSpots}</>}
                 </p>
-              </div>
-            </div>
-
-            <div className="rail reveal">
-              {PILLARS.map(({ icon: Icon, title, body }) => (
-                <div key={title} className="pillar neu-card">
-                  <div className="badge-ink"><Icon size={22} /></div>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
-                </div>
-              ))}
+              )}
             </div>
           </div>
         </section>
 
-        {/* ============ UPCOMING RUNS (members-only details) ============ */}
-        <section className="section" id="events">
+        {/* ============ UPCOMING ============ */}
+        <section className="tc-section" id="upcoming">
           <div className="container">
-            <div className="section-head reveal">
-              <div>
-                <span className="eyebrow">Next on the calendar</span>
-                <h2 className="section-title">Upcoming Runs</h2>
-                <p className="section-sub">Posters and run details from Club Admin. Register right here, and the meet point unlocks once you are approved.</p>
-              </div>
-              {isAdmin && (
-                <Link href="/admin" className="see-all">Manage <ChevronRight size={15} /></Link>
-              )}
-            </div>
+            <span className="tc-label">Upcoming</span>
+            <h2 className="tc-title">Join us at dawn</h2>
 
             {upcomingRuns.length === 0 ? (
-              <div className="empty-card neu-card reveal">
-                <div className="badge-ink"><Calendar size={22} /></div>
-                <h3>Next Run To Be Announced</h3>
-                <p>
-                  The next run shows up here as soon as it is announced. Follow{' '}
-                  <a href="https://www.instagram.com/thechaseeclub/" target="_blank" rel="noopener noreferrer">@thechaseeclub</a> for updates.
-                </p>
+              <div className="tc-empty">
+                <p>The next run is announced here first.</p>
+                <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Follow on Instagram</a>
               </div>
             ) : (
-              <div className="run-list reveal">
+              <ul className="tc-rows">
                 {upcomingRuns.map((evt) => (
-                  <RunCard key={evt.id} evt={evt} onRequest={handleRequest} signedIn={Boolean(user)} />
+                  <RunRow key={evt.id} evt={evt} onRequest={isAdmin ? undefined : handleRequest} />
                 ))}
-              </div>
+              </ul>
             )}
+
+            <Link href="/events" className="tc-link tc-more">Posters and full run details</Link>
           </div>
         </section>
 
-        {/* ============ RUN LOG — every run we've actually hosted ============ */}
-        <section className="section" id="community">
-          <div className="container">
-            <div className="section-head reveal">
-              <div>
-                <span className="eyebrow">The run log</span>
-                <h2 className="section-title">Runs We&apos;ve Hosted</h2>
-                <p className="section-sub">
-                  {pastRuns.length > 0
-                    ? `${pastRuns.length} run${pastRuns.length === 1 ? '' : 's'} so far, newest first.`
-                    : 'Our first runs will be listed here once they have happened.'}
-                </p>
-              </div>
-              {pastRuns.length > 3 && (
-                <Link href="/events?view=past" className="see-all">All <ChevronRight size={15} /></Link>
+        {/* ============ TREASURE HUNT ============ */}
+        <section className="tc-section">
+          <div className="container tc-hunt">
+            <div className="tc-hunt-text">
+              <span className="tc-label">Only at The Chase Club</span>
+              <h2 className="tc-title">Run. Solve. <em>Win.</em></h2>
+              <p className="tc-body">
+                Get a clue at the start line, run to each checkpoint, solve it, and be first to the finish to win the cash prize.
+              </p>
+              {nextHunt && !isAdmin ? (
+                <button type="button" className="tc-link" onClick={() => (nextHunt.locked && !nextHunt.request && !nextHunt.full ? handleRequest(nextHunt.id) : scrollToRun(nextHunt.id))}>
+                  Join the next hunt
+                </button>
+              ) : (
+                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Join the next hunt</a>
               )}
             </div>
+            <svg className="tc-route" viewBox="0 0 320 110" fill="none" aria-hidden="true">
+              <path d="M8 92 C 40 60, 70 52, 110 62 S 170 78, 196 60 S 250 14, 280 30 S 300 60, 306 76" stroke="var(--gold)" strokeWidth="1" strokeDasharray="3 5" strokeLinecap="round" />
+              <circle cx="8" cy="92" r="3.5" fill="var(--ivory)" />
+              <path d="M298 68 L 314 84 M 314 68 L 298 84" stroke="var(--gold)" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </div>
+        </section>
 
-            {pastRuns.length > 0 && (
-              <div className="rail reveal">
-                {pastRuns.slice(0, 3).map((evt) => (
-                  <RunCard key={evt.id} evt={evt} past compact />
-                ))}
-              </div>
-            )}
+        {/* ============ CLUB GAMES ============ */}
+        <section className="tc-section" id="games">
+          <div className="container">
+            <span className="tc-label">Club games</span>
+            <h2 className="tc-title">Play after the run</h2>
+            <p className="tc-body tc-games-intro">
+              Games built for the crew. Get outside, run and play. Open one on your phone and join with a room code.
+            </p>
+            <ul className="tc-games">
+              {GAMES.map((game) => {
+                const link = gameLinks?.[game.id];
+                return (
+                  <li key={game.id} className="tc-game">
+                    <span className="tc-label">{game.tag}</span>
+                    <h3 className="tc-game-title">{game.title}</h3>
+                    <p className="tc-game-tagline">{game.tagline}</p>
+                    <p className="tc-game-desc">{game.description}</p>
+                    <ul className="tc-game-facts">
+                      {game.facts.map(({ text }) => <li key={text}>{text}</li>)}
+                    </ul>
+                    <div className="tc-game-actions">
+                      {link ? (
+                        <a href={link.playUrl} className="tc-link" target="_blank" rel="noopener noreferrer">Play now</a>
+                      ) : (
+                        <span className="tc-row-state">Loading…</span>
+                      )}
+                      {link?.hostUrl && (
+                        <a href={link.hostUrl} className="tc-link tc-link-muted" target="_blank" rel="noopener noreferrer">Host</a>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link href="/games" className="tc-link tc-more">All game details</Link>
           </div>
         </section>
 
         {/* ============ HOW IT WORKS ============ */}
-        <section className="section">
+        <section className="tc-section">
           <div className="container">
-            <div className="section-head reveal">
-              <div>
-                <span className="eyebrow">Zero friction</span>
-                <h2 className="section-title">How It Works</h2>
-                <p className="section-sub">Three simple steps between you and your first club run.</p>
-              </div>
-            </div>
-
-            <div className="steps reveal">
+            <span className="tc-label">How it works</span>
+            <ol className="tc-steps">
               {STEPS.map(({ title, body }, i) => (
-                <div key={title} className="step">
-                  <div className="step-num">{i + 1}</div>
-                  <div className="step-body neu-card">
-                    <h3>{title}</h3>
-                    <p>{body}</p>
-                  </div>
-                </div>
+                <li key={title}>
+                  <span className="tc-step-num">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ============ GALLERY ============ */}
+        <section className="tc-section" id="gallery">
+          <div className="container">
+            <span className="tc-label">Gallery</span>
+            <h2 className="tc-title">Mornings with the crew</h2>
+            <figure className="tc-gallery-video">
+              <video
+                src="/assets/video/hero-club.mp4"
+                poster="/assets/video/hero-club-poster.jpg"
+                controls
+                playsInline
+                preload="none"
+              />
+            </figure>
+            <div className="tc-crew">
+              {CREW.map(({ caption, src, tone }) => (
+                <figure key={caption} className={`tc-crew-item tone-${tone}`}>
+                  {src && <img src={src} alt={caption} loading="lazy" decoding="async" />}
+                  <figcaption>{caption}</figcaption>
+                </figure>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* ============ QUESTIONS ============ */}
+        <section className="tc-section">
+          <div className="container">
+            <h2 className="tc-title">Questions</h2>
+            <dl className="tc-faq">
+              {QUESTIONS.map(({ q, a }) => (
+                <div key={q}>
+                  <dt>{q}</dt>
+                  <dd>{a}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
       </main>
 
       <Footer />
-
     </>
   );
 }

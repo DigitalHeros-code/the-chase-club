@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import AdminLoginForm from '../../components/AdminLoginForm';
+import AdminJumpBar from '../../components/AdminJumpBar';
 import { useAuth } from '../../context/AuthContext';
 import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
@@ -13,10 +14,10 @@ import { shrinkImage } from '../../lib/shrinkImage';
 import {
   Shield, Plus, Trash2, RefreshCw, Calendar, MapPin, Clock, Users,
   LogOut, AlertTriangle, CheckCircle2, X, Eye, Check, Ban, UserCheck, Timer, Gamepad2, ChevronDown,
-  Pencil, ImagePlus, Save, Receipt, IndianRupee, Mail, Radio, Send, Lock
+  Pencil, ImagePlus, Save, Receipt, IndianRupee, Mail, Radio, Send, Lock, Link2
 } from 'lucide-react';
 import { GENDERS, SOURCES, labelOf } from '../../lib/registration';
-import { parseSchedule, scheduleToText, isPastRun, slotsText } from '../../lib/runs';
+import { parseSchedule, scheduleToText, isPastRun, slotsText, runPosters, MAX_POSTERS } from '../../lib/runs';
 
 // Must match the ids in lib/games.js GAME_PATHS.
 const HOSTED_GAMES = [
@@ -28,7 +29,7 @@ const HOSTED_GAMES = [
 const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
   venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
-  status: 'upcoming', description: '', pacers: '', posterUrl: '',
+  status: 'upcoming', description: '', pacers: '', posterUrls: [],
   reportingTime: '', schedule: '', coords: '', contactName: '', contactPhone: '', privateNote: ''
 };
 
@@ -45,7 +46,8 @@ function runToForm(evt) {
     priceFrom: evt.priceFrom ? String(evt.priceFrom) : '',
     spots: evt.spots ? String(evt.spots) : '',
     pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : '',
-    schedule: scheduleToText(evt.schedule)
+    schedule: scheduleToText(evt.schedule),
+    posterUrls: runPosters(evt)
   };
 }
 
@@ -88,8 +90,8 @@ export default function AdminPage() {
   const [newEvent, setNewEvent] = useState(EMPTY_RUN);
   // null while posting a new run; the run's id while editing one.
   const [editingId, setEditingId] = useState(null);
-  // A freshly picked poster (shrunk data URL) waiting to be uploaded on save.
-  const [posterDraft, setPosterDraft] = useState('');
+  // newEvent.posterUrls holds saved poster URLs and freshly picked ones
+  // (shrunk data URLs) side by side; the picked ones upload on save.
   const [posterBusy, setPosterBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -232,7 +234,6 @@ export default function AdminPage() {
   const resetRunForm = () => {
     setNewEvent(EMPTY_RUN);
     setEditingId(null);
-    setPosterDraft('');
     setFormError('');
     setShowAddForm(false);
   };
@@ -240,7 +241,6 @@ export default function AdminPage() {
   const startNewRun = () => {
     setNewEvent(EMPTY_RUN);
     setEditingId(null);
-    setPosterDraft('');
     setFormError('');
     setShowAddForm(true);
   };
@@ -248,23 +248,30 @@ export default function AdminPage() {
   const startEditRun = (evt) => {
     setNewEvent(runToForm(evt));
     setEditingId(evt.id);
-    setPosterDraft('');
     setFormError('');
     setShowAddForm(true);
     requestAnimationFrame(() => document.getElementById('run-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const handlePosterPick = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
-    if (!file) return;
+    if (!files.length) return;
     setFormError('');
+    const room = MAX_POSTERS - newEvent.posterUrls.length;
+    if (room <= 0) {
+      setFormError(`A run can have up to ${MAX_POSTERS} posters. Remove one to add another.`);
+      return;
+    }
     setPosterBusy(true);
+    const picked = [];
     try {
-      setPosterDraft(await shrinkPoster(file));
+      for (const file of files.slice(0, room)) picked.push(await shrinkPoster(file));
+      if (files.length > room) setFormError(`Only ${room} more poster${room === 1 ? '' : 's'} fit (max ${MAX_POSTERS}), so the rest were skipped.`);
     } catch (err) {
       setFormError(err.message || 'Could not read that image.');
     }
+    if (picked.length) setNewEvent((prev) => ({ ...prev, posterUrls: [...prev.posterUrls, ...picked].slice(0, MAX_POSTERS) }));
     setPosterBusy(false);
   };
 
@@ -279,25 +286,52 @@ export default function AdminPage() {
     return data.posterUrl;
   };
 
-  // Quick "Add poster" on a run in the list, without opening the full form.
+  // Quick "Add posters" on a run in the list, without opening the full
+  // form. New posters go after the existing ones.
   const handleRowPoster = async (evt, e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
-    if (!file || rowPosterBusy) return;
+    if (!files.length || rowPosterBusy) return;
+    const existing = runPosters(evt);
+    const room = MAX_POSTERS - existing.length;
+    if (room <= 0) {
+      flash(`"${evt.title}" already has ${MAX_POSTERS} posters. Edit the run to remove one.`);
+      return;
+    }
     setRowPosterBusy(evt.id);
     try {
-      const posterUrl = await uploadPoster(await shrinkPoster(file));
-      await updateEvent(evt.id, { posterUrl });
-      flash(`Poster ${evt.posterUrl ? 'updated' : 'added'} for "${evt.title}".`);
+      const added = [];
+      for (const file of files.slice(0, room)) added.push(await uploadPoster(await shrinkPoster(file)));
+      const posterUrls = [...existing, ...added];
+      await updateEvent(evt.id, { posterUrls, posterUrl: posterUrls[0] });
+      flash(`${added.length} poster${added.length === 1 ? '' : 's'} added to "${evt.title}".${files.length > room ? ` Max is ${MAX_POSTERS}.` : ''}`);
     } catch (err) {
       flash(err.message || 'Could not upload the poster.');
     }
     setRowPosterBusy(null);
   };
 
-  const removePoster = () => {
-    setPosterDraft('');
-    setNewEvent((prev) => ({ ...prev, posterUrl: '' }));
+  // Shareable link that opens this run's registration form directly.
+  const copyRegisterLink = async (evt) => {
+    const link = `${window.location.origin}/events?register=${encodeURIComponent(evt.id)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      flash(`Registration link copied: ${link}`);
+    } catch {
+      flash(`Registration link: ${link}`);
+    }
+  };
+
+  const removePoster = (idx) => {
+    setNewEvent((prev) => ({ ...prev, posterUrls: prev.posterUrls.filter((_, i) => i !== idx) }));
+  };
+
+  const makeCoverPoster = (idx) => {
+    setNewEvent((prev) => {
+      const list = [...prev.posterUrls];
+      const [picked] = list.splice(idx, 1);
+      return { ...prev, posterUrls: [picked, ...list] };
+    });
   };
 
   const handleAddEvent = async (e) => {
@@ -306,11 +340,14 @@ export default function AdminPage() {
     setFormError('');
     setSaving(true);
     try {
-      let posterUrl = newEvent.posterUrl || '';
-      if (posterDraft) posterUrl = await uploadPoster(posterDraft);
+      // Upload freshly picked posters; keep the admin's order.
+      const posterUrls = await Promise.all(
+        newEvent.posterUrls.map((u) => (u.startsWith('data:') ? uploadPoster(u) : u))
+      );
       const payload = {
         ...newEvent,
-        posterUrl,
+        posterUrls,
+        posterUrl: posterUrls[0] || '',
         title: newEvent.title.trim(),
         pacers: newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : [],
         schedule: parseSchedule(newEvent.schedule)
@@ -515,10 +552,25 @@ export default function AdminPage() {
   };
 
   const CATEGORIES = ['Sunday Run', 'Evening Run', 'Run + Rave', 'Run + Compete', 'Special Event'];
-  const posterPreview = posterDraft || newEvent.posterUrl;
+  const formPosters = newEvent.posterUrls;
   const setField = (k) => (e) => setNewEvent((prev) => ({ ...prev, [k]: e.target.value }));
 
   const pendingCount = joinRequests.filter((r) => r.status === 'pending').length;
+  const upcomingCount = events.filter((e) => !isPastRun(e)).length;
+  // One-line summary under the title; anything at zero is left out.
+  const glance = [
+    upcomingCount > 0 && { n: upcomingCount, text: upcomingCount === 1 ? 'upcoming run' : 'upcoming runs' },
+    pendingCount > 0 && { n: pendingCount, text: pendingCount === 1 ? 'request waiting' : 'requests waiting' },
+    runnerRequests.length > 0 && { n: runnerRequests.length, text: runnerRequests.length === 1 ? 'member' : 'members' }
+  ].filter(Boolean);
+  const jumpItems = [
+    { id: 'runs', label: 'Runs', count: upcomingCount },
+    { id: 'requests', label: 'Requests', count: pendingCount, alert: true },
+    { id: 'members', label: 'Members', count: runnerRequests.length },
+    { id: 'countdown', label: 'Countdown' },
+    { id: 'host-games', label: 'Games' },
+    { id: 'payment', label: 'Payment' }
+  ];
   const filteredRequests = joinRequests
     .filter((r) => requestsFilter === 'all' || r.status === requestsFilter)
     .filter((r) => requestsRun === 'all' || (requestsRun === 'games' ? r.type === 'games' : r.runId === requestsRun));
@@ -570,6 +622,13 @@ export default function AdminPage() {
               <span className="eyebrow">Admin portal</span>
               <h1 className="page-title" style={{ fontSize: 'clamp(1.9rem, 8vw, 2.6rem)', marginBottom: 6 }}>Control Centre</h1>
               <p className="page-sub" style={{ fontSize: '0.86rem' }}>Signed in as <strong style={{ color: 'var(--text-main)' }}>{user.name}</strong></p>
+              {glance.length > 0 && (
+                <p className="admin-glance">
+                  {glance.map(({ n, text }, i) => (
+                    <span key={text}>{i > 0 && <span className="admin-glance-dot" aria-hidden="true">·</span>}<b>{n}</b> {text}</span>
+                  ))}
+                </p>
+              )}
             </div>
             <div className="admin-head-actions">
               <button
@@ -591,314 +650,10 @@ export default function AdminPage() {
             </div>
           </header>
 
-          {/* ============ HOST A GAME ============ */}
-          <section className="admin-card neu-card">
-            <div className="card-title-row">
-              <div className="badge-ink badge-accent"><Gamepad2 size={17} /></div>
-              <h2>Host a Game</h2>
-            </div>
-            <p className="card-hint">
-              Opens the game&apos;s organizer screen, where you create the room and share the code. Host links stay valid for 6 hours; refresh them here if one expires.
-            </p>
-            {gameLinksError === 'expired' ? (
-              <div className="form-error-banner" role="alert">
-                <AlertTriangle size={16} />
-                <span>
-                  Your admin session has expired.{' '}
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { logout(); }}>Sign in again</button>
-                </span>
-              </div>
-            ) : gameLinksError ? (
-              <p className="ticket-error" role="alert">{gameLinksError}</p>
-            ) : null}
-            <div style={{ display: 'grid', gap: 10 }}>
-              {HOSTED_GAMES.map((g) => {
-                const l = gameLinks?.[g.id];
-                return (
-                  <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                    <strong style={{ color: 'var(--text-main)' }}>{g.title}</strong>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {l?.hostUrl ? (
-                        <a href={l.hostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
-                          <Shield size={14} /><span>Host</span>
-                        </a>
-                      ) : (
-                        <button type="button" className="btn btn-primary btn-sm" disabled>
-                          <Shield size={14} /><span>{gameLinksError ? 'Host' : 'Loading…'}</span>
-                        </button>
-                      )}
-                      {l?.playUrl && (
-                        <a href={l.playUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
-                          <span>Play</span>
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="form-actions">
-              <button type="button" onClick={loadGameLinks} className="btn btn-secondary btn-sm">
-                <RefreshCw size={14} /><span>Refresh links</span>
-              </button>
-            </div>
-          </section>
-
-          {/* ============ PAYMENT SCREEN (registration form) ============ */}
-          <section className="admin-card neu-card">
-            <div className="card-title-row">
-              <div className="badge-ink badge-accent"><IndianRupee size={17} /></div>
-              <h2>Payment Details</h2>
-            </div>
-            <p className="card-hint">
-              Shown in the registration form for every paid run, with the run&apos;s price as the amount. Runners must upload a payment screenshot to register.
-            </p>
-            <form onSubmit={handleSavePayment}>
-              <div className="form-grid-2">
-                <div className="form-group">
-                  <label htmlFor="pay-upi">UPI ID</label>
-                  <input id="pay-upi" type="text" className="input-field" autoCapitalize="none" placeholder="chaseclub@okaxis" value={paymentForm.upiId} onChange={(e) => setPaymentForm({ ...paymentForm, upiId: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="pay-name">Payee Name</label>
-                  <input id="pay-name" type="text" className="input-field" placeholder="The Chase Club" value={paymentForm.payeeName} onChange={(e) => setPaymentForm({ ...paymentForm, payeeName: e.target.value })} />
-                </div>
-                <div className="form-group span-all">
-                  <label htmlFor="pay-qr">UPI QR Code</label>
-                  <div className="poster-field">
-                    {qrDraft || paymentForm.qrUrl ? (
-                      <div className="poster-preview qr"><img src={qrDraft || paymentForm.qrUrl} alt="UPI QR code preview" /></div>
-                    ) : (
-                      <div className="poster-empty qr"><ImagePlus size={22} /><span>No QR yet</span></div>
-                    )}
-                    <div className="poster-actions">
-                      <label htmlFor="pay-qr" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-                        <ImagePlus size={14} /><span>{qrDraft || paymentForm.qrUrl ? 'Change QR' : 'Upload QR'}</span>
-                      </label>
-                      <input id="pay-qr" type="file" accept="image/*" onChange={handleQrPick} className="visually-hidden" />
-                      {(qrDraft || paymentForm.qrUrl) && (
-                        <button type="button" onClick={() => { setQrDraft(''); setPaymentForm({ ...paymentForm, qrUrl: '' }); }} className="btn btn-secondary btn-sm btn-danger-soft"><X size={14} /><span>Remove</span></button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="form-group span-all">
-                  <label htmlFor="pay-note">Note for runners (optional)</label>
-                  <input id="pay-note" type="text" className="input-field" placeholder="Add your name in the payment remarks" value={paymentForm.note} onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })} />
-                </div>
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary btn-sm" disabled={paymentSaving}><Save size={14} /><span>{paymentSaving ? 'Saving…' : 'Save Payment Details'}</span></button>
-              </div>
-            </form>
-          </section>
-
-          {/* ============ NEXT RUN / LIVE COUNTDOWN ============ */}
-          <section className="admin-card neu-card">
-            <div className="card-title-row">
-              <div className="badge-ink badge-accent"><Timer size={17} /></div>
-              <h2>Next Run &amp; Live Countdown</h2>
-            </div>
-            <p className="card-hint">
-              The homepage countdown and hero only show what you set here. If nothing is set, they display 00 and &quot;To Be Announced&quot;.
-            </p>
-            <form onSubmit={handleSaveNextRun}>
-              <div className="form-grid-3">
-                <div className="form-group">
-                  <label htmlFor="nr-date">Date</label>
-                  <input id="nr-date" type="date" required className="input-field" value={nextRunForm.date} onChange={(e) => setNextRunForm({ ...nextRunForm, date: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="nr-time">Time</label>
-                  <input id="nr-time" type="time" required className="input-field" value={nextRunForm.time} onChange={(e) => setNextRunForm({ ...nextRunForm, time: e.target.value })} />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="nr-loc">Location</label>
-                  <input id="nr-loc" type="text" className="input-field" placeholder="Gate No. 4, Nehru Park" value={nextRunForm.location} onChange={(e) => setNextRunForm({ ...nextRunForm, location: e.target.value })} />
-                </div>
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary btn-sm" style={{ flex: '1 1 auto' }}><Timer size={14} /><span>Save &amp; Sync</span></button>
-                {nextRun?.dateTimeISO && (
-                  <button type="button" onClick={handleClearNextRun} className="btn btn-secondary btn-sm btn-danger-soft">
-                    <X size={14} /><span>Clear</span>
-                  </button>
-                )}
-                <span className="live-note">
-                  {nextRun?.dateTimeISO ? `Live: ${new Date(nextRun.dateTimeISO).toLocaleString('en-IN')}` : 'Currently unset — homepage shows 00'}
-                </span>
-              </div>
-            </form>
-          </section>
-
-          {/* ============ JOIN REQUESTS (runs + games) ============ */}
-          <section className="admin-card neu-card">
-            <div className="card-title-row">
-              <div className="badge-ink"><UserCheck size={17} /></div>
-              <h2>Join Requests</h2>
-              {pendingCount > 0 && <span className="count-pill">{pendingCount} pending</span>}
-            </div>
-            <p className="card-hint">
-              Run registrations from the site, with each runner&apos;s form details (and payment screenshot for paid runs). Approving one unlocks that runner&apos;s run pass (timings, meet point, map, live location, activity plan) and emails it to them. You can&apos;t approve more people than the run has spots; anyone left pending is the waitlist.
-            </p>
-
-            {(requestRuns.length > 0 || joinRequests.some((r) => r.type === 'games')) && (
-              <div className="form-group" style={{ marginBottom: 12 }}>
-                <label htmlFor="req-run">Run</label>
-                <select id="req-run" className="input-field" value={requestsRun} onChange={(e) => setRequestsRun(e.target.value)}>
-                  <option value="all">All runs</option>
-                  {requestRuns.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-                  {joinRequests.some((r) => r.type === 'games') && <option value="games">Games access</option>}
-                </select>
-                {selectedRun && (
-                  <p className="card-hint" style={{ margin: '8px 0 0' }}>
-                    <strong style={{ color: 'var(--text-main)' }}>{selectedRun.approvedCount ?? 0} approved</strong>
-                    {selectedRun.spots ? ` of ${selectedRun.spots} spots` : ' (no spot limit set)'} · {selectedRun.pendingCount ?? 0} pending
-                    {selectedRun.full ? ' · full, the rest are waitlisted' : ''}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="filter-rail" role="tablist">
-              {['pending', 'approved', 'rejected', 'all'].map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  role="tab"
-                  aria-selected={requestsFilter === f}
-                  onClick={() => setRequestsFilter(f)}
-                  className={`chip ${requestsFilter === f ? 'active' : ''}`}
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
-
-            {filteredRequests.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0', fontSize: '0.9rem' }}>
-                No {requestsFilter !== 'all' ? requestsFilter : ''} requests.
-              </p>
-            ) : (
-              <div className="req-list">
-                {filteredRequests.map((r) => (
-                  <div key={r.id} className="req-item">
-                    <div className="req-top">
-                      <span className="req-name">{r.name}</span>
-                      <span className={`status-pill ${r.status === 'rejected' ? 'denied' : r.status}`}>{r.status}</span>
-                    </div>
-                    <div className="req-meta">
-                      <span style={{ gridColumn: '1 / -1', color: 'var(--text-main)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        {r.type === 'games' ? <Gamepad2 size={14} /> : <Calendar size={14} />}
-                        {r.label}
-                      </span>
-                      <span>{r.email || '—'}</span>
-                      <span>WhatsApp: +91 {r.whatsapp || r.phone}</span>
-                      <span>IG: {r.instagram ? `@${r.instagram}` : '—'}</span>
-                      {r.emergencyPhone && <span>Emergency: +91 {r.emergencyPhone}</span>}
-                      {r.gender && <span>Gender: {labelOf(GENDERS, r.gender)}</span>}
-                      {r.waiverAcceptedAt && <span>Heard via: {labelOf(SOURCES, r.source) || '—'}</span>}
-                      {r.waiverAcceptedAt && <span>Waiver: accepted ✓</span>}
-                      {r.amount ? <span>Fee: ₹{r.amount}</span> : null}
-                      <span style={{ color: 'var(--text-dim)' }}>Registered {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-                    </div>
-                    <div className="req-actions">
-                      {r.hasProof && (
-                        <button type="button" onClick={() => openProof(r)} className="btn btn-secondary btn-sm">
-                          <Receipt size={15} /> View payment
-                        </button>
-                      )}
-                      {r.status !== 'approved' && (
-                        <button type="button" onClick={() => updateRequestStatus(r.id, 'approved')} className="btn btn-primary btn-sm">
-                          <Check size={15} /> Approve
-                        </button>
-                      )}
-                      {r.status !== 'rejected' && (
-                        <button type="button" onClick={() => updateRequestStatus(r.id, 'rejected')} className="btn btn-secondary btn-sm btn-danger-soft">
-                          <Ban size={15} /> {r.status === 'approved' ? 'Revoke' : 'Reject'}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* ============ MEMBERS (free sign-up, nothing to approve) ============ */}
-          <section className="admin-card neu-card">
-            <button
-              type="button"
-              className="card-title-row"
-              onClick={() => setShowMembers(!showMembers)}
-              aria-expanded={showMembers}
-              style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', textAlign: 'left', marginBottom: showMembers ? undefined : 0 }}
-            >
-              <div className="badge-ink"><Users size={17} /></div>
-              <h2>Members</h2>
-              <span className="count-pill neutral">{runnerRequests.length}</span>
-              <ChevronDown size={18} style={{ marginLeft: 'auto', transform: showMembers ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
-            </button>
-            {showMembers && (
-              runnerRequests.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0', fontSize: '0.9rem' }}>No one has signed up yet.</p>
-              ) : (
-                <div className="req-list" style={{ marginTop: 14 }}>
-                  {runnerRequests.map((r) => (
-                    <div key={r.id || r.email} className="req-item">
-                      <div className="req-top">
-                        <span className="req-name">{r.name}</span>
-                      </div>
-                      <div className="req-meta">
-                        <span>{r.email || '—'}</span>
-                        <span>+91 {r.phone}</span>
-                        <span>IG: {r.instagram || '—'}</span>
-                        <span style={{ color: 'var(--text-dim)' }}>Joined {new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-          </section>
-
-          {/* ============ SESSION RSVPs ============ */}
-          {showRegistrations && (
-            <section className="admin-card neu-card">
-              <div className="card-title-row" style={{ justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div className="badge-ink"><Eye size={17} /></div>
-                  <h2>Session RSVPs</h2>
-                  <span className="count-pill neutral">{registrations.length}</span>
-                </div>
-                <button type="button" className="icon-btn" onClick={() => setShowRegistrations(false)} aria-label="Hide RSVPs" style={{ width: 36, height: 36 }}>
-                  <X size={16} />
-                </button>
-              </div>
-              {registrations.length === 0 ? (
-                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0' }}>No RSVPs yet.</p>
-              ) : (
-                <div className="req-list">
-                  {registrations.map((reg, i) => (
-                    <div key={reg.id || i} className="req-item">
-                      <div className="req-top">
-                        <span className="req-name">{reg.firstName} {reg.lastName}</span>
-                        <span className="chip-sm" style={{ background: 'var(--bg-card)' }}>{reg.pace}</span>
-                      </div>
-                      <div className="req-meta">
-                        <span>{reg.mobile}</span>
-                        <span>{reg.instagram}</span>
-                        <span style={{ gridColumn: '1 / -1', color: 'var(--text-main)', fontWeight: 600 }}>{reg.selectedEvent || 'General Roster'}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
+          <AdminJumpBar items={jumpItems} />
 
           {/* ============ EVENT TOOLS ============ */}
-          <div className="admin-toolbar neu-card">
+          <div className="admin-toolbar neu-card" id="runs">
             <button type="button" onClick={() => (showAddForm ? resetRunForm() : startNewRun())} className="btn btn-accent btn-sm">
               {showAddForm ? <X size={14} /> : <Plus size={14} />}<span>{showAddForm ? 'Cancel' : 'Post Run'}</span>
             </button>
@@ -925,24 +680,33 @@ export default function AdminPage() {
               <form onSubmit={handleAddEvent}>
                 <div className="form-grid-2">
                   <div className="form-group span-all">
-                    <label htmlFor="ev-poster">Poster</label>
-                    <div className="poster-field">
-                      {posterPreview ? (
-                        <div className="poster-preview">
-                          <img src={posterPreview} alt="Poster preview" />
-                        </div>
-                      ) : (
-                        <div className="poster-empty"><ImagePlus size={22} /><span>No poster yet</span></div>
+                    <label htmlFor="ev-poster">Posters <span className="label-hint">({formPosters.length}/{MAX_POSTERS} · the first one is the cover)</span></label>
+                    <div className="poster-field multi">
+                      {formPosters.length === 0 && (
+                        <div className="poster-empty"><ImagePlus size={22} /><span>No posters yet</span></div>
                       )}
-                      <div className="poster-actions">
-                        <label htmlFor="ev-poster" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-                          <ImagePlus size={14} /><span>{posterBusy ? 'Preparing…' : posterPreview ? 'Change poster' : 'Upload poster'}</span>
-                        </label>
-                        <input id="ev-poster" type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePosterPick} disabled={posterBusy} className="visually-hidden" />
-                        {posterPreview && (
-                          <button type="button" onClick={removePoster} className="btn btn-secondary btn-sm btn-danger-soft"><X size={14} /><span>Remove</span></button>
-                        )}
-                      </div>
+                      {formPosters.map((src, idx) => (
+                        <div key={`${idx}-${src.slice(-24)}`} className="poster-tile">
+                          <div className="poster-preview">
+                            <img src={src} alt={`Poster ${idx + 1} preview`} />
+                            {idx === 0 && <span className="poster-badge">Cover</span>}
+                          </div>
+                          <div className="poster-tile-actions">
+                            {idx > 0 && (
+                              <button type="button" onClick={() => makeCoverPoster(idx)} className="btn btn-secondary btn-sm">Make cover</button>
+                            )}
+                            <button type="button" onClick={() => removePoster(idx)} className="btn btn-secondary btn-sm btn-danger-soft" aria-label={`Remove poster ${idx + 1}`}><X size={14} /></button>
+                          </div>
+                        </div>
+                      ))}
+                      {formPosters.length < MAX_POSTERS && (
+                        <div className="poster-actions">
+                          <label htmlFor="ev-poster" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                            <ImagePlus size={14} /><span>{posterBusy ? 'Preparing…' : formPosters.length ? 'Add more posters' : 'Upload posters'}</span>
+                          </label>
+                          <input id="ev-poster" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handlePosterPick} disabled={posterBusy} className="visually-hidden" />
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="form-group span-all">
@@ -1069,9 +833,9 @@ export default function AdminPage() {
           )}
 
           {/* ============ ACTIVE EVENTS ============ */}
-          <section style={{ marginTop: 8 }}>
+          <section className="admin-runs" id="all-runs">
             <div className="card-title-row">
-              <h2>Active Events</h2>
+              <h2>All runs</h2>
               <span className="count-pill neutral">{events.length}</span>
             </div>
             {events.length === 0 ? (
@@ -1087,10 +851,12 @@ export default function AdminPage() {
                   const st = eventStatus(evt.status);
                   return (
                     <div key={evt.id} className="event-row neu-card">
-                      <div className="event-row-date">
-                        <div className="d">{evt.dateDay}</div>
-                        <div className="m">{evt.dateMonth}</div>
-                      </div>
+                      {evt.dateDay ? (
+                        <div className="event-row-date">
+                          <div className="d">{evt.dateDay}</div>
+                          <div className="m">{evt.dateMonth}</div>
+                        </div>
+                      ) : <span className="event-row-date-none" aria-hidden="true" />}
                       <div className="event-row-main">
                         <h3>{evt.title}</h3>
                         <span className={`status-pill ${st.cls}`} style={{ display: 'inline-block', marginBottom: 8 }}>{st.label}</span>
@@ -1112,6 +878,9 @@ export default function AdminPage() {
                               title={evt.approvedCount ? 'Email only the approved runners' : 'No approved runners yet'}
                             >
                               <Mail size={14} /><span>Email approved</span>
+                            </button>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => copyRegisterLink(evt)} title="Copy a link that opens this run's registration form">
+                              <Link2 size={14} /><span>Copy registration link</span>
                             </button>
                             {sharing?.runId === evt.id ? (
                               <button type="button" className="btn btn-accent btn-sm" onClick={stopSharing}>
@@ -1155,21 +924,23 @@ export default function AdminPage() {
                           </div>
                         )}
                         <div className="row-poster">
-                          {evt.posterUrl && <img src={evt.posterUrl} alt="" className="row-poster-thumb" />}
+                          {runPosters(evt).slice(0, 4).map((u) => <img key={u} src={u} alt="" className="row-poster-thumb" />)}
+                          {runPosters(evt).length > 4 && <span className="row-poster-more">+{runPosters(evt).length - 4}</span>}
                           <label
                             htmlFor={`poster-${evt.id}`}
                             className={`btn btn-secondary btn-sm ${rowPosterBusy === evt.id ? 'is-busy' : ''}`}
                             style={{ cursor: 'pointer' }}
                           >
                             <ImagePlus size={14} />
-                            <span>{rowPosterBusy === evt.id ? 'Uploading…' : evt.posterUrl ? 'Change poster' : 'Add poster'}</span>
+                            <span>{rowPosterBusy === evt.id ? 'Uploading…' : runPosters(evt).length ? 'Add more posters' : 'Add posters'}</span>
                           </label>
                           <input
                             id={`poster-${evt.id}`}
                             type="file"
+                            multiple
                             accept="image/jpeg,image/png,image/webp"
                             className="visually-hidden"
-                            disabled={Boolean(rowPosterBusy)}
+                            disabled={Boolean(rowPosterBusy) || runPosters(evt).length >= MAX_POSTERS}
                             onChange={(e) => handleRowPoster(evt, e)}
                           />
                         </div>
@@ -1197,6 +968,312 @@ export default function AdminPage() {
                 })}
               </div>
             )}
+          </section>
+
+          {/* ============ JOIN REQUESTS (runs + games) ============ */}
+          <section className="admin-card neu-card" id="requests">
+            <div className="card-title-row">
+              <div className="badge-ink"><UserCheck size={17} /></div>
+              <h2>Join Requests</h2>
+              {pendingCount > 0 && <span className="count-pill">{pendingCount} pending</span>}
+            </div>
+            <p className="card-hint">
+              Run registrations from the site, with each runner&apos;s form details (and payment screenshot for paid runs). Approving one unlocks that runner&apos;s run pass (timings, meet point, map, live location, activity plan) and emails it to them. You can&apos;t approve more people than the run has spots; anyone left pending is the waitlist.
+            </p>
+
+            {(requestRuns.length > 0 || joinRequests.some((r) => r.type === 'games')) && (
+              <div className="form-group" style={{ marginBottom: 12 }}>
+                <label htmlFor="req-run">Run</label>
+                <select id="req-run" className="input-field" value={requestsRun} onChange={(e) => setRequestsRun(e.target.value)}>
+                  <option value="all">All runs</option>
+                  {requestRuns.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+                  {joinRequests.some((r) => r.type === 'games') && <option value="games">Games access</option>}
+                </select>
+                {selectedRun && (
+                  <p className="card-hint" style={{ margin: '8px 0 0' }}>
+                    <strong style={{ color: 'var(--text-main)' }}>{selectedRun.approvedCount ?? 0} approved</strong>
+                    {selectedRun.spots ? ` of ${selectedRun.spots} spots` : ' (no spot limit set)'} · {selectedRun.pendingCount ?? 0} pending
+                    {selectedRun.full ? ' · full, the rest are waitlisted' : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="filter-rail" role="tablist">
+              {['pending', 'approved', 'rejected', 'all'].map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="tab"
+                  aria-selected={requestsFilter === f}
+                  onClick={() => setRequestsFilter(f)}
+                  className={`chip ${requestsFilter === f ? 'active' : ''}`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
+
+            {filteredRequests.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0', fontSize: '0.9rem' }}>
+                No {requestsFilter !== 'all' ? requestsFilter : ''} requests.
+              </p>
+            ) : (
+              <div className="req-list">
+                {filteredRequests.map((r) => (
+                  <div key={r.id} className="req-item">
+                    <div className="req-top">
+                      <span className="req-name">{r.name}</span>
+                      <span className={`status-pill ${r.status === 'rejected' ? 'denied' : r.status}`}>{r.status}</span>
+                    </div>
+                    <div className="req-meta">
+                      <span style={{ gridColumn: '1 / -1', color: 'var(--text-main)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        {r.type === 'games' ? <Gamepad2 size={14} /> : <Calendar size={14} />}
+                        {r.label}
+                      </span>
+                      <span>{r.email || '—'}</span>
+                      <span>WhatsApp: +91 {r.whatsapp || r.phone}</span>
+                      <span>IG: {r.instagram ? `@${r.instagram}` : '—'}</span>
+                      {r.emergencyPhone && <span>Emergency: +91 {r.emergencyPhone}</span>}
+                      {r.gender && <span>Gender: {labelOf(GENDERS, r.gender)}</span>}
+                      {r.waiverAcceptedAt && <span>Heard via: {labelOf(SOURCES, r.source) || '—'}</span>}
+                      {r.waiverAcceptedAt && <span>Waiver: accepted ✓</span>}
+                      {r.amount ? <span>Fee: ₹{r.amount}</span> : null}
+                      <span style={{ color: 'var(--text-dim)' }}>Registered {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                    </div>
+                    <div className="req-actions">
+                      {r.hasProof && (
+                        <button type="button" onClick={() => openProof(r)} className="btn btn-secondary btn-sm">
+                          <Receipt size={15} /> View payment
+                        </button>
+                      )}
+                      {r.status !== 'approved' && (
+                        <button type="button" onClick={() => updateRequestStatus(r.id, 'approved')} className="btn btn-primary btn-sm">
+                          <Check size={15} /> Approve
+                        </button>
+                      )}
+                      {r.status !== 'rejected' && (
+                        <button type="button" onClick={() => updateRequestStatus(r.id, 'rejected')} className="btn btn-secondary btn-sm btn-danger-soft">
+                          <Ban size={15} /> {r.status === 'approved' ? 'Revoke' : 'Reject'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* ============ MEMBERS (free sign-up, nothing to approve) ============ */}
+          <section className="admin-card neu-card" id="members">
+            <button
+              type="button"
+              className="card-title-row"
+              onClick={() => setShowMembers(!showMembers)}
+              aria-expanded={showMembers}
+              style={{ width: '100%', background: 'none', border: 0, padding: 0, cursor: 'pointer', color: 'inherit', textAlign: 'left', marginBottom: showMembers ? undefined : 0 }}
+            >
+              <div className="badge-ink"><Users size={17} /></div>
+              <h2>Members</h2>
+              {runnerRequests.length > 0 && <span className="count-pill neutral">{runnerRequests.length}</span>}
+              <ChevronDown size={18} style={{ marginLeft: 'auto', transform: showMembers ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
+            </button>
+            {showMembers && (
+              runnerRequests.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0', fontSize: '0.9rem' }}>No one has signed up yet.</p>
+              ) : (
+                <div className="req-list" style={{ marginTop: 14 }}>
+                  {runnerRequests.map((r) => (
+                    <div key={r.id || r.email} className="req-item">
+                      <div className="req-top">
+                        <span className="req-name">{r.name}</span>
+                      </div>
+                      <div className="req-meta">
+                        <span>{r.email || '—'}</span>
+                        <span>+91 {r.phone}</span>
+                        <span>IG: {r.instagram || '—'}</span>
+                        <span style={{ color: 'var(--text-dim)' }}>Joined {new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            )}
+          </section>
+
+          {/* ============ SESSION RSVPs ============ */}
+          {showRegistrations && (
+            <section className="admin-card neu-card">
+              <div className="card-title-row" style={{ justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div className="badge-ink"><Eye size={17} /></div>
+                  <h2>Session RSVPs</h2>
+                  <span className="count-pill neutral">{registrations.length}</span>
+                </div>
+                <button type="button" className="icon-btn" onClick={() => setShowRegistrations(false)} aria-label="Hide RSVPs" style={{ width: 36, height: 36 }}>
+                  <X size={16} />
+                </button>
+              </div>
+              {registrations.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0' }}>No RSVPs yet.</p>
+              ) : (
+                <div className="req-list">
+                  {registrations.map((reg, i) => (
+                    <div key={reg.id || i} className="req-item">
+                      <div className="req-top">
+                        <span className="req-name">{reg.firstName} {reg.lastName}</span>
+                        <span className="chip-sm" style={{ background: 'var(--bg-card)' }}>{reg.pace}</span>
+                      </div>
+                      <div className="req-meta">
+                        <span>{reg.mobile}</span>
+                        <span>{reg.instagram}</span>
+                        <span style={{ gridColumn: '1 / -1', color: 'var(--text-main)', fontWeight: 600 }}>{reg.selectedEvent || 'General Roster'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ============ NEXT RUN / LIVE COUNTDOWN ============ */}
+          <section className="admin-card neu-card" id="countdown">
+            <div className="card-title-row">
+              <div className="badge-ink badge-accent"><Timer size={17} /></div>
+              <h2>Next Run &amp; Live Countdown</h2>
+            </div>
+            <p className="card-hint">
+              The homepage countdown and hero only show what you set here. If nothing is set, they display 00 and &quot;To Be Announced&quot;.
+            </p>
+            <form onSubmit={handleSaveNextRun}>
+              <div className="form-grid-3">
+                <div className="form-group">
+                  <label htmlFor="nr-date">Date</label>
+                  <input id="nr-date" type="date" required className="input-field" value={nextRunForm.date} onChange={(e) => setNextRunForm({ ...nextRunForm, date: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="nr-time">Time</label>
+                  <input id="nr-time" type="time" required className="input-field" value={nextRunForm.time} onChange={(e) => setNextRunForm({ ...nextRunForm, time: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="nr-loc">Location</label>
+                  <input id="nr-loc" type="text" className="input-field" placeholder="Gate No. 4, Nehru Park" value={nextRunForm.location} onChange={(e) => setNextRunForm({ ...nextRunForm, location: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn btn-primary btn-sm" style={{ flex: '1 1 auto' }}><Timer size={14} /><span>Save &amp; Sync</span></button>
+                {nextRun?.dateTimeISO && (
+                  <button type="button" onClick={handleClearNextRun} className="btn btn-secondary btn-sm btn-danger-soft">
+                    <X size={14} /><span>Clear</span>
+                  </button>
+                )}
+                <span className="live-note">
+                  {nextRun?.dateTimeISO ? `Live: ${new Date(nextRun.dateTimeISO).toLocaleString('en-IN')}` : 'Currently unset — homepage shows 00'}
+                </span>
+              </div>
+            </form>
+          </section>
+
+          {/* ============ HOST A GAME ============ */}
+          <section className="admin-card neu-card" id="host-games">
+            <div className="card-title-row">
+              <div className="badge-ink badge-accent"><Gamepad2 size={17} /></div>
+              <h2>Host a Game</h2>
+            </div>
+            <p className="card-hint">
+              Opens the game&apos;s organizer screen, where you create the room and share the code. Host links stay valid for 6 hours; refresh them here if one expires.
+            </p>
+            {gameLinksError === 'expired' ? (
+              <div className="form-error-banner" role="alert">
+                <AlertTriangle size={16} />
+                <span>
+                  Your admin session has expired.{' '}
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { logout(); }}>Sign in again</button>
+                </span>
+              </div>
+            ) : gameLinksError ? (
+              <p className="ticket-error" role="alert">{gameLinksError}</p>
+            ) : null}
+            <div style={{ display: 'grid', gap: 10 }}>
+              {HOSTED_GAMES.map((g) => {
+                const l = gameLinks?.[g.id];
+                return (
+                  <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+                    <strong style={{ color: 'var(--text-main)' }}>{g.title}</strong>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {l?.hostUrl ? (
+                        <a href={l.hostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm">
+                          <Shield size={14} /><span>Host</span>
+                        </a>
+                      ) : (
+                        <button type="button" className="btn btn-primary btn-sm" disabled>
+                          <Shield size={14} /><span>{gameLinksError ? 'Host' : 'Loading…'}</span>
+                        </button>
+                      )}
+                      {l?.playUrl && (
+                        <a href={l.playUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
+                          <span>Play</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="form-actions">
+              <button type="button" onClick={loadGameLinks} className="btn btn-secondary btn-sm">
+                <RefreshCw size={14} /><span>Refresh links</span>
+              </button>
+            </div>
+          </section>
+
+          {/* ============ PAYMENT SCREEN (registration form) ============ */}
+          <section className="admin-card neu-card" id="payment">
+            <div className="card-title-row">
+              <div className="badge-ink badge-accent"><IndianRupee size={17} /></div>
+              <h2>Payment Details</h2>
+            </div>
+            <p className="card-hint">
+              Shown in the registration form for every paid run, with the run&apos;s price as the amount. Runners must upload a payment screenshot to register.
+            </p>
+            <form onSubmit={handleSavePayment}>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label htmlFor="pay-upi">UPI ID</label>
+                  <input id="pay-upi" type="text" className="input-field" autoCapitalize="none" placeholder="chaseclub@okaxis" value={paymentForm.upiId} onChange={(e) => setPaymentForm({ ...paymentForm, upiId: e.target.value })} />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="pay-name">Payee Name</label>
+                  <input id="pay-name" type="text" className="input-field" placeholder="The Chase Club" value={paymentForm.payeeName} onChange={(e) => setPaymentForm({ ...paymentForm, payeeName: e.target.value })} />
+                </div>
+                <div className="form-group span-all">
+                  <label htmlFor="pay-qr">UPI QR Code</label>
+                  <div className="poster-field">
+                    {qrDraft || paymentForm.qrUrl ? (
+                      <div className="poster-preview qr"><img src={qrDraft || paymentForm.qrUrl} alt="UPI QR code preview" /></div>
+                    ) : (
+                      <div className="poster-empty qr"><ImagePlus size={22} /><span>No QR yet</span></div>
+                    )}
+                    <div className="poster-actions">
+                      <label htmlFor="pay-qr" className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
+                        <ImagePlus size={14} /><span>{qrDraft || paymentForm.qrUrl ? 'Change QR' : 'Upload QR'}</span>
+                      </label>
+                      <input id="pay-qr" type="file" accept="image/*" onChange={handleQrPick} className="visually-hidden" />
+                      {(qrDraft || paymentForm.qrUrl) && (
+                        <button type="button" onClick={() => { setQrDraft(''); setPaymentForm({ ...paymentForm, qrUrl: '' }); }} className="btn btn-secondary btn-sm btn-danger-soft"><X size={14} /><span>Remove</span></button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="form-group span-all">
+                  <label htmlFor="pay-note">Note for runners (optional)</label>
+                  <input id="pay-note" type="text" className="input-field" placeholder="Add your name in the payment remarks" value={paymentForm.note} onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })} />
+                </div>
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={paymentSaving}><Save size={14} /><span>{paymentSaving ? 'Saving…' : 'Save Payment Details'}</span></button>
+              </div>
+            </form>
           </section>
 
           <div style={{ marginTop: 28, textAlign: 'center' }}>

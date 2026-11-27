@@ -3,71 +3,86 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import AdminLoginForm from './AdminLoginForm';
 import {
-  Sun, Moon, Shield, User, LogOut, Home, CalendarDays, Gamepad2,
-  ChevronRight, X, LogIn, AtSign, MessageCircle
+  Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal
 } from 'lucide-react';
 
-const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
-const WHATSAPP_URL = 'https://chat.whatsapp.com/FragqSRzuKQIxEHsNAs9EQ';
+export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
+export const WHATSAPP_URL = 'https://chat.whatsapp.com/FragqSRzuKQIxEHsNAs9EQ';
 
-// Runs before paint in the browser, so the tab pill can start at the tab
+// Runs before paint in the browser, so the tab marker can start at the tab
 // you came from without a visible jump; plain useEffect on the server.
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const TAB_KEY = 'chase_tab_idx';
+
+function firstNameOf(name = '') {
+  return name.trim().split(/\s+/)[0] || 'Account';
+}
 
 function initialsOf(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
 }
 
-// App chrome for every page: a glass app bar on top and, on phones, a
-// floating glass tab bar at the bottom. The account sheet replaces the old
-// hamburger drawer and holds sign-in, theme, admin access and sign-out.
-export default function Navbar({ onOpenRegister, onOpenLogin }) {
-  const { theme, toggleTheme } = useTheme();
+// Site header (Design Brief): the wordmark on the left and one gold text
+// link on the right. On phones a bottom tab bar holds Home, Runs (Control for
+// the Club Admin), Games and Profile; Profile opens the account sheet.
+export default function Navbar({ onOpenLogin }) {
   const { user, logout, isAdmin } = useAuth();
   const [accountOpen, setAccountOpen] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
-  const tabs = [
+  const pages = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/events', label: 'Runs', icon: CalendarDays },
-    { href: '/games', label: 'Games', icon: Gamepad2 },
-    ...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : [])
+    { href: '/events?view=past', label: 'Run Log', icon: History },
+    { href: '/games', label: 'Games', icon: Gamepad2 }
   ];
-  const isActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
-  const activeIndex = tabs.findIndex((t) => isActive(t.href));
-  const tabCount = tabs.length + 1; // + the Me / Sign In button
-  const indicatorRef = useRef(null);
+  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : false);
+
+  // Bottom tabs. The Club Admin gets the admin portal (every run, every
+  // request) in the place of Runs, labelled Control.
+  const tabs = [
+    { href: '/', label: 'Home', icon: Home },
+    isAdmin
+      ? { href: '/admin', label: 'Control', icon: SlidersHorizontal }
+      : { href: '/events', label: 'Runs', icon: CalendarDays },
+    { href: '/games', label: 'Games', icon: Gamepad2 }
+  ];
+  const tabActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
+  const pageIndex = tabs.findIndex((t) => tabActive(t.href));
+  const profileIndex = tabs.length;
+  // While the profile sheet is open the marker sits on Profile.
+  const markerIndex = accountOpen ? profileIndex : pageIndex;
+  const markerRef = useRef(null);
 
   // Every page renders its own Navbar, so remember which tab was active and
-  // slide the pill from there to the new tab after navigation.
+  // slide the marker from there to the new tab after navigation.
   useIsoLayoutEffect(() => {
-    const el = indicatorRef.current;
+    const el = markerRef.current;
     let prev = null;
     try {
       prev = sessionStorage.getItem(TAB_KEY);
-      sessionStorage.setItem(TAB_KEY, String(activeIndex));
+      sessionStorage.setItem(TAB_KEY, String(pageIndex));
     } catch {
-      // storage blocked: the pill just appears in place
+      // storage blocked: the marker just appears in place
     }
     const from = prev === null ? NaN : Number(prev);
-    if (!el || activeIndex < 0 || !(from >= 0) || from === activeIndex) return undefined;
+    if (!el || pageIndex < 0 || !(from >= 0) || from === pageIndex) return undefined;
     el.style.transition = 'none';
     el.style.setProperty('--tab-index', String(from));
     el.getBoundingClientRect();
     const raf = requestAnimationFrame(() => {
       el.style.transition = '';
-      el.style.setProperty('--tab-index', String(activeIndex));
+      el.style.setProperty('--tab-index', String(pageIndex));
     });
     return () => cancelAnimationFrame(raf);
-  }, [activeIndex]);
+  }, [pageIndex]);
 
   const closeAccount = () => setAccountOpen(false);
 
@@ -82,12 +97,6 @@ export default function Navbar({ onOpenRegister, onOpenLogin }) {
     router.push('/admin');
   };
 
-  const statusPill = user
-    ? user.role === 'admin'
-      ? { cls: 'admin', label: 'Admin' }
-      : { cls: 'approved', label: 'Member' }
-    : null;
-
   const initials = user ? initialsOf(user.name) : '';
 
   return (
@@ -98,140 +107,128 @@ export default function Navbar({ onOpenRegister, onOpenLogin }) {
 
       {accountOpen && (
         <div className="sheet-overlay" onClick={closeAccount}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Account" onClick={(e) => e.stopPropagation()}>
+          <div className="sheet menu-sheet" role="dialog" aria-modal="true" aria-label="Profile" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-grabber" />
             <button type="button" className="icon-btn sheet-close" onClick={closeAccount} aria-label="Close">
               <X size={18} />
             </button>
 
-            {user ? (
-              <div className="profile-head">
-                <div className="avatar-lg">{initials}</div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="profile-name">{user.name}</div>
-                  <div className="profile-meta">{user.email || (user.phone ? `+91 ${user.phone}` : '')}</div>
-                  {statusPill && <span className={`status-pill ${statusPill.cls}`}>{statusPill.label}</span>}
-                </div>
+            <div className="menu-head">
+              <span className="menu-avatar" aria-hidden="true">
+                {user ? initials : <User size={22} strokeWidth={1.6} />}
+              </span>
+              <div className="menu-who">
+                <span className="tc-label">{user ? (isAdmin ? 'Club Admin' : 'Member') : 'Welcome, runner'}</span>
+                <div className="menu-name">{user ? user.name : 'The Chase Club'}</div>
+                {user && <div className="menu-meta">{user.email || (user.phone ? `+91 ${user.phone}` : '')}</div>}
               </div>
-            ) : (
-              <div className="profile-head">
-                <div className="avatar-lg ghost"><User size={24} /></div>
-                <div>
-                  <div className="profile-name">Welcome, runner</div>
-                  <div className="profile-meta" style={{ wordBreak: 'normal' }}>Sign up free, then request to join a run.</div>
-                </div>
-              </div>
-            )}
-
-            {!user && (
-              <button type="button" onClick={openLogin} className="btn btn-accent btn-block">
-                <LogIn size={17} /><span>Sign In / Register</span>
-              </button>
-            )}
-
-            <div className="list-group">
-              <button type="button" className="list-row" onClick={toggleTheme} role="switch" aria-checked={theme === 'dark'}>
-                <span className="list-icon">{theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}</span>
-                <span className="list-label">Dark Mode</span>
-                <span className={`switch ${theme === 'dark' ? 'on' : ''}`} aria-hidden="true"><span className="switch-knob" /></span>
-              </button>
-
-              {isAdmin ? (
-                <Link href="/admin" className="list-row" onClick={closeAccount}>
-                  <span className="list-icon"><Shield size={16} /></span>
-                  <span className="list-label">Admin Control Centre</span>
-                  <ChevronRight size={18} className="list-chevron" />
-                </Link>
-              ) : pathname !== '/admin' && (
-                <button type="button" className="list-row" onClick={() => { closeAccount(); setShowAdminLogin(true); }}>
-                  <span className="list-icon"><Shield size={16} /></span>
-                  <span className="list-label">Admin Login</span>
-                  <ChevronRight size={18} className="list-chevron" />
-                </button>
-              )}
-
-              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="list-row">
-                <span className="list-icon"><AtSign size={16} /></span>
-                <span className="list-label">Follow @thechaseeclub</span>
-                <ChevronRight size={18} className="list-chevron" />
-              </a>
-
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="list-row">
-                <span className="list-icon"><MessageCircle size={16} /></span>
-                <span className="list-label">Join the WhatsApp Community</span>
-                <ChevronRight size={18} className="list-chevron" />
-              </a>
             </div>
 
+            {!user && (
+              <button type="button" onClick={openLogin} className="btn btn-accent btn-block menu-cta">
+                <LogIn size={16} /><span>Join free / Sign in</span>
+              </button>
+            )}
+
+            {isAdmin && (
+              <Link href="/admin" className="btn btn-accent btn-block menu-cta" onClick={closeAccount}>
+                <LayoutDashboard size={16} /><span>Open admin portal</span>
+              </Link>
+            )}
+
+            <nav className="menu-list" aria-label="Pages">
+              {pages.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} className="menu-row" onClick={closeAccount}>
+                  <span className="menu-row-main"><Icon size={17} strokeWidth={1.7} />{label}</span>
+                  <ChevronRight size={16} />
+                </Link>
+              ))}
+              {!isAdmin && pathname !== '/admin' && (
+                <button type="button" className="menu-row" onClick={() => { closeAccount(); setShowAdminLogin(true); }}>
+                  <span className="menu-row-main"><Shield size={17} strokeWidth={1.7} />Admin login</span>
+                  <ChevronRight size={16} />
+                </button>
+              )}
+              <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="menu-row">
+                <span className="menu-row-main"><AtSign size={17} strokeWidth={1.7} />Instagram</span>
+                <ChevronRight size={16} />
+              </a>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="menu-row">
+                <span className="menu-row-main"><MessageCircle size={17} strokeWidth={1.7} />WhatsApp community</span>
+                <ChevronRight size={16} />
+              </a>
+            </nav>
+
             {user && (
-              <button type="button" onClick={() => { closeAccount(); logout(); }} className="btn btn-secondary btn-block btn-danger-soft">
-                <LogOut size={16} /><span>Sign Out</span>
+              <button type="button" onClick={() => { closeAccount(); logout(); }} className="tc-link menu-signout">
+                <LogOut size={14} /> Sign out
               </button>
             )}
           </div>
         </div>
       )}
 
-      <header className="app-bar">
-        <div className="container app-bar-inner">
-          <Link href="/" className="brand" aria-label="The Chase Club home">
-            <div className="brand-logo">
-              <img src="/assets/chase-club-logo.jpg" alt="" />
-            </div>
-            <div className="brand-text">
-              <span className="brand-title">The Chase Club</span>
-              <span className="brand-sub">DELHI · DAWN CREW</span>
-            </div>
-          </Link>
+      <header className="tc-header">
+        <div className="container tc-header-inner">
+          <Link href="/" className="tc-wordmark" aria-label="The Chase Club home">The Chase Club</Link>
 
-          <nav className="app-bar-links" aria-label="Primary">
-            {tabs.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className={isActive(href) ? 'active' : ''}>
-                <Icon size={15} />{label}
-              </Link>
+          <nav className="tc-header-nav" aria-label="Primary">
+            {pages.filter((p) => p.href !== '/').map(({ href, label }) => (
+              <Link key={href} href={href} className={isActive(href) ? 'active' : ''}>{label}</Link>
             ))}
+            {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
           </nav>
 
-          <div className="app-bar-tools">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="icon-btn"
-              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          {user ? (
+            <button type="button" className="tc-link tc-header-cta" onClick={() => setAccountOpen(true)} aria-haspopup="dialog">
+              {firstNameOf(user.name)}
             </button>
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className={`avatar-btn ${user ? 'signed-in' : ''}`}
-              aria-label="Account"
-            >
-              {user ? initials : <User size={18} />}
-            </button>
-          </div>
+          ) : (
+            <div className="tc-header-right">
+              <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
+              <button type="button" className="tc-menu-btn" onClick={() => setAccountOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
+                <span /><span />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
-      <nav className="tab-bar" aria-label="Primary">
-        <span
-          ref={indicatorRef}
-          className={`tab-indicator ${activeIndex < 0 ? 'hidden' : ''}`}
-          style={{ '--tab-count': tabCount, '--tab-index': Math.max(activeIndex, 0) }}
-          aria-hidden="true"
-        />
-        {tabs.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className={`tab-item ${isActive(href) ? 'current' : ''}`} aria-current={isActive(href) ? 'page' : undefined}>
-            <span className="tab-icon"><Icon size={21} strokeWidth={isActive(href) ? 2.4 : 2} /></span>
-            <span>{label}</span>
-          </Link>
-        ))}
-        <button type="button" className={`tab-item ${accountOpen ? 'active' : ''}`} onClick={() => setAccountOpen(true)}>
-          <span className="tab-icon">
-            {user ? <span className="tab-avatar">{initials}</span> : <User size={21} />}
-          </span>
-          <span>{user ? 'Me' : 'Sign In'}</span>
-        </button>
+      {/* Bottom tab bar (phones and tablets) */}
+      <nav className="tc-tabbar" aria-label="Main">
+        <div className="tc-tabbar-inner" style={{ '--tab-count': tabs.length + 1 }}>
+          <span
+            ref={markerRef}
+            className={`tc-tab-marker ${markerIndex < 0 ? 'hidden' : ''}`}
+            style={{ '--tab-index': Math.max(markerIndex, 0) }}
+            aria-hidden="true"
+          />
+          {tabs.map(({ href, label, icon: Icon }, i) => {
+            const on = !accountOpen && i === pageIndex;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`tc-tab ${on ? 'on' : ''}`}
+                aria-current={i === pageIndex ? 'page' : undefined}
+              >
+                <span className="tc-tab-icon"><Icon size={21} strokeWidth={on ? 2 : 1.6} /></span>
+                <span className="tc-tab-label">{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            className={`tc-tab ${accountOpen ? 'on' : ''}`}
+            onClick={() => setAccountOpen(true)}
+            aria-haspopup="dialog"
+          >
+            <span className="tc-tab-icon">
+              {user ? <span className="tc-tab-avatar">{initials}</span> : <User size={21} strokeWidth={accountOpen ? 2 : 1.6} />}
+            </span>
+            <span className="tc-tab-label">Profile</span>
+          </button>
+        </div>
       </nav>
     </>
   );
