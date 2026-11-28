@@ -12,6 +12,7 @@ import RunRegisterModal from '../components/RunRegisterModal';
 import NextRunSpotlight from '../components/NextRunSpotlight';
 import PastRunsStrip from '../components/PastRunsStrip';
 import Gallery from '../components/Gallery';
+import InstagramFeed from '../components/InstagramFeed';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
@@ -51,7 +52,7 @@ export default function HomePage() {
   const router = useRouter();
 
   // Play links for the club games (signed, short-lived passes from the
-  // server, open to everyone; the admin also gets host links).
+  // server, open to everyone). Hosting is only offered in the admin portal.
   const [gameLinks, setGameLinks] = useState(null);
   const loadGameLinks = useCallback(async () => {
     try {
@@ -189,7 +190,6 @@ export default function HomePage() {
         <section className="tc-hero">
           <HeroVideo />
           <div className="container tc-hero-inner">
-            <img className="tc-hero-logo" src="/assets/club-logo.png" alt="The Chase Club" width="200" height="140" />
             <span className="tc-label">Delhi · Dawn crew</span>
             <h1 className="tc-hero-title">
               Run. Sweat.<br />Connect. <em>Belong.</em>
@@ -248,6 +248,19 @@ export default function HomePage() {
                 </figure>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* ============ INSTAGRAM ============ */}
+        <section className="tc-section" id="instagram">
+          <div className="container">
+            <span className="tc-label">On Instagram</span>
+            <h2 className="tc-title">Fresh from <em>the feed</em></h2>
+            <p className="tc-body">Reels, photos and run-day moments from @thechaseeclub. We chase it together.</p>
+          </div>
+          <InstagramFeed />
+          <div className="container">
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link tc-more">Follow @thechaseeclub</a>
           </div>
         </section>
 
@@ -316,9 +329,6 @@ export default function HomePage() {
                         <a href={link.playUrl} className="tc-link" target="_blank" rel="noopener noreferrer">Play now</a>
                       ) : (
                         <span className="tc-row-state">Loading…</span>
-                      )}
-                      {link?.hostUrl && (
-                        <a href={link.hostUrl} className="tc-link tc-link-muted" target="_blank" rel="noopener noreferrer">Host</a>
                       )}
                     </div>
                   </li>

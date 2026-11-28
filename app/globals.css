@@ -2264,9 +2264,6 @@ main { animation: pageIn 0.5s var(--ease) both; }
 .form-grid-3 .input-field { min-width: 0; max-width: 100%; }
 
 
-/* ---------- hero logo ---------- */
-.tc-hero-logo { display: block; width: 92px; height: auto; margin-bottom: 18px; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
-@media (min-width: 900px) { .tc-hero-logo { width: 120px; } }
 
 /* ---------- next run spotlight ---------- */
 .tc-spot {
@@ -2381,4 +2378,17 @@ main { animation: pageIn 0.5s var(--ease) both; }
 @media (min-width: 900px) {
   .tc-past { --past-edge: max(var(--gutter), calc((100% - var(--max-width)) / 2 + var(--gutter))); padding-left: var(--past-edge); padding-right: var(--past-edge); scroll-padding-left: var(--past-edge); }
   .tc-past-card { flex-basis: 300px; }
+}
+
+/* ---------- Instagram feed (Instagram's own embeds) ---------- */
+.tc-insta {
+  list-style: none; margin: 24px 0 0; padding: 0 var(--gutter) 4px;
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter);
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.tc-insta::-webkit-scrollbar { display: none; }
+.tc-insta-card { flex: 0 0 min(86%, 340px); scroll-snap-align: start; border-radius: 6px; overflow: hidden; background: #fff; }
+.tc-insta-card iframe { display: block; width: 100%; height: 640px; border: 0; }
+@media (min-width: 900px) {
+  .tc-insta { --insta-edge: max(var(--gutter), calc((100% - var(--max-width)) / 2 + var(--gutter))); padding-left: var(--insta-edge); padding-right: var(--insta-edge); scroll-padding-left: var(--insta-edge); }
 }

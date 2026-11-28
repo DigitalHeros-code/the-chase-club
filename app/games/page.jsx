@@ -5,13 +5,13 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowRight, Shield } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { GAMES } from '../../lib/clubGames';
 import styles from './games.module.css';
 
 // The games run as their own web app and are open to everyone: /api/games
-// hands every visitor play links with a signed, expiring pass. Only the
-// club admin also gets each game's organizer (host) link.
+// hands every visitor play links with a signed, expiring pass. Hosting a
+// game is done only from the admin portal (/admin → Games), not from here.
 
 /** Treasure hunt art: hidden checkpoints light up gold as they're found. */
 const HUNT_CHESTS = [
@@ -120,11 +120,6 @@ export default function GamesPage() {
                       <a href={links[game.id].playUrl} className={`btn btn-accent ${styles.play}`} target="_blank" rel="noopener noreferrer">
                         <span>Play now</span> <ArrowRight size={16} />
                       </a>
-                      {links[game.id].hostUrl && (
-                        <a href={links[game.id].hostUrl} className={`btn btn-secondary ${styles.host}`} target="_blank" rel="noopener noreferrer">
-                          <Shield size={15} /> <span>Host</span>
-                        </a>
-                      )}
                     </div>
                   ) : (
                     <div className={styles.actions}>

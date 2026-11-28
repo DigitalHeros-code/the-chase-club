@@ -11,8 +11,9 @@ const csp = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   `connect-src 'self'${isDev ? ' ws: wss:' : ''}`,
-  // Keyless Google Maps embed for the approved-runner map (lib/runs mapEmbedSrc).
-  "frame-src https://www.google.com https://maps.google.com",
+  // Keyless Google Maps embed for the approved-runner map (lib/runs mapEmbedSrc),
+  // and Instagram's own post embeds for the home page feed (lib/instagramPosts.js).
+  "frame-src https://www.google.com https://maps.google.com https://www.instagram.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

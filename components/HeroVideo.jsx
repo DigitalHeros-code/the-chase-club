@@ -7,8 +7,8 @@ export default function HeroVideo() {
     <div className="hero-media" aria-hidden="true">
       <video
         className="hero-media-video"
-        src="/assets/video/hero-club.mp4"
-        poster="/assets/video/hero-club-poster.jpg"
+        src="/assets/video/hero-mobile.mp4"
+        poster="/assets/video/hero-mobile-poster.jpg"
         autoPlay
         muted
         loop
