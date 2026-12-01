@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import AdminLoginForm from './AdminLoginForm';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
-  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart
 } from 'lucide-react';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
@@ -41,9 +41,10 @@ export default function Navbar({ onOpenLogin }) {
     { href: '/', label: 'Home', icon: Home },
     { href: '/events', label: 'Runs', icon: CalendarDays },
     { href: '/events?view=past', label: 'Run Log', icon: History },
-    { href: '/games', label: 'Games', icon: Gamepad2 }
+    { href: '/games', label: 'Games', icon: Gamepad2 },
+    { href: '/connect', label: 'Connect', icon: Heart }
   ];
-  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : false);
+  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' ? pathname === '/connect' : false);
 
   // Bottom tabs. The Club Admin gets the admin portal (every run, every
   // request) in the place of Runs, labelled Control.
@@ -52,7 +53,8 @@ export default function Navbar({ onOpenLogin }) {
     isAdmin
       ? { href: '/admin', label: 'Control', icon: SlidersHorizontal }
       : { href: '/events', label: 'Runs', icon: CalendarDays },
-    { href: '/games', label: 'Games', icon: Gamepad2 }
+    { href: '/games', label: 'Games', icon: Gamepad2 },
+    ...(isAdmin ? [] : [{ href: '/connect', label: 'Connect', icon: Heart }])
   ];
   const tabActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
   const pageIndex = tabs.findIndex((t) => tabActive(t.href));

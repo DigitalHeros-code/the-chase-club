@@ -1,0 +1,42 @@
+import { REPORT_REASONS } from '../../../../lib/connect';
+import { load, save, newId } from '../../../../lib/connectStore';
+import { member, ok, fail } from '../../../../lib/connectApi';
+import { rateLimit } from '../../../../lib/security';
+
+export const dynamic = 'force-dynamic';
+
+// { action: 'report' | 'block', targetId, reason?, note?, context? }
+// Blocking is instant and silent: you disappear from each other's
+// suggestions, plans and chats. A report goes to Club Admin.
+export async function POST(request) {
+  const m = await member(request);
+  if (m.error) return m.error;
+  const limited = await rateLimit(`connect-safety:${m.email}`, 30, 3600);
+  if (limited) return limited;
+  const me = m.profile;
+  const body = await request.json().catch(() => ({}));
+  const target = m.profiles.find((p) => p.id === body.targetId);
+  if (!target || target.id === me.id) return fail('Person not found.', 404);
+
+  if (body.action === 'block' || body.block === true) {
+    me.blocked = [...new Set([...(me.blocked || []), target.id])];
+    await save('profiles', m.profiles);
+  }
+  if (body.action === 'report') {
+    const reason = REPORT_REASONS.some((r) => r.value === body.reason) ? body.reason : null;
+    if (!reason) return fail('Choose a reason.');
+    const reports = await load('reports');
+    reports.unshift({
+      id: newId('rp'),
+      from: me.id,
+      target: target.id,
+      reason,
+      note: String(body.note || '').trim().slice(0, 1000),
+      context: String(body.context || '').slice(0, 120),
+      status: 'open',
+      at: new Date().toISOString()
+    });
+    await save('reports', reports);
+  }
+  return ok({});
+}

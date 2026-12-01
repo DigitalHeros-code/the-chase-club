@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Check, Copy, Upload, ShieldAlert, IndianRupee, Smartphone, CalendarDays, Users, Ticket } from 'lucide-react';
+import Link from 'next/link';
+import { X, Check, Copy, Upload, ShieldAlert, IndianRupee, Smartphone, CalendarDays, Users, Ticket, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEvents } from '../context/EventContext';
 import { formatPrice, slotsText } from '../lib/runs';
@@ -9,13 +10,15 @@ import { shrinkImage } from '../lib/shrinkImage';
 import {
   GENDERS, SOURCES, WAIVER_POINTS, validateRegistration, toMobile, cleanInstagram
 } from '../lib/registration';
+import { TRACKS, validateTrackAnswers } from '../lib/connect';
+import { TrackQuestions } from './connect/shared';
 
 // On-site run registration (replaces the Google Form). Opens when a
 // signed-in runner taps Register on a run card. Everything is required
 // except "where did you hear about us"; a payment screenshot is required
 // whenever the run has a price.
 export default function RunRegisterModal({ run, onClose }) {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const { requestRun, payment } = useEvents();
   const amount = Number(run?.priceFrom) || 0;
   const needsPayment = amount > 0;
@@ -28,8 +31,19 @@ export default function RunRegisterModal({ run, onClose }) {
     gender: '',
     source: '',
     waiver: false,
-    paymentProof: ''
+    paymentProof: '',
+    track: 'run',
+    trackAnswers: {}
   }));
+  // Chase Club Connect: Track 2 needs a verified Connect profile.
+  const [connectStatus, setConnectStatus] = useState(null);
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/connect/profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setConnectStatus(d.success ? (d.profile ? d.profile.verification?.status || 'none' : 'missing') : 'missing'))
+      .catch(() => setConnectStatus('missing'));
+  }, [token]);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [proofBusy, setProofBusy] = useState(false);
@@ -77,6 +91,10 @@ export default function RunRegisterModal({ run, onClose }) {
     if (sending || proofBusy) return;
     setFormError('');
     const { errors: found } = validateRegistration(form, { needsPayment });
+    if (form.track === 'date') {
+      if (connectStatus !== 'verified') found.track = 'Verify your Connect profile first, or pick Just Run & Fun.';
+      else Object.entries(validateTrackAnswers(form.trackAnswers).errors).forEach(([k, v]) => { found[`track_${k}`] = v; });
+    }
     const clean = Object.fromEntries(Object.entries(found).filter(([, v]) => v));
     if (Object.keys(clean).length) {
       setErrors(clean);
@@ -184,6 +202,40 @@ export default function RunRegisterModal({ run, onClose }) {
                   ))}
                 </div>
               </div>
+            </div>
+
+            <div className="reg-section">
+              <h3>Your track</h3>
+              <div className="form-group" {...fieldProps('track')}>
+                <div className="choice-row" role="radiogroup" aria-label="Track">
+                  {TRACKS.map((t) => (
+                    <button key={t.value} type="button" role="radio" aria-checked={form.track === t.value} className={`choice ${form.track === t.value ? 'on' : ''}`} onClick={() => set('track', t.value)}>
+                      {t.value === 'date' && <Heart size={14} />} {t.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="field-hint">{TRACKS.find((t) => t.value === form.track)?.hint}</span>
+                {err('track')}
+              </div>
+              {form.track === 'date' && (connectStatus === 'verified' ? (
+                <>
+                  <p className="field-hint" style={{ marginBottom: 12 }}>A few questions for matching. Nobody sees your answers.</p>
+                  <TrackQuestions
+                    value={form.trackAnswers}
+                    onChange={(v) => { set('trackAnswers', v); setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !k.startsWith('track_')))); }}
+                    errors={Object.fromEntries(Object.entries(errors).filter(([k, v]) => k.startsWith('track_') && v).map(([k, v]) => [k.slice(6), v]))}
+                  />
+                </>
+              ) : (
+                <p className="form-subhead">
+                  <Heart size={16} />
+                  <span>
+                    {connectStatus === 'pending'
+                      ? 'Your Connect selfie is with Club Admin. Register on Just Run & Fun now and switch to Track 2 from Connect once you are verified.'
+                      : <>Track 2 is for verified Chase Club Connect members. <Link href="/connect" className="text-link">Set up your profile</Link>, then switch this run to Track 2 from Connect.</>}
+                  </span>
+                </p>
+              ))}
             </div>
 
             {needsPayment && (

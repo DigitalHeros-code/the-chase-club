@@ -7,6 +7,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import AdminLoginForm from '../../components/AdminLoginForm';
 import AdminJumpBar from '../../components/AdminJumpBar';
+import ConnectAdmin from '../../components/connect/ConnectAdmin';
 import { useAuth } from '../../context/AuthContext';
 import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
@@ -23,7 +24,8 @@ import { parseSchedule, scheduleToText, isPastRun, slotsText, runPosters, MAX_PO
 const HOSTED_GAMES = [
   { id: 'thechase', title: 'TheChase' },
   { id: 'infection', title: 'Infection' },
-  { id: 'hunt', title: 'Treasure Hunt' }
+  { id: 'hunt', title: 'Treasure Hunt' },
+  { id: 'flag', title: 'Capture the Flag' }
 ];
 
 const EMPTY_RUN = {
@@ -568,6 +570,7 @@ export default function AdminPage() {
     { id: 'requests', label: 'Requests', count: pendingCount, alert: true },
     { id: 'members', label: 'Members', count: runnerRequests.length },
     { id: 'countdown', label: 'Countdown' },
+    { id: 'connect', label: 'Connect' },
     { id: 'host-games', label: 'Games' },
     { id: 'payment', label: 'Payment' }
   ];
@@ -1036,6 +1039,7 @@ export default function AdminPage() {
                       <span>IG: {r.instagram ? `@${r.instagram}` : '—'}</span>
                       {r.emergencyPhone && <span>Emergency: +91 {r.emergencyPhone}</span>}
                       {r.gender && <span>Gender: {labelOf(GENDERS, r.gender)}</span>}
+                      {r.connect?.track === 'date' && <span>Track 2: Run, Fun &amp; Dating</span>}
                       {r.waiverAcceptedAt && <span>Heard via: {labelOf(SOURCES, r.source) || '—'}</span>}
                       {r.waiverAcceptedAt && <span>Waiver: accepted ✓</span>}
                       {r.amount ? <span>Fee: ₹{r.amount}</span> : null}
@@ -1173,6 +1177,9 @@ export default function AdminPage() {
               </div>
             </form>
           </section>
+
+          {/* ============ CHASE CLUB CONNECT ============ */}
+          <ConnectAdmin />
 
           {/* ============ HOST A GAME ============ */}
           <section className="admin-card neu-card" id="host-games">

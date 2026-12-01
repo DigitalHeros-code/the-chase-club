@@ -29,6 +29,12 @@ const INFECTION_BLIPS = [
   { left: '36%', top: '28%', delay: '3.6s' }
 ];
 
+/** Capture the flag art: a Red and a Blue flag either side of the line, a carrier crossing over. */
+const FLAG_PINS = [
+  { left: '30%', top: '30%', team: 'red' },
+  { left: '70%', top: '70%', team: 'blue' }
+];
+
 export default function GamesPage() {
   const { token, loading } = useAuth();
   const [showLoginPortal, setShowLoginPortal] = useState(false);
@@ -82,6 +88,14 @@ export default function GamesPage() {
                       INFECTION_BLIPS.map((b) => (
                         <span key={b.left + b.top} className={styles.human} style={{ left: b.left, top: b.top, animationDelay: b.delay }} />
                       ))
+                    ) : game.art === 'flag' ? (
+                      <>
+                        <span className={styles.flagLine} />
+                        {FLAG_PINS.map((f) => (
+                          <span key={f.team} className={`${styles.flagPin} ${styles[`flag_${f.team}`]}`} style={{ left: f.left, top: f.top }} />
+                        ))}
+                        <span className={styles.carrier} />
+                      </>
                     ) : game.art === 'hunt' ? (
                       HUNT_CHESTS.map((c) => (
                         <span key={c.left + c.top} className={styles.chest} style={{ left: c.left, top: c.top, animationDelay: c.delay }} />

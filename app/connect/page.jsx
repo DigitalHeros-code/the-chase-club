@@ -1,0 +1,159 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Heart, Users, ShieldCheck, BadgeCheck, LogIn, Phone, Trash2 } from 'lucide-react';
+import Navbar from '../../components/Navbar';
+import Footer from '../../components/Footer';
+import LoginPortal from '../../components/LoginPortal';
+import { useAuth } from '../../context/AuthContext';
+import { useConnectApi } from '../../components/connect/shared';
+import ProfileTab from '../../components/connect/ProfileTab';
+import RunsTab from '../../components/connect/RunsTab';
+import PlansTab from '../../components/connect/PlansTab';
+import styles from './connect.module.css';
+
+const TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'runs', label: 'Matches' },
+  { id: 'plans', label: 'Plans' },
+  { id: 'safety', label: 'Safety' }
+];
+
+const RULES = [
+  'Everyone is 18+ and verified with a live selfie before they can match or join plans.',
+  'First meets happen in public: at a club run, or at a busy place you choose.',
+  'The exact meet point of a plan is shown only to people the host accepts.',
+  'Match chats close 48 hours after the run. Phone numbers, emails and payment IDs are hidden in chat.',
+  'Never send money, share OTPs, or move to another app because someone pushes you to.',
+  'Nobody is filtered or judged by religion, caste, community, income or looks. Plans that try to are removed.',
+  'Block is instant and silent. Reports go to Club Admin, who can pause a profile.'
+];
+
+function SafetyTab({ profile, onDeleted }) {
+  const api = useConnectApi();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const del = async () => {
+    if (!confirm) return setConfirm(true);
+    setBusy(true);
+    const res = await api('/api/connect/profile', { method: 'DELETE' });
+    setBusy(false);
+    if (res.success) onDeleted();
+    else setError(res.error);
+  };
+  return (
+    <>
+      <section className={styles.block}>
+        <h3>Emergency</h3>
+        <div className={styles.row}>
+          <a href="tel:112" className={`btn ${styles.sos}`}><Phone size={16} /><span>Call 112</span></a>
+          <a href="tel:1091" className="btn btn-secondary"><Phone size={16} /><span>Women helpline 1091</span></a>
+        </div>
+        <p className={styles.muted}>112 is India’s emergency number. 1091 is the Delhi Police women’s helpline.</p>
+      </section>
+      <section className={styles.block}>
+        <h3>How Connect stays safe</h3>
+        <ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol>
+      </section>
+      <section className={styles.block}>
+        <h3>Something wrong?</h3>
+        <p className={styles.muted}>Every person card, plan and chat has a Report button. You can also message Club Admin on the club WhatsApp. If someone made you feel unsafe at a club run, tell a run lead straight away.</p>
+        {profile?.blockedCount > 0 && <p className={styles.muted}>You have blocked {profile.blockedCount} {profile.blockedCount === 1 ? 'person' : 'people'}.</p>}
+      </section>
+      {profile && (
+        <section className={styles.block}>
+          <h3>Your data</h3>
+          <p className={styles.muted}>Deleting removes your profile, photos, matches, chats and plans for good. Your club account and run registrations stay.</p>
+          <button type="button" className={`btn btn-secondary ${confirm ? styles.danger : ''}`} onClick={del} disabled={busy}>
+            <Trash2 size={15} /><span>{busy ? 'Deleting…' : confirm ? 'Tap again to delete everything' : 'Delete my Connect profile'}</span>
+          </button>
+          {error && <p className="ticket-error" role="alert">{error}</p>}
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function ConnectPage() {
+  const { user, loading, isAdmin } = useAuth();
+  const api = useConnectApi();
+  const [showLogin, setShowLogin] = useState(false);
+  const [profile, setProfile] = useState(undefined);
+  const [tab, setTab] = useState('profile');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const res = await api('/api/connect/profile');
+    if (res.success) setProfile(res.profile);
+    else { setProfile(null); setError(res.error); }
+  }, [api]);
+
+  useEffect(() => {
+    if (!loading && user && !isAdmin) load();
+  }, [loading, user, isAdmin, load]);
+
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (TABS.some((x) => x.id === t)) setTab(t);
+  }, []);
+
+  const verified = profile?.verification?.status === 'verified';
+  const steps = [
+    { done: Boolean(profile), label: 'Profile' },
+    { done: (profile?.photos?.length || 0) >= 2, label: 'Photos' },
+    { done: verified, label: 'Verified' }
+  ];
+
+  return (
+    <>
+      {showLogin && <LoginPortal onComplete={() => setShowLogin(false)} onCancel={() => setShowLogin(false)} />}
+      <Navbar onOpenLogin={() => setShowLogin(true)} />
+      <main>
+        <div className="container">
+          <header className="page-head">
+            <span className="eyebrow">Chase Club Connect</span>
+            <h1 className="page-title">Run. Meet. <em className={styles.em}>Maybe more.</em></h1>
+            <p className="page-sub">Find running buddies, new friends, or someone special, at club runs and in small open plans. Verified members only.</p>
+          </header>
+
+          {loading ? null : !user ? (
+            <>
+              <div className={styles.pillars}>
+                <div><Heart size={20} /><b>Run, Fun &amp; Dating</b><span>Pick Track 2 when you register for a run and get up to 3 suggestions from verified runners there. Both say yes, you match.</span></div>
+                <div><Users size={20} /><b>Open plans</b><span>Post a run, walk or coffee with 1–2 spots. People ask to join; you choose. The exact spot stays private.</span></div>
+                <div><ShieldCheck size={20} /><b>Safe by design</b><span>18+, selfie-verified, public first meets, share-trip and SOS, report and block everywhere.</span></div>
+              </div>
+              <button type="button" className="btn btn-accent" onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join free / Sign in</span></button>
+            </>
+          ) : isAdmin ? (
+            <div className={styles.notice}>You are signed in as Club Admin. Verifications and reports are in the <Link href="/admin#connect" className="tc-link">admin portal</Link>.</div>
+          ) : profile === undefined ? (
+            <p className={styles.muted}>{error || 'Loading…'}</p>
+          ) : (
+            <>
+              <ol className={styles.steps} aria-label="Getting started">
+                {steps.map((s, i) => <li key={s.label} className={s.done ? styles.stepDone : ''}><span>{s.done ? <BadgeCheck size={14} /> : i + 1}</span>{s.label}</li>)}
+              </ol>
+              <nav className={styles.tabs} role="tablist">
+                {TABS.map((t) => (
+                  <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? styles.tabOn : ''} onClick={() => setTab(t.id)} disabled={!profile && t.id !== 'profile' && t.id !== 'safety'}>
+                    {t.label}
+                  </button>
+                ))}
+              </nav>
+              <div className={styles.panel}>
+                {tab === 'profile' && <ProfileTab profile={profile} setProfile={setProfile} userName={user.name} />}
+                {tab === 'runs' && profile && <RunsTab verified={verified} goTo={setTab} />}
+                {tab === 'plans' && profile && <PlansTab verified={verified} profile={profile} goTo={setTab} />}
+                {tab === 'safety' && <SafetyTab profile={profile} onDeleted={() => { setProfile(null); setTab('profile'); }} />}
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </>
+  );
+}

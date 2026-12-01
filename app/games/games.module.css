@@ -222,18 +222,45 @@
   100% { background: transparent; box-shadow: none; transform: rotate(45deg) scale(1); }
 }
 
+/* Capture the flag: a red half and a blue half, a white line, and a carrier running a flag home */
+.flag { background: linear-gradient(135deg, #2a0c0f 0%, #120a10 50%, #0a1226 50%, #071024 100%); }
+.flag .radar {
+  border-color: rgba(245, 242, 234, .35);
+  background: linear-gradient(135deg, rgba(255, 59, 59, .14) 50%, rgba(61, 139, 255, .14) 50%);
+}
+.flag .sweep { background: conic-gradient(from 0deg, transparent 0deg 250deg, rgba(245, 242, 234, .05) 285deg, rgba(245, 242, 234, .3) 357deg, #f5f2ea 360deg); }
+.flag .wave { border-color: rgba(245, 242, 234, .6); }
+.flag .me { display: none; }
+.flag .logo span { color: #ff5a4f; }
+.flagLine { position: absolute; left: -10%; right: -10%; top: 50%; height: 0; border-top: 2px dashed rgba(245, 242, 234, .8); transform: rotate(-45deg); }
+.flagPin { position: absolute; width: 14px; height: 18px; margin: -9px 0 0 -2px; border-left: 2px solid #f5f2ea; }
+.flagPin::after { content: ''; position: absolute; left: 0; top: 0; width: 12px; height: 9px; clip-path: polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%); }
+.flag_red::after { background: #ff3b3b; }
+.flag_blue::after { background: #3d8bff; }
+.carrier {
+  position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+  background: #3d8bff; box-shadow: 0 0 0 2px #f5f2ea, 0 0 14px #f5f2ea;
+  animation: carry 6s ease-in-out infinite;
+}
+@keyframes carry {
+  0%, 10% { left: 30%; top: 34%; opacity: 0; }
+  18% { opacity: 1; }
+  80% { left: 68%; top: 66%; opacity: 1; }
+  90%, 100% { left: 70%; top: 70%; opacity: 0; }
+}
+
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes wave { from { transform: scale(.05); opacity: .7; } to { transform: scale(1); opacity: 0; } }
 @keyframes blip { 0%, 100% { opacity: .25; transform: scale(1); } 8% { opacity: 1; transform: scale(1.6); } 40% { opacity: .5; transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .sweep, .wave, .blip, .human, .chest { animation: none; }
+  .sweep, .wave, .blip, .human, .chest, .carrier { animation: none; }
 }
 
 /* ---------- Design Brief: one gold accent, hairlines, no glows ----------
    The radar art keeps each game's own look; everything around it follows
    the site palette. */
-.tone_thechase, .tone_infection, .tone_hunt { --g1: var(--gold); }
+.tone_thechase, .tone_infection, .tone_hunt, .tone_flag { --g1: var(--gold); }
 .headTitle { display: block; }
 .strip { display: none; }
 .card[class*='tone_'] { border: 1px solid var(--line); background: transparent; box-shadow: none; }

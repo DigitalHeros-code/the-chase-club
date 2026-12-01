@@ -9,6 +9,8 @@ import { rateLimit } from '../../../lib/security';
 import { saveBlob, deleteBlob } from '../../../lib/store';
 import { parsePosterDataUrl, POSTER_MAX_BYTES } from '../../../lib/posters';
 import { validateRegistration, WAIVER_VERSION } from '../../../lib/registration';
+import { validateTrackAnswers } from '../../../lib/connect';
+import { profileByEmail, isVerified } from '../../../lib/connectStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +34,7 @@ export async function GET(request) {
   if (session.role === 'admin') {
     const runs = new Map((await loadEvents()).map((e) => [e.id, e]));
     const requests = all
-      .map((r) => ({ ...r, label: r.type === 'games' ? 'Games access' : runLabel(runs.get(r.runId)) }))
+      .map((r) => ({ ...r, label: r.type === 'games' ? 'Games access' : runLabel(runs.get(r.runId)), connect: r.connect ? { track: r.connect.track } : undefined }))
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     return NextResponse.json({ success: true, requests });
   }
@@ -40,7 +42,7 @@ export async function GET(request) {
   const email = normalizeEmail(session.email);
   const requests = all
     .filter((r) => r.email === email)
-    .map(({ id, type, runId, status, createdAt }) => ({ id, type, runId, status, createdAt }));
+    .map(({ id, type, runId, status, createdAt, connect }) => ({ id, type, runId, status, createdAt, track: connect?.track || null }));
   return NextResponse.json({ success: true, requests });
 }
 
@@ -116,6 +118,20 @@ export async function POST(request) {
       if (firstError) {
         return NextResponse.json({ success: false, error: firstError, fields: errors }, { status: 400 });
       }
+      // Chase Club Connect: Track 1 "Just Run & Fun" or Track 2 "Run, Fun &
+      // Dating". Track 2 needs a verified Connect profile and its answers.
+      let connect = { track: 'run' };
+      if (body.form?.track === 'date') {
+        if (!isVerified(await profileByEmail(email))) {
+          return NextResponse.json({ success: false, error: 'Track 2 needs a verified Chase Club Connect profile. Set it up at /connect, or pick Track 1.', fields: { track: 'Verify your Connect profile first.' } }, { status: 400 });
+        }
+        const t = validateTrackAnswers(body.form.trackAnswers || {});
+        const tErr = Object.keys(t.errors)[0];
+        if (tErr) {
+          return NextResponse.json({ success: false, error: 'Answer all the Track 2 questions.', fields: Object.fromEntries(Object.entries(t.errors).map(([k, v]) => [`track_${k}`, v])) }, { status: 400 });
+        }
+        connect = { track: 'date', answers: t.values };
+      }
       let hasProof = false;
       if (amount > 0) {
         const proof = parsePosterDataUrl(body.form.paymentProof);
@@ -139,7 +155,8 @@ export async function POST(request) {
         waiverAcceptedAt: entry.createdAt,
         waiverVersion: WAIVER_VERSION,
         amount: amount || null,
-        hasProof
+        hasProof,
+        connect
       });
     }
 

@@ -1,0 +1,87 @@
+import { validateProfile, personalityOf, MIN_PHOTOS } from '../../../../lib/connect';
+import { load, save, newId, ownView, deletePhoto, deleteSelfie, deleteChat } from '../../../../lib/connectStore';
+import { member, ok, fail } from '../../../../lib/connectApi';
+import { rateLimit } from '../../../../lib/security';
+
+export const dynamic = 'force-dynamic';
+
+// Your own Connect profile (or null if you have not made one yet).
+export async function GET(request) {
+  const m = await member(request, { needProfile: false });
+  if (m.error) return m.error;
+  return ok({ profile: ownView(m.profile) });
+}
+
+// Create or update your profile. Photos are uploaded separately
+// (/api/connect/photos); their order is saved here.
+export async function PUT(request) {
+  const m = await member(request, { needProfile: false });
+  if (m.error) return m.error;
+  const limited = await rateLimit(`connect-profile:${m.email}`, 60, 3600);
+  if (limited) return limited;
+
+  const body = await request.json().catch(() => ({}));
+  const { values, errors } = validateProfile(body);
+  const first = Object.values(errors)[0];
+  if (first) return fail(first, 400, { fields: errors });
+
+  const profiles = m.profiles;
+  const now = new Date().toISOString();
+  let profile = m.profile;
+  if (!profile) {
+    profile = {
+      id: newId('cp'),
+      email: m.email,
+      photos: [],
+      verification: { status: 'none' },
+      blocked: [],
+      suspended: false,
+      createdAt: now
+    };
+    profiles.push(profile);
+  }
+
+  // A changed birth date or new name after verification needs a fresh check.
+  const identityChanged = profile.verification?.status === 'verified' && (profile.dob !== values.dob || profile.name !== values.name);
+
+  Object.assign(profile, values, { personality: personalityOf(values.quiz), updatedAt: now });
+  if (Array.isArray(body.photoOrder)) {
+    const order = body.photoOrder.filter((id) => profile.photos.includes(id));
+    profile.photos = [...order, ...profile.photos.filter((id) => !order.includes(id))];
+  }
+  if (identityChanged) profile.verification = { status: 'none', note: 'Your name or birth date changed, so please verify again.' };
+
+  await save('profiles', profiles);
+  return ok({ profile: ownView(profile), needsPhotos: profile.photos.length < MIN_PHOTOS });
+}
+
+// Delete everything: profile, photos, selfie, decisions, matches and chats.
+// Plans you host are cancelled; your requests on others' plans are removed.
+export async function DELETE(request) {
+  const m = await member(request);
+  if (m.error) return m.error;
+  const me = m.profile;
+
+  await Promise.all((me.photos || []).map(deletePhoto));
+  await deleteSelfie(me.id);
+  await save('profiles', m.profiles.filter((p) => p.id !== me.id));
+
+  const decisions = await load('decisions');
+  await save('decisions', decisions.filter((d) => d.from !== me.id && d.to !== me.id));
+
+  const matches = await load('matches');
+  const mine = matches.filter((x) => x.a === me.id || x.b === me.id);
+  await Promise.all(mine.map((x) => deleteChat(x.id)));
+  await save('matches', matches.filter((x) => !mine.includes(x)));
+
+  const plans = await load('plans');
+  await save(
+    'plans',
+    plans.map((p) =>
+      p.hostId === me.id
+        ? { ...p, status: 'cancelled', meetPoint: '', requests: [] }
+        : { ...p, requests: (p.requests || []).filter((r) => r.profileId !== me.id) }
+    )
+  );
+  return ok({ deleted: true });
+}

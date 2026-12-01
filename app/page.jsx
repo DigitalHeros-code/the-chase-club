@@ -339,6 +339,19 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ============ CHASE CLUB CONNECT ============ */}
+        <section className="tc-section" id="connect">
+          <div className="container">
+            <span className="tc-label">New · Chase Club Connect</span>
+            <h2 className="tc-title">Run partners, friends, <em>maybe more</em></h2>
+            <p className="tc-body">
+              Pick Run, Fun &amp; Dating when you register for a run and get up to three suggestions from verified runners there, or post a small
+              open plan for a run, walk or coffee. 18+, selfie-verified, public first meets.
+            </p>
+            <Link href="/connect" className="tc-link">Open Connect</Link>
+          </div>
+        </section>
+
         {/* ============ HOW IT WORKS ============ */}
         <section className="tc-section">
           <div className="container">
