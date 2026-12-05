@@ -67,10 +67,11 @@ export default function GamesPage() {
       <main>
         <div className="container">
           <header className="page-head">
-            <span className="eyebrow">Play together</span>
-            <h1 className={`page-title ${styles.headTitle}`}>Club Games</h1>
+            <span className="eyebrow">Club games · free to play</span>
+            <h1 className={`page-title ${styles.headTitle}`}>Tag, zombies and capture the flag</h1>
             <p className="page-sub">
-              Games built for the crew. Get outside, run and play. Open one on your phone and join with a room code.
+              After the run the whole park becomes the game board. Everyone plays on their own phone, live on a map: the club opens a room, you
+              join with the code, and the winners get the bragging rights. Built by The Chase Club and played at our runs.
             </p>
           </header>
 
@@ -117,7 +118,8 @@ export default function GamesPage() {
 
                 <div className={styles.body}>
                   <h3 className={styles.title}>{game.title}</h3>
-                  <p className={styles.tagline}>{game.tagline}</p>
+                  <p className={styles.tagline}>{game.outcome}</p>
+                  <p className={styles.desc}><b>{game.tagline}</b></p>
                   <p className={styles.desc}>{game.description}</p>
 
                   <ul className={styles.facts}>
@@ -138,7 +140,7 @@ export default function GamesPage() {
                   ) : (
                     <div className={styles.actions}>
                       <button type="button" className={`btn btn-accent ${styles.play}`} disabled>
-                        <span>Loading…</span>
+                        <span>Free to play</span>
                       </button>
                     </div>
                   )}

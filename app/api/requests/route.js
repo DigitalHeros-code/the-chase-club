@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { refreshPublicSnapshot } from '../../../lib/publicData';
 import { requireAdmin, requireSession } from '../../../lib/session';
 import { getUserByEmail, normalizeEmail } from '../../../lib/serverStore';
 import { loadEvents } from '../../../lib/eventsStore';
@@ -204,6 +205,7 @@ export async function PATCH(request) {
 
     const updated = { ...target, status, decidedAt: new Date().toISOString() };
     await saveRequests(all.map((r) => (r.id === updated.id ? updated : r)));
+    refreshPublicSnapshot();
 
     const label = updated.type === 'games' ? 'Games access' : runLabel(run);
 

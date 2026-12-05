@@ -53,12 +53,22 @@ export default function ConnectAdmin() {
             {data.queue.map((p) => (
               <article key={p.id} className={styles.reviewCard}>
                 <b>{p.name}, {p.age}</b> <span className={styles.muted}>· {p.gender} · {p.area} · born {p.dob} · {p.email}</span>
-                <p className={styles.muted}>Asked to: <b>{p.challenge}</b></p>
+                <p className={styles.checkBadges}>
+                  <span className={p.method === 'live' ? styles.badgeOk : styles.badgeWarn}>{p.method === 'live' ? 'Live camera check passed' : 'Photo pose (no live check)'}</span>
+                  <span className={p.phoneVerified ? styles.badgeOk : styles.badgeOff}>{p.phoneVerified ? `Phone ✓ ··${p.phoneLast2}` : 'Phone not checked'}</span>
+                  <span className={p.idCheck === 'verified' ? styles.badgeOk : styles.badgeOff}>{p.idCheck === 'verified' ? 'DigiLocker 18+ ✓' : 'Age not checked'}</span>
+                </p>
+                <p className={styles.muted}>Asked to: <b>{p.method === 'live' ? p.liveSteps.join(' → ') : p.challenge}</b></p>
                 <div className={styles.reviewPhotos}>
-                  {p.selfie && <figure className={styles.selfieFig}><img src={p.selfie} alt={`${p.name}'s verification selfie`} /><figcaption>Selfie</figcaption></figure>}
+                  {p.frames.map((f, i) => (
+                    <figure key={i} className={styles.selfieFig}>
+                      <img src={f.image} alt={`${p.name}'s verification picture ${i + 1}`} />
+                      <figcaption>{f.step === 'front' ? 'Live: face front' : f.step === 'pose' ? 'Selfie' : `Live: ${f.step}`}</figcaption>
+                    </figure>
+                  ))}
                   {p.photos.map((u, i) => <figure key={u}><img src={u} alt={`${p.name}'s photo ${i + 1}`} /><figcaption>Photo {i + 1}</figcaption></figure>)}
                 </div>
-                <p className={styles.muted}>Check: same person in the selfie and photos, the pose and the code are right, looks 18+. If unsure about age, reject and ask them to come to a run.</p>
+                <p className={styles.muted}>Check: the same person in every live picture and in the profile photos{p.method === 'live' ? '' : ', the pose and the code are right'}, and they look 18+. {p.idCheck === 'verified' ? 'DigiLocker has confirmed 18+.' : 'Age is only declared: if unsure, reject and ask them to come to a run.'}</p>
                 <input className="input-field" placeholder="Note if rejecting (they will see it)" value={notes[p.id] || ''} onChange={(e) => setNotes({ ...notes, [p.id]: e.target.value })} />
                 <div className={styles.row}>
                   <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => act({ action: 'reject', profileId: p.id, note: notes[p.id] })}><X size={14} /><span>Reject</span></button>
@@ -114,7 +124,7 @@ export default function ConnectAdmin() {
               {m.photo ? <img src={m.photo} alt="" /> : <span className="avatar" />}
               <div>
                 <b>{m.name}{m.age ? `, ${m.age}` : ''}</b>
-                <small>{m.email} · {m.verification}{m.suspended ? ' · paused' : ''}{m.reports ? ` · ${m.reports} report${m.reports === 1 ? '' : 's'}` : ''}</small>
+                <small>{m.email} · {m.verification}{m.phoneVerified ? ' · phone ✓' : ''}{m.idCheck === 'verified' ? ' · 18+ ✓' : m.idCheck === 'under18' ? ' · UNDER 18' : ''}{m.suspended ? ' · paused' : ''}{m.reports ? ` · ${m.reports} report${m.reports === 1 ? '' : 's'}` : ''}</small>
               </div>
               <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => act({ action: m.suspended ? 'unsuspend' : 'suspend', profileId: m.id })}>{m.suspended ? 'Unpause' : 'Pause'}</button>
             </div>

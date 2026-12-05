@@ -3,11 +3,27 @@ import { ThemeProvider } from '../context/ThemeContext';
 import { LiveSyncProvider } from '../context/LiveSyncContext';
 import { AuthProvider } from '../context/AuthContext';
 import { EventProvider } from '../context/EventContext';
+import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
+import { loadPublicSnapshot } from '../lib/publicData';
+
+// Pages are rebuilt on the server at most once a minute (and right after
+// Club Admin changes a run, an approval or the site facts), so runs and
+// club numbers are in the HTML for search engines and link previews.
+export const revalidate = 60;
 
 export const metadata = {
-  title: "The Chase Club — Delhi's Running & Fitness Crew",
-  description: 'Short community runs, games and treasure hunts in Delhi. We chase pace, not perfection. Run, sweat, connect, belong.',
+  metadataBase: new URL('https://thechaseclub.in'),
+  title: 'The Chase Club: Sunday runs and park games in Delhi (Nehru Park, Lodhi Garden, Dwarka)',
+  description: 'A Sunday-morning crew in Delhi: walk, jog or run 3 to 6 km, then GPS chase games, a treasure hunt and coffee after. Come solo, leave with friends. Joining is free.',
+  openGraph: {
+    title: 'The Chase Club: Sunday runs and park games in Delhi',
+    description: 'Walk, jog or run 3 to 6 km, then chase games, a treasure hunt and coffee. Come solo, leave with friends.',
+    url: 'https://thechaseclub.in',
+    siteName: 'The Chase Club',
+    locale: 'en_IN',
+    type: 'website'
+  },
   applicationName: 'The Chase Club',
   appleWebApp: {
     capable: true,
@@ -33,7 +49,8 @@ export const viewport = {
   themeColor: '#0b0c0f'
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const { events, proof, site } = await loadPublicSnapshot();
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <body>
@@ -41,8 +58,10 @@ export default function RootLayout({ children }) {
         <ThemeProvider>
           <LiveSyncProvider>
             <AuthProvider>
-              <EventProvider>
-                {children}
+              <EventProvider initialEvents={events}>
+                <SiteDataProvider proof={proof} site={site}>
+                  {children}
+                </SiteDataProvider>
               </EventProvider>
             </AuthProvider>
           </LiveSyncProvider>

@@ -89,6 +89,37 @@
 .selfiePreview img { width: 120px; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; }
 .fullBtn { width: 100%; cursor: pointer; }
 
+/* outside checks (phone, DigiLocker) */
+.checkList { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.checkList > li { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.checkList > li > b { display: flex; align-items: center; gap: 8px; color: var(--ivory); }
+.checkList > li > .muted { margin: 0; }
+.checkList > li > .btn { justify-self: start; }
+.checkList > .checkDone { display: flex; align-items: center; gap: 8px; color: var(--ivory); font-size: 0.9rem; }
+.checkDone svg { color: var(--gold); flex: none; }
+.inlineForm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.goodNote { padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: 14px; background: var(--accent-soft); color: var(--ivory); font-size: 0.88rem; margin: 10px 0; }
+
+/* live selfie */
+.live { display: grid; gap: 10px; justify-items: center; }
+.liveCam { position: relative; width: min(100%, 320px); aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; background: #000; }
+.liveCam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.liveOval { position: absolute; inset: 9% 14% 13%; border: 2px dashed rgba(242, 237, 230, 0.7); border-radius: 50%; pointer-events: none; }
+.liveSay { display: flex; align-items: center; gap: 10px; color: var(--ivory); font-size: 1.05rem; text-align: center; min-height: 32px; }
+.liveSay svg { color: var(--gold); flex: none; }
+.liveCount { color: var(--text-muted); font-size: 0.8rem; }
+.liveHint { margin: 0; color: var(--gold); font-size: 0.85rem; min-height: 1.3em; text-align: center; }
+.liveDots { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0; }
+.liveDots li { width: 26px; height: 4px; border-radius: 2px; background: var(--line); }
+.liveDots .dotOn { background: var(--gold); }
+
+/* admin: check badges */
+.checkBadges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.checkBadges span { font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-muted); }
+.checkBadges .badgeOk { border-color: var(--accent-line); color: var(--gold); }
+.checkBadges .badgeOff { opacity: 0.75; }
+.checkBadges .badgeWarn { border-color: #b4553f; color: #e59a86; }
+
 /* person card */
 .person { display: grid; grid-template-columns: 1fr; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 12px 0; }
 .personCompact { grid-template-columns: 64px 1fr; align-items: start; gap: 12px; padding: 10px; border-radius: 14px; }

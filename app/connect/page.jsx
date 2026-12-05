@@ -6,6 +6,8 @@ import { Heart, Users, ShieldCheck, BadgeCheck, LogIn, Phone, Trash2 } from 'luc
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
+import GroundRules from '../../components/GroundRules';
+import { useSiteData } from '../../context/SiteDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConnectApi } from '../../components/connect/shared';
 import ProfileTab from '../../components/connect/ProfileTab';
@@ -20,6 +22,14 @@ const TABS = [
   { id: 'safety', label: 'Safety' }
 ];
 
+// How it works, step by step, for someone deciding whether to sign up.
+const HOW_IT_WORKS = [
+  { title: 'Make a profile', body: 'First name, age, area, pace and a few photos. Your phone number and email are never shown.' },
+  { title: 'Get verified', body: 'Take a live selfie on your phone. Club Admin checks it against your photos before you can match or join a plan.' },
+  { title: 'Make plans with people', body: 'Post a small open plan for a run, walk or coffee, or ask to join someone else’s. The host chooses who comes.' },
+  { title: 'Dating is a separate track', body: 'When you register for a run, pick Just Run & Fun (no matching) or Run, Fun & Dating. Only dating-track runners get up to three suggestions from verified dating-track runners at the same run. Both say yes, you match. First meets are always in public.' }
+];
+
 const RULES = [
   'Everyone is 18+ and verified with a live selfie before they can match or join plans.',
   'First meets happen in public: at a club run, or at a busy place you choose.',
@@ -32,6 +42,7 @@ const RULES = [
 
 function SafetyTab({ profile, onDeleted }) {
   const api = useConnectApi();
+  const { site } = useSiteData();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,8 +69,13 @@ function SafetyTab({ profile, onDeleted }) {
         <ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol>
       </section>
       <section className={styles.block}>
+        <h3>Club ground rules</h3>
+        <GroundRules site={site} heading={false} />
+      </section>
+      <section className={styles.block}>
         <h3>Something wrong?</h3>
-        <p className={styles.muted}>Every person card, plan and chat has a Report button. You can also message Club Admin on the club WhatsApp. If someone made you feel unsafe at a club run, tell a run lead straight away.</p>
+        <p className={styles.muted}>Every person card, plan and chat has a Report button. You can also message Club Admin on the club WhatsApp, or write to our <Link href="/terms#grievance" className="tc-link">Grievance Officer</Link>. If someone made you feel unsafe at a club run, tell a run lead straight away.</p>
+        <p className={styles.muted}>Read the <Link href="/terms#connect" className="tc-link">Connect rules</Link> and our <Link href="/privacy" className="tc-link">Privacy Policy</Link>.</p>
         {profile?.blockedCount > 0 && <p className={styles.muted}>You have blocked {profile.blockedCount} {profile.blockedCount === 1 ? 'person' : 'people'}.</p>}
       </section>
       {profile && (
@@ -78,6 +94,7 @@ function SafetyTab({ profile, onDeleted }) {
 
 export default function ConnectPage() {
   const { user, loading, isAdmin } = useAuth();
+  const { site } = useSiteData();
   const api = useConnectApi();
   const [showLogin, setShowLogin] = useState(false);
   const [profile, setProfile] = useState(undefined);
@@ -114,18 +131,39 @@ export default function ConnectPage() {
         <div className="container">
           <header className="page-head">
             <span className="eyebrow">Chase Club Connect</span>
-            <h1 className="page-title">Run. Meet. <em className={styles.em}>Maybe more.</em></h1>
-            <p className="page-sub">Find running buddies, new friends, or someone special, at club runs and in small open plans. Verified members only.</p>
+            <h1 className="page-title">Run. Meet. <em className={styles.em}>Make friends.</em></h1>
+            <p className="page-sub">Find a running buddy and new friends at club runs and in small open plans. Verified members only, public first meets, and dating only if you opt in.</p>
           </header>
+
+          {(loading || !user) && (
+            <>
+              <div className={styles.pillars}>
+                <div><ShieldCheck size={20} /><b>Safety first</b><span>18+, selfie-verified by Club Admin, public first meets, share-trip and SOS, report and block everywhere.</span></div>
+                <div><Users size={20} /><b>Run buddies &amp; open plans</b><span>Post a run, walk or coffee with 1–2 spots. People ask to join; you choose. The exact spot stays private.</span></div>
+                <div><Heart size={20} /><b>Dating, only if you opt in</b><span>A separate track you pick when you register for a run. If you don’t pick it, nobody is matched with you for a date.</span></div>
+              </div>
+
+              <section className={styles.block}>
+                <h3>How it works</h3>
+                <ol className={styles.rules}>
+                  {HOW_IT_WORKS.map(({ title, body }) => <li key={title}><b>{title}.</b> {body}</li>)}
+                </ol>
+              </section>
+              <section className={styles.block}>
+                <h3>How Connect stays safe</h3>
+                <ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol>
+              </section>
+              <section className={styles.block}>
+                <h3>Club ground rules</h3>
+                <GroundRules site={site} heading={false} />
+              </section>
+
+            </>
+          )}
 
           {loading ? null : !user ? (
             <>
-              <div className={styles.pillars}>
-                <div><Heart size={20} /><b>Run, Fun &amp; Dating</b><span>Pick Track 2 when you register for a run and get up to 3 suggestions from verified runners there. Both say yes, you match.</span></div>
-                <div><Users size={20} /><b>Open plans</b><span>Post a run, walk or coffee with 1–2 spots. People ask to join; you choose. The exact spot stays private.</span></div>
-                <div><ShieldCheck size={20} /><b>Safe by design</b><span>18+, selfie-verified, public first meets, share-trip and SOS, report and block everywhere.</span></div>
-              </div>
-              <button type="button" className="btn btn-accent" onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join free / Sign in</span></button>
+              <button type="button" className="btn btn-accent" onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join the club · Free</span></button>
             </>
           ) : isAdmin ? (
             <div className={styles.notice}>You are signed in as Club Admin. Verifications and reports are in the <Link href="/admin#connect" className="tc-link">admin portal</Link>.</div>

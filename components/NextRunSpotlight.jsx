@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Lock, MapPin } from 'lucide-react';
-import { formatPrice, runWhen, runStartMs, runPosters, isTreasureHunt, planFromDescription } from '../lib/runs';
+import { formatPrice, formatClock, runWhen, runStartMs, runPosters, isTreasureHunt, planFromDescription } from '../lib/runs';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -43,6 +43,18 @@ export default function NextRunSpotlight({ run, action }) {
   const blurb = tags.length > 0 ? (run.description || '').trim() : parsed.rest;
   const kind = isTreasureHunt(run) ? 'Treasure hunt' : (run.category || 'Club run');
   const taken = run.spots && typeof run.spotsLeft === 'number' ? run.spots - run.spotsLeft : null;
+  // Finish: the admin's end time, otherwise the last timed step of the plan.
+  const lastTimed = [...plan].reverse().find((st) => st.time);
+  const ends = run.endTime ? formatClock(run.endTime) : lastTimed ? `${lastTimed.time.trim()} · ${lastTimed.title}` : '';
+  const where = run.venue || run.area || '';
+  // Everything a first-timer needs to say yes, in one block.
+  const facts = [
+    { k: 'Starts', v: [date, time].filter(Boolean).join(', ') },
+    ends && { k: run.endTime ? 'Ends' : 'Last on the plan', v: ends },
+    { k: 'Where', v: where ? `${where}${run.venue ? '' : ' · exact meet point after approval'}` : 'Shared once you are approved' },
+    run.distance && { k: 'Distance', v: `${run.distance} · walk, jog or run` },
+    { k: 'Price', v: run.included ? `${price} · ${run.included}` : price }
+  ].filter(Boolean);
   const fill = taken !== null ? Math.min(100, Math.round((taken / run.spots) * 100)) : null;
 
   return (
@@ -55,9 +67,12 @@ export default function NextRunSpotlight({ run, action }) {
         </div>
 
         <h3 className="tc-spot-title">{run.title}</h3>
-        <p className="tc-spot-meta">
-          {[date, time, run.distance, price].filter(Boolean).join(' · ')}
-        </p>
+
+        <dl className="tc-spot-facts">
+          {facts.map(({ k, v }) => (
+            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
 
         {!live && start !== null && (
           <div className="tc-countdown" role="timer" aria-label="Time until the run starts">
@@ -94,7 +109,7 @@ export default function NextRunSpotlight({ run, action }) {
         <p className="tc-spot-where">
           {run.venue
             ? <><MapPin size={14} /> {run.venue}</>
-            : <><Lock size={14} /> Meet point unlocks once you are approved</>}
+            : <><Lock size={14} /> Exact meet point unlocks once you are approved</>}
         </p>
 
         {fill !== null && (

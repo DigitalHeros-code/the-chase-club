@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Camera, Trash2, Star, BadgeCheck, Clock, ShieldCheck, Pencil } from 'lucide-react';
+import { Camera, Trash2, Star, Pencil } from 'lucide-react';
 import {
   GENDERS, ZONES, PACES, INTENTS, LIKES, QUIZ, PERSONALITY, MAX_LIKES, MAX_DISLIKES, MAX_PHOTOS, MIN_PHOTOS, MIN_AGE,
   validateProfile, personalityOf
 } from '../../lib/connect';
 import { shrinkImage } from '../../lib/shrinkImage';
 import { useConnectApi, PersonCard } from './shared';
+import Verification from './Verification';
+import { CONSENT_VERSION } from '../../lib/legal';
 import styles from '../../app/connect/connect.module.css';
 
 const EMPTY = { name: '', dob: '', gender: '', area: '', bio: '', pace: '', intent: '', likes: [], dislikes: [], quiz: {} };
@@ -34,6 +36,8 @@ function Editor({ profile, onSaved, onCancel, fallbackName }) {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const needsConsent = profile?.consent?.version !== CONSENT_VERSION;
+  const [agreed, setAgreed] = useState(false);
   const set = (k, v) => { setForm((f) => ({ ...f, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); };
   const toggle = (k, item, max) => {
     const list = form[k] || [];
@@ -53,8 +57,9 @@ function Editor({ profile, onSaved, onCancel, fallbackName }) {
       requestAnimationFrame(() => document.querySelector(`.${styles.editor} [data-invalid="true"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
+    if (needsConsent && !agreed) { setError('Please tick the box to agree to the Connect rules and Privacy Policy.'); return; }
     setBusy(true);
-    const res = await api('/api/connect/profile', { method: 'PUT', body: form });
+    const res = await api('/api/connect/profile', { method: 'PUT', body: { ...form, ...(needsConsent ? { consent: true } : {}) } });
     setBusy(false);
     if (!res.success) { setError(res.error); if (res.fields) setErrors(res.fields); return; }
     onSaved(res.profile);
@@ -74,8 +79,8 @@ function Editor({ profile, onSaved, onCancel, fallbackName }) {
         </div>
         <div className="form-group" {...inv('dob')}>
           <label htmlFor="cp-dob">Date of birth *</label>
-          <input id="cp-dob" className="input-field" type="date" max={latestDob()} value={form.dob} onChange={(e) => set('dob', e.target.value)} />
-          <span className="field-hint">Only your age is shown. Connect is for 18+.</span>
+          <input id="cp-dob" className="input-field" type="date" max={latestDob()} value={form.dob} onChange={(e) => set('dob', e.target.value)} disabled={profile?.idCheck?.status === 'verified'} />
+          <span className="field-hint">{profile?.idCheck?.status === 'verified' ? 'Confirmed by DigiLocker, so it can’t be changed.' : 'Only your age is shown. Connect is for 18+.'}</span>
           {err('dob')}
         </div>
         <div className="form-group" {...inv('gender')}>
@@ -153,6 +158,12 @@ function Editor({ profile, onSaved, onCancel, fallbackName }) {
         )}
       </section>
 
+      {needsConsent && (
+        <label className="check-row">
+          <input type="checkbox" checked={agreed} onChange={(e) => { setAgreed(e.target.checked); setError(''); }} />
+          <span>I am 18 or older. I agree to the <a href="/terms#connect" className="tc-link" target="_blank" rel="noopener">Connect rules</a> and to my profile, photos and answers being used as the <a href="/privacy" className="tc-link" target="_blank" rel="noopener">Privacy Policy</a> explains. I can delete them any time.</span>
+        </label>
+      )}
       {error && <p className="ticket-error" role="alert">{error}</p>}
       <div className={styles.row}>
         {onCancel && <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>Cancel</button>}
@@ -226,93 +237,6 @@ function Photos({ profile, onChange }) {
           ) : <div key={`empty-${i}`} className={`${styles.photoSlot} ${styles.photoEmpty}`} />;
         })}
       </div>
-      {error && <p className="ticket-error" role="alert">{error}</p>}
-    </section>
-  );
-}
-
-function Verification({ profile, onChange }) {
-  const api = useConnectApi();
-  const v = profile.verification || { status: 'none' };
-  const [selfie, setSelfie] = useState('');
-  const [is18, setIs18] = useState(false);
-  const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const enoughPhotos = (profile.photos || []).length >= MIN_PHOTOS;
-
-  const getPose = async () => {
-    setBusy(true);
-    const res = await api('/api/connect/verify', { method: 'POST', body: { action: 'challenge' } });
-    setBusy(false);
-    if (res.success) onChange(res.profile);
-    else setError(res.error);
-  };
-  const pick = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      setSelfie(await shrinkImage(file, { maxEdge: 1080, targetBytes: 400 * 1024 }));
-      setError('');
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-  const send = async () => {
-    if (!selfie) return setError('Take your selfie first.');
-    if (!is18 || !consent) return setError('Please tick both boxes.');
-    setBusy(true);
-    const res = await api('/api/connect/verify', { method: 'POST', body: { selfie, confirm18: is18, consent } });
-    setBusy(false);
-    if (res.success) { setSelfie(''); onChange(res.profile); } else setError(res.error);
-  };
-
-  if (v.status === 'verified') {
-    return (
-      <section className={`${styles.block} ${styles.verifiedBox}`}>
-        <BadgeCheck size={22} />
-        <div><b>Verified</b><span>Club Admin matched your selfie to your photos. You can use run matching and open plans.</span></div>
-      </section>
-    );
-  }
-  if (v.status === 'pending') {
-    return (
-      <section className={`${styles.block} ${styles.pendingBox}`}>
-        <Clock size={20} />
-        <div><b>Selfie sent</b><span>Club Admin will check it, usually within a day. It is deleted right after.</span></div>
-      </section>
-    );
-  }
-  return (
-    <section className={styles.block}>
-      <h3><ShieldCheck size={18} /> Get verified</h3>
-      <p className={styles.muted}>Everyone on run matching and open plans is verified, so you know people are who their photos say. You copy a pose in a live selfie; Club Admin compares it with your photos, then deletes it. We never ask for Aadhaar or any ID here.</p>
-      {v.status === 'rejected' && v.note && <p className={styles.notice}>{v.note}</p>}
-      {v.status === 'none' && v.note && <p className={styles.notice}>{v.note}</p>}
-      {!enoughPhotos ? (
-        <p className={styles.notice}>Add at least {MIN_PHOTOS} photos first.</p>
-      ) : !v.challenge ? (
-        <button type="button" className="btn btn-accent" onClick={getPose} disabled={busy}>{busy ? 'One sec…' : 'Start verification'}</button>
-      ) : (
-        <div className={styles.verifySteps}>
-          <div className={styles.pose}><span className="tc-label">Your pose</span><b>{v.challenge}</b></div>
-          {selfie ? (
-            <div className={styles.selfiePreview}>
-              <img src={selfie} alt="Your verification selfie" />
-              <label className="btn btn-secondary btn-sm">Retake<input type="file" accept="image/*" capture="user" className="visually-hidden" onChange={pick} /></label>
-            </div>
-          ) : (
-            <label className={`btn btn-secondary ${styles.fullBtn}`}>
-              <Camera size={16} /><span>Take the selfie</span>
-              <input type="file" accept="image/*" capture="user" className="visually-hidden" onChange={pick} />
-            </label>
-          )}
-          <label className="check-row"><input type="checkbox" checked={is18} onChange={(e) => setIs18(e.target.checked)} /><span>I am 18 or older, and the birth date on my profile is true.</span></label>
-          <label className="check-row"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>Club Admin may look at this selfie to verify me. It is deleted after the check.</span></label>
-          <button type="button" className="btn btn-accent" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send for verification'}</button>
-        </div>
-      )}
       {error && <p className="ticket-error" role="alert">{error}</p>}
     </section>
   );

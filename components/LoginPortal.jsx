@@ -3,6 +3,23 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Lock, ArrowRight, AlertCircle, X } from 'lucide-react';
+import { AGE_RANGES, SIGNUP_GENDERS, AREAS, REASONS, validateSignupAnswers } from '../lib/siteFacts';
+
+// One tap per answer: a row of choice buttons.
+function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
+  return (
+    <div className="form-group">
+      <span className="group-label" id={id}>{label}</span>
+      <div className={`choice-row${wrap ? ' wrap' : ''}`} role="radiogroup" aria-labelledby={id}>
+        {options.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={`choice ${value === o.value ? 'on' : ''}`} onClick={() => onPick(o.value)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,6 +39,10 @@ export default function LoginPortal({ onComplete, onCancel }) {
   const [phone, setPhone] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [instagram, setInstagram] = useState('');
+  // Four quick questions (age, gender, area, why). Club Admin sees them per
+  // member; the site only ever shows totals.
+  const [answers, setAnswers] = useState({ ageRange: '', gender: '', area: '', reason: '' });
+  const answer = (key) => (value) => setAnswers((a) => ({ ...a, [key]: value }));
 
   // Signing up or signing in never needs admin approval — everyone gets
   // straight into the site. Approval only applies to a request to join a
@@ -64,9 +85,14 @@ export default function LoginPortal({ onComplete, onCancel }) {
       setError('Passwords do not match.');
       return;
     }
+    const { error: answerError } = validateSignupAnswers(answers);
+    if (answerError) {
+      setError(answerError);
+      return;
+    }
 
     setBusy(true);
-    const res = await register({ name, email: email.trim(), phone: digits, password, instagram });
+    const res = await register({ name, email: email.trim(), phone: digits, password, instagram, answers });
     setBusy(false);
     handleAuthResult(res);
   };
@@ -232,6 +258,17 @@ export default function LoginPortal({ onComplete, onCancel }) {
               </div>
             </div>
 
+            <ChoiceRow id="reg-age" label="Your age group" options={AGE_RANGES} value={answers.ageRange} onPick={answer('ageRange')} />
+            <ChoiceRow id="reg-gender-q" label="Gender" options={SIGNUP_GENDERS} value={answers.gender} onPick={answer('gender')} />
+            <div className="form-group">
+              <label htmlFor="reg-area">Where do you live?</label>
+              <select id="reg-area" className="input-field" value={answers.area} onChange={(e) => answer('area')(e.target.value)} required>
+                <option value="" disabled>Pick your area</option>
+                {AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+              </select>
+            </div>
+            <ChoiceRow id="reg-reason" label="What brings you here?" options={REASONS} value={answers.reason} onPick={answer('reason')} />
+
             <div className="form-group">
               <label htmlFor="reg-ig">Instagram Handle (optional)</label>
               <input
@@ -250,6 +287,9 @@ export default function LoginPortal({ onComplete, onCancel }) {
               <span>{busy ? 'Creating account…' : 'Create Account'}</span>
               <ArrowRight size={16} />
             </button>
+            <p className="sheet-note">
+              By creating an account you agree to our <a href="/terms" className="text-link" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" className="text-link" target="_blank" rel="noopener">Privacy Policy</a>.
+            </p>
 
             <p className="sheet-note">
               Already registered? <button type="button" className="text-link" onClick={() => switchTab('login')}>Sign in instead</button>

@@ -8,6 +8,8 @@ import Footer from '../../components/Footer';
 import AdminLoginForm from '../../components/AdminLoginForm';
 import AdminJumpBar from '../../components/AdminJumpBar';
 import ConnectAdmin from '../../components/connect/ConnectAdmin';
+import SiteFactsAdmin from '../../components/SiteFactsAdmin';
+import { AGE_RANGES, SIGNUP_GENDERS, AREAS, REASONS, optionLabel } from '../../lib/siteFacts';
 import { useAuth } from '../../context/AuthContext';
 import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
@@ -32,7 +34,8 @@ const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
   venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
   status: 'upcoming', description: '', pacers: '', posterUrls: [],
-  reportingTime: '', schedule: '', coords: '', contactName: '', contactPhone: '', privateNote: ''
+  reportingTime: '', schedule: '', coords: '', contactName: '', contactPhone: '', privateNote: '',
+  area: '', endTime: '', included: '', headcount: ''
 };
 
 // How often the admin's phone re-sends its position while sharing, even
@@ -47,6 +50,7 @@ function runToForm(evt) {
     runNumber: evt.runNumber ? String(evt.runNumber) : '',
     priceFrom: evt.priceFrom ? String(evt.priceFrom) : '',
     spots: evt.spots ? String(evt.spots) : '',
+    headcount: evt.headcount ? String(evt.headcount) : '',
     pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : '',
     schedule: scheduleToText(evt.schedule),
     posterUrls: runPosters(evt)
@@ -572,7 +576,8 @@ export default function AdminPage() {
     { id: 'countdown', label: 'Countdown' },
     { id: 'connect', label: 'Connect' },
     { id: 'host-games', label: 'Games' },
-    { id: 'payment', label: 'Payment' }
+    { id: 'payment', label: 'Payment' },
+    { id: 'site-facts', label: 'Site facts' }
   ];
   const filteredRequests = joinRequests
     .filter((r) => requestsFilter === 'all' || r.status === requestsFilter)
@@ -805,6 +810,22 @@ export default function AdminPage() {
                   <div className="form-group">
                     <label htmlFor="ev-partner">Partner (optional)</label>
                     <input id="ev-partner" type="text" className="input-field" placeholder="Sky Ball" value={newEvent.partner} onChange={setField('partner')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-area">Area people see before approval</label>
+                    <input id="ev-area" type="text" className="input-field" placeholder="Nehru Park, Chanakyapuri" value={newEvent.area} onChange={setField('area')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-end">Ends at</label>
+                    <input id="ev-end" type="time" className="input-field" value={newEvent.endTime} onChange={setField('endTime')} />
+                  </div>
+                  <div className="form-group span-all">
+                    <label htmlFor="ev-included">What the price includes</label>
+                    <input id="ev-included" type="text" className="input-field" placeholder="Games, treasure hunt, coffee at CCD" value={newEvent.included} onChange={setField('included')} />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-headcount">How many came (after the run)</label>
+                    <input id="ev-headcount" type="number" inputMode="numeric" min="0" className="input-field" placeholder="42" value={newEvent.headcount} onChange={setField('headcount')} />
                   </div>
                   <div className="form-group">
                     <label htmlFor="ev-status">Status</label>
@@ -1096,6 +1117,9 @@ export default function AdminPage() {
                         <span>{r.email || '—'}</span>
                         <span>+91 {r.phone}</span>
                         <span>IG: {r.instagram || '—'}</span>
+                        {r.ageRange && <span>{optionLabel(AGE_RANGES, r.ageRange)} · {optionLabel(SIGNUP_GENDERS, r.gender)}</span>}
+                        {r.area && <span>{optionLabel(AREAS, r.area)}</span>}
+                        {r.reason && <span>Here for: {optionLabel(REASONS, r.reason)}</span>}
                         <span style={{ color: 'var(--text-dim)' }}>Joined {new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
                       </div>
                     </div>
@@ -1282,6 +1306,8 @@ export default function AdminPage() {
               </div>
             </form>
           </section>
+
+          <SiteFactsAdmin token={token} onSaved={flash} />
 
           <div style={{ marginTop: 28, textAlign: 'center' }}>
             <Link href="/" className="btn btn-secondary btn-sm">Back to Website</Link>

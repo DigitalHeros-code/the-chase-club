@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Clock, MapPin, Route, Ticket, Users, ArrowRight, Lock, Check, Hourglass, Ban, BadgeCheck, AlarmClock, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatPrice, formatClock, slotsText, runPosters } from '../lib/runs';
 import RunDetailsSheet from './RunDetailsSheet';
+import { useSiteData } from '../context/SiteDataContext';
 
 // One ticket-style card for every run, upcoming or past.
 //
@@ -27,7 +28,10 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
   const state = evt.request; // null | 'pending' | 'approved' | 'rejected'
   const title = evt.title || `${evt.category || 'Club Run'}`;
   const full = Boolean(evt.full) && !past;
-  const slots = past ? (evt.spots ? `${evt.spots} spots` : '') : slotsText(evt);
+  // Past runs show how many came (or were approved) instead of spots.
+  const { proof } = useSiteData();
+  const headcount = past ? proof?.headcounts?.[evt.id] : null;
+  const slots = past ? (headcount ? `${headcount} runners` : '') : slotsText(evt);
   // Full details arrived from the server: approved runner, or the admin.
   const hasPass = !past && !locked && (state === 'approved' || evt.approvedCount !== undefined);
 
@@ -139,6 +143,7 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
         <div className="ticket-meta">
           {evt.time && <div><Clock size={14} /><span>{evt.time}</span></div>}
           {!past && !locked && evt.reportingTime && <div><AlarmClock size={14} /><span>Reach by {formatClock(evt.reportingTime)}</span></div>}
+          {locked && evt.area && <div><MapPin size={14} /><span>{evt.area}</span></div>}
           {locked ? (
             <div>
               <Lock size={14} />

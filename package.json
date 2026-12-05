@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
     "@upstash/redis": "^1.38.4",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",

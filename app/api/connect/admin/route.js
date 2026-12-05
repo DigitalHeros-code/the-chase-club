@@ -1,16 +1,53 @@
 import { requireAdmin } from '../../../../lib/session';
 import { REPORT_REASONS, labelOf, ageFrom } from '../../../../lib/connect';
-import { load, save, card, loadSelfie, deleteSelfie, photoUrl } from '../../../../lib/connectStore';
+import { load, save, card, loadSelfie, deleteSelfie, deleteChat, photoUrl } from '../../../../lib/connectStore';
 import { ok, fail } from '../../../../lib/connectApi';
+import { LIVENESS_STEPS } from '../../../../lib/connectVerify';
 
 export const dynamic = 'force-dynamic';
 
-const adminCard = (p) => (p ? { ...card(p), email: p.email, dob: p.dob, suspended: Boolean(p.suspended), verification: p.verification?.status || 'none' } : null);
+const adminCard = (p) =>
+  p
+    ? {
+        ...card(p),
+        email: p.email,
+        dob: p.dob,
+        suspended: Boolean(p.suspended),
+        verification: p.verification?.status || 'none',
+        phoneVerified: Boolean(p.phone?.verifiedAt),
+        phoneLast2: p.phone?.last2 || null,
+        idCheck: p.idCheck?.status || 'none'
+      }
+    : null;
+
+// Older selfies were stored as a bare data URL; newer ones as { mode, frames }.
+const framesOf = (s) => (typeof s === 'string' ? [{ step: 'pose', image: s }] : Array.isArray(s?.frames) ? s.frames : []);
+
+// Retention promised on /privacy: chats go 30 days after they close, and
+// resolved reports 1 year after they were resolved. Runs whenever Club Admin
+// opens the portal (at least every few days in practice).
+const CHAT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+const REPORT_KEEP_MS = 365 * 24 * 60 * 60 * 1000;
+async function purgeOld(matches, reports) {
+  const now = Date.now();
+  const stale = matches.filter((x) => !x.chatPurged && x.closesAt && Date.parse(x.closesAt) + CHAT_KEEP_MS < now);
+  if (stale.length) {
+    await Promise.all(stale.map((x) => deleteChat(x.id)));
+    stale.forEach((x) => { x.chatPurged = true; });
+    await save('matches', matches);
+  }
+  const keep = reports.filter((r) => !(r.status === 'resolved' && Date.parse(r.resolvedAt) + REPORT_KEEP_MS < now));
+  if (keep.length !== reports.length) {
+    await save('reports', keep);
+    reports.splice(0, reports.length, ...keep);
+  }
+}
 
 // Club Admin: the verification queue, open reports and simple counts.
 export async function GET(request) {
   if (!requireAdmin(request)) return fail('Admin sign-in required.', 401);
   const [profiles, reports, plans, matches] = await Promise.all([load('profiles'), load('reports'), load('plans'), load('matches')]);
+  await purgeOld(matches, reports);
   const byId = new Map(profiles.map((p) => [p.id, p]));
 
   const queue = await Promise.all(
@@ -19,9 +56,11 @@ export async function GET(request) {
       .sort((a, b) => Date.parse(a.verification.submittedAt) - Date.parse(b.verification.submittedAt))
       .map(async (p) => ({
         ...adminCard(p),
+        method: p.verification.method || 'photo',
         challenge: p.verification.challenge,
+        liveSteps: (p.verification.liveSteps || []).map((k) => LIVENESS_STEPS[k] || k),
         submittedAt: p.verification.submittedAt,
-        selfie: await loadSelfie(p.id)
+        frames: framesOf(await loadSelfie(p.id))
       }))
   );
 
@@ -47,6 +86,8 @@ export async function GET(request) {
       email: p.email,
       age: ageFrom(p.dob),
       verification: p.verification?.status || 'none',
+      phoneVerified: Boolean(p.phone?.verifiedAt),
+      idCheck: p.idCheck?.status || 'none',
       suspended: Boolean(p.suspended),
       photo: p.photos?.[0] ? photoUrl(p.photos[0]) : null,
       reports: reports.filter((x) => x.target === p.id).length

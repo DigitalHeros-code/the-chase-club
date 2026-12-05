@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { saveCollection } from '../../../lib/store';
 import { getSessionFromRequest, requireAdmin } from '../../../lib/session';
-import { isPastRun, withDisplayFields, parseCoords, parseSchedule, runPosters, MAX_POSTERS } from '../../../lib/runs';
+import { withDisplayFields, parseCoords, parseSchedule, runPosters, MAX_POSTERS } from '../../../lib/runs';
 import { EVENTS_KEY, loadEvents } from '../../../lib/eventsStore';
-import { getAccess, loadRequests, slotCounts } from '../../../lib/access';
+import { getAccess, loadRequests } from '../../../lib/access';
+import { shapeEvents, refreshPublicSnapshot } from '../../../lib/publicData';
 import { toMobile } from '../../../lib/registration';
 import { deletePoster, posterIdFromUrl } from '../../../lib/posters';
 
@@ -11,7 +12,10 @@ import { deletePoster, posterIdFromUrl } from '../../../lib/posters';
 const EDITABLE_FIELDS = [
   'title', 'runNumber', 'dateISO', 'startTime', 'venue', 'location', 'mapsUrl', 'distance',
   'category', 'partner', 'priceFrom', 'priceLabel', 'spots', 'status', 'pacers', 'description', 'posterUrl', 'posterUrls',
-  'reportingTime', 'schedule', 'coords', 'contactName', 'contactPhone', 'privateNote'
+  'reportingTime', 'schedule', 'coords', 'contactName', 'contactPhone', 'privateNote',
+  // Public: the area people can see before approval, the finish time, what
+  // the price includes, and (after the run) how many came.
+  'area', 'endTime', 'included', 'headcount'
 ];
 
 // Deletes posters the old version of a run had that the new one dropped.
@@ -55,6 +59,10 @@ function sanitize(body) {
   if (out.contactName !== undefined) out.contactName = clip(out.contactName, 60);
   if (out.contactPhone !== undefined) out.contactPhone = /^[6-9]\d{9}$/.test(toMobile(out.contactPhone)) ? toMobile(out.contactPhone) : '';
   if (out.privateNote !== undefined) out.privateNote = clip(out.privateNote, 800);
+  if (out.area !== undefined) out.area = clip(out.area, 80);
+  if (out.endTime !== undefined) out.endTime = /^\d{2}:\d{2}$/.test(out.endTime) ? out.endTime : '';
+  if (out.included !== undefined) out.included = clip(out.included, 200);
+  if (out.headcount !== undefined) out.headcount = Math.max(0, Math.min(5000, Math.round(Number(out.headcount) || 0))) || null;
   return out;
 }
 
@@ -62,41 +70,14 @@ function sanitize(body) {
 // the poster, date and description and register from the site. The meet
 // point, venue, map pin, reporting time, activity plan, on-ground contact
 // and runner note are only sent once Club Admin approves that person's
-// registration, so they are not in devtools or the raw API response before
-// then. Runs that have already happened are the club's public track record
-// and are shown in full (minus the contact number).
-const LOCKED_FIELDS = ['location', 'venue', 'mapsUrl', 'coords', 'reportingTime', 'schedule', 'contactName', 'contactPhone', 'privateNote'];
-
-function toTeaser(evt, request) {
-  const teaser = { ...evt, locked: true, request: request || null };
-  LOCKED_FIELDS.forEach((k) => { delete teaser[k]; });
-  return withDisplayFields(teaser);
-}
-
+// registration (lib/publicData.js LOCKED_FIELDS). Runs that have already
+// happened are the club's public track record and are shown in full
+// (minus the contact number and runner note).
 export async function GET(request) {
   // The requester's identity comes from their verified session — never from
   // an unauthenticated query param.
   const access = await getAccess(getSessionFromRequest(request));
-
-  const serverEvents = await loadEvents();
-  const counts = slotCounts(await loadRequests());
-  const now = Date.now();
-  const events = serverEvents.map((e) => {
-    if (isPastRun(e, now)) {
-      if (access.isAdmin) return e;
-      const { contactPhone, ...pub } = e;
-      return pub;
-    }
-    // Slot figures for upcoming runs: everyone sees how many are left;
-    // only the admin also sees the approved/pending split.
-    const c = counts.get(e.id) || { approved: 0, pending: 0 };
-    const slots = e.spots
-      ? { spotsLeft: Math.max(0, e.spots - c.approved), full: c.approved >= e.spots }
-      : { spotsLeft: null, full: false };
-    if (access.isAdmin) return { ...e, ...slots, approvedCount: c.approved, pendingCount: c.pending };
-    const status = access.runStatus.get(e.id) || null;
-    return status === 'approved' ? { ...e, ...slots, request: 'approved' } : toTeaser({ ...e, ...slots }, status);
-  });
+  const events = shapeEvents(await loadEvents(), await loadRequests(), access);
   return NextResponse.json({ success: true, events, full: access.isAdmin });
 }
 
@@ -111,6 +92,7 @@ export async function POST(request) {
       const all = await loadEvents();
       await saveCollection(EVENTS_KEY, []);
       await Promise.all(all.flatMap((e) => runPosters(e)).map(deletePoster));
+      refreshPublicSnapshot();
       return NextResponse.json({ success: true, events: [] });
     }
 
@@ -124,6 +106,7 @@ export async function POST(request) {
     const updated = [newEvent, ...serverEvents.filter((e) => e.id !== newEvent.id)];
     await saveCollection(EVENTS_KEY, updated);
     if (replaced) await dropRemovedPosters(replaced, newEvent);
+    refreshPublicSnapshot();
     return NextResponse.json({ success: true, event: newEvent, events: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -148,6 +131,7 @@ export async function PUT(request) {
     const updated = serverEvents.map((e) => (e.id === event.id ? event : e));
     await saveCollection(EVENTS_KEY, updated);
     await dropRemovedPosters(existing, event);
+    refreshPublicSnapshot();
     return NextResponse.json({ success: true, event, events: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -166,6 +150,7 @@ export async function DELETE(request) {
     const updated = id ? serverEvents.filter((e) => e.id !== id) : serverEvents;
     if (id) await saveCollection(EVENTS_KEY, updated);
     if (removed) await dropRemovedPosters(removed, null);
+    refreshPublicSnapshot();
     return NextResponse.json({ success: true, events: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

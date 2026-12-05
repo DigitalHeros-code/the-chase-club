@@ -106,7 +106,7 @@ export default function DiscoverEventsPage() {
       <main>
         <div className="container">
           <header className="page-head">
-            <span className="eyebrow">Run · Sweat · Connect · Belong</span>
+            <span className="eyebrow">Sunday runs · Delhi parks</span>
             <h1 className="page-title">Club Runs</h1>
             <p className="page-sub">
               {stats.runsHosted > 0

@@ -2,6 +2,7 @@ import { validateProfile, personalityOf, MIN_PHOTOS } from '../../../../lib/conn
 import { load, save, newId, ownView, deletePhoto, deleteSelfie, deleteChat } from '../../../../lib/connectStore';
 import { member, ok, fail } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
+import { CONSENT_VERSION } from '../../../../lib/legal';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,13 @@ export async function PUT(request) {
   const first = Object.values(errors)[0];
   if (first) return fail(first, 400, { fields: errors });
 
+  // Explicit, recorded consent (DPDP Act): needed to make a profile; an
+  // older version is upgraded whenever the person ticks the box again.
+  if (!m.profile && body.consent !== true) return fail('Please tick the box to agree to the Connect rules and Privacy Policy.', 400, { code: 'consent' });
+
+  // Once DigiLocker has confirmed the birth date, it can no longer be edited.
+  if (m.profile?.idCheck?.status === 'verified') values.dob = m.profile.idCheck.dob;
+
   const profiles = m.profiles;
   const now = new Date().toISOString();
   let profile = m.profile;
@@ -45,6 +53,7 @@ export async function PUT(request) {
   const identityChanged = profile.verification?.status === 'verified' && (profile.dob !== values.dob || profile.name !== values.name);
 
   Object.assign(profile, values, { personality: personalityOf(values.quiz), updatedAt: now });
+  if (body.consent === true) profile.consent = { version: CONSENT_VERSION, at: now };
   if (Array.isArray(body.photoOrder)) {
     const order = body.photoOrder.filter((id) => profile.photos.includes(id));
     profile.photos = [...order, ...profile.photos.filter((id) => !order.includes(id))];

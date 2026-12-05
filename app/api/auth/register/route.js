@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { registerUser, publicUser, normalizeEmail, normalizePhone } from '../../../../lib/serverStore';
 import { signSession } from '../../../../lib/session';
 import { clientIp, rateLimit } from '../../../../lib/security';
+import { validateSignupAnswers } from '../../../../lib/siteFacts';
 
 export async function POST(request) {
   try {
@@ -25,7 +26,12 @@ export async function POST(request) {
       );
     }
 
-    const result = await registerUser({ name, email, phone, password, instagram, pace, preferredEvent });
+    const { values: answers, error: answerError } = validateSignupAnswers(body.answers || {});
+    if (answerError) {
+      return NextResponse.json({ success: false, error: answerError }, { status: 400 });
+    }
+
+    const result = await registerUser({ name, email, phone, password, instagram, pace, preferredEvent, answers });
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error }, { status: 409 });
     }

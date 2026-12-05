@@ -7,10 +7,13 @@ import { splitRuns, runStats, startISO, withDisplayFields } from '../lib/runs';
 
 const EventContext = createContext();
 
-export function EventProvider({ children }) {
+// `initialEvents` is the public run list the server rendered the page with
+// (app/layout.jsx), so runs are in the HTML before the browser fetches the
+// list again for the signed-in person.
+export function EventProvider({ children, initialEvents = [] }) {
   const { user, token } = useAuth();
   const liveEvent = useLiveSync();
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState(initialEvents);
   const [registrations, setRegistrations] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   // Next run is unset (null) until an admin explicitly configures it — never a fabricated default.
@@ -33,7 +36,7 @@ export function EventProvider({ children }) {
         setEvents(data.events || []);
       }
     } catch (err) {
-      setEvents([]);
+      // keep what the page was rendered with
     }
   }, [token]);
 

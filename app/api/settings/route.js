@@ -3,6 +3,8 @@ import { loadCollection, saveCollection } from '../../../lib/store';
 import { getSessionFromRequest, requireAdmin } from '../../../lib/session';
 import { getAccess } from '../../../lib/access';
 import { deletePoster, posterIdFromUrl } from '../../../lib/posters';
+import { cleanSite } from '../../../lib/siteFacts';
+import { refreshPublicSnapshot } from '../../../lib/publicData';
 
 const UPI_RE = /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9.-]{2,40}$/;
 
@@ -55,6 +57,9 @@ export async function POST(request) {
       }
       if (current.payment?.qrUrl && current.payment.qrUrl !== payment.qrUrl) await deletePoster(current.payment.qrUrl);
       updated = { ...current, payment };
+    } else if (body.site) {
+      // Club facts typed in Control → Site facts (all public).
+      updated = { ...current, site: cleanSite(body.site) };
     } else if (body.nextRun) {
       updated = {
         ...current,
@@ -66,6 +71,7 @@ export async function POST(request) {
     }
 
     await saveCollection(SETTINGS_KEY, updated);
+    refreshPublicSnapshot();
     return NextResponse.json({ success: true, settings: updated });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Something went wrong. Please try again.' }, { status: 500 });
