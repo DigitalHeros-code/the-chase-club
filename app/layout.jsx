@@ -7,10 +7,13 @@ import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
 import { loadPublicSnapshot } from '../lib/publicData';
 
-// Pages are rebuilt on the server at most once a minute (and right after
-// Club Admin changes a run, an approval or the site facts), so runs and
-// club numbers are in the HTML for search engines and link previews.
-export const revalidate = 60;
+// Pages render on the server per request, so runs and club numbers are in
+// the HTML for search engines and link previews. The data behind them is
+// cached for a minute (lib/publicData.js) and refreshed right after Club
+// Admin changes a run, an approval or the site facts. (Static pages can't
+// be used here: the Redis client's no-store requests are not allowed in a
+// statically built page.)
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   metadataBase: new URL('https://thechaseclub.in'),
