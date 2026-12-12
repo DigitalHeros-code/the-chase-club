@@ -6,7 +6,12 @@ import { validateSignupAnswers } from '../../../../lib/siteFacts';
 
 export async function POST(request) {
   try {
-    const limited = await rateLimit(`register:${clientIp(request)}`, 5, 3600);
+    // Mobile carriers in India put many phones behind one IP (CGNAT), so a
+    // per-IP cap has to be generous or real people get locked out when a post
+    // goes out. This only stops scripted floods; per-email limits below stop
+    // someone hammering one address.
+    const ip = clientIp(request);
+    const limited = await rateLimit(`register:v2:${ip}`, 60, 600);
     if (limited) return limited;
 
     const body = await request.json();
@@ -30,6 +35,9 @@ export async function POST(request) {
     if (answerError) {
       return NextResponse.json({ success: false, error: answerError }, { status: 400 });
     }
+
+    const perEmail = await rateLimit(`register-email:${normalizeEmail(email)}`, 10, 600);
+    if (perEmail) return perEmail;
 
     const result = await registerUser({ name, email, phone, password, instagram, pace, preferredEvent, answers });
     if (!result.success) {

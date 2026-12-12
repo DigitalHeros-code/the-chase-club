@@ -6,11 +6,16 @@ import { clientIp, rateLimit } from '../../../../lib/security';
 
 export async function POST(request) {
   try {
-    const limited = await rateLimit(`login:${clientIp(request)}`, 10, 600);
+    // Generous per IP (many phones share one carrier IP); the per-account cap
+    // is what actually stops password guessing.
+    const limited = await rateLimit(`login:v2:${clientIp(request)}`, 100, 600);
     if (limited) return limited;
 
     const body = await request.json();
     const { email, password } = body;
+
+    const perAccount = await rateLimit(`login-email:${String(email ?? '').trim().toLowerCase()}`, 10, 600);
+    if (perAccount) return perAccount;
 
     const result = await verifyCredentials(email, password);
     if (result.success) {
