@@ -9,7 +9,7 @@ import AdminLoginForm from '../../components/AdminLoginForm';
 import AdminJumpBar from '../../components/AdminJumpBar';
 import ConnectAdmin from '../../components/connect/ConnectAdmin';
 import SiteFactsAdmin from '../../components/SiteFactsAdmin';
-import { AGE_RANGES, SIGNUP_GENDERS, AREAS, REASONS, optionLabel } from '../../lib/siteFacts';
+import MembersByRun from '../../components/MembersByRun';
 import { useAuth } from '../../context/AuthContext';
 import { useEvents } from '../../context/EventContext';
 import { useLiveSync } from '../../context/LiveSyncContext';
@@ -1107,24 +1107,10 @@ export default function AdminPage() {
               runnerRequests.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0', fontSize: '0.9rem' }}>No one has signed up yet.</p>
               ) : (
-                <div className="req-list" style={{ marginTop: 14 }}>
-                  {runnerRequests.map((r) => (
-                    <div key={r.id || r.email} className="req-item">
-                      <div className="req-top">
-                        <span className="req-name">{r.name}</span>
-                      </div>
-                      <div className="req-meta">
-                        <span>{r.email || '—'}</span>
-                        <span>+91 {r.phone}</span>
-                        <span>IG: {r.instagram || '—'}</span>
-                        {r.ageRange && <span>{optionLabel(AGE_RANGES, r.ageRange)} · {optionLabel(SIGNUP_GENDERS, r.gender)}</span>}
-                        {r.area && <span>{optionLabel(AREAS, r.area)}</span>}
-                        {r.reason && <span>Here for: {optionLabel(REASONS, r.reason)}</span>}
-                        <span style={{ color: 'var(--text-dim)' }}>Joined {new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <>
+                  <p className="card-hint" style={{ marginTop: 12 }}>Grouped by the run each person created their account for: the first run on or after their sign-up day. Tap a run to see who joined.</p>
+                  <MembersByRun members={runnerRequests} runs={events} requests={joinRequests} />
+                </>
               )
             )}
           </section>

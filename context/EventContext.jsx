@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from './AuthContext';
 import { useLiveSync } from './LiveSyncContext';
 import { splitRuns, runStats, startISO, withDisplayFields } from '../lib/runs';
@@ -11,7 +11,11 @@ const EventContext = createContext();
 // (app/layout.jsx), so runs are in the HTML before the browser fetches the
 // list again for the signed-in person.
 export function EventProvider({ children, initialEvents = [] }) {
-  const { user, token } = useAuth();
+  // `loading`: the saved sign-in isn't restored yet. Fetching before that asks as a
+  // guest, and that reply could land after the signed-in one and replace it (an
+  // admin then saw "0 approved" on every run).
+  const { user, token, loading: authLoading } = useAuth();
+  const eventsReq = useRef(0); // only the newest /api/events reply is applied
   const liveEvent = useLiveSync();
   const [events, setEvents] = useState(initialEvents);
   const [registrations, setRegistrations] = useState([]);
@@ -29,11 +33,12 @@ export function EventProvider({ children, initialEvents = [] }) {
   // token and only sends full details for runs that person is approved
   // for — everything else arrives as a locked teaser (theme + date).
   const loadEvents = useCallback(async () => {
+    const mine = ++eventsReq.current;
     try {
       const res = await fetch('/api/events', { headers: authHeader });
       if (res.ok) {
         const data = await res.json();
-        setEvents(data.events || []);
+        if (mine === eventsReq.current) setEvents(data.events || []);
       }
     } catch (err) {
       // keep what the page was rendered with
@@ -41,8 +46,8 @@ export function EventProvider({ children, initialEvents = [] }) {
   }, [token]);
 
   useEffect(() => {
-    loadEvents();
-  }, [user?.email, loadEvents]);
+    if (!authLoading) loadEvents();
+  }, [user?.email, loadEvents, authLoading]);
 
   // Only admins see the RSVP roster (it carries every runner's mobile
   // number and Instagram handle), so only admins fetch it.
@@ -92,6 +97,7 @@ export function EventProvider({ children, initialEvents = [] }) {
 
   // Sync registrations + next-run settings on mount
   useEffect(() => {
+    if (authLoading) return;
     async function loadData() {
       await loadRegistrations();
       await loadSettings();
@@ -99,7 +105,7 @@ export function EventProvider({ children, initialEvents = [] }) {
     }
 
     loadData();
-  }, [loadRegistrations, loadSettings]);
+  }, [loadRegistrations, loadSettings, authLoading]);
 
   const updateNextRun = async (nextRunData) => {
     const payload = {

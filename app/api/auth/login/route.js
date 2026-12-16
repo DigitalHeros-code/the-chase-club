@@ -25,7 +25,7 @@ export async function POST(request) {
 
     // The admin account never lives in the member store, so signing in with
     // it on the regular form used to always fail. Accept it here too.
-    const admin = verifyAdminCredentials(email, password);
+    const admin = await verifyAdminCredentials(email, password);
     if (admin.success) {
       const token = signSession({ email: admin.user.email, role: 'admin' }, 60 * 60 * 24 * 7);
       return NextResponse.json({ success: true, token, user: admin.user });

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Lock, ArrowRight, AlertCircle, X } from 'lucide-react';
+import { Lock, ArrowRight, AlertCircle, X, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
 import { AGE_RANGES, SIGNUP_GENDERS, AREAS, REASONS, validateSignupAnswers } from '../lib/siteFacts';
 
 // One tap per answer: a row of choice buttons.
@@ -24,9 +24,9 @@ function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPortal({ onComplete, onCancel }) {
-  const { login, register } = useAuth();
+  const { login, register, forgotPassword } = useAuth();
 
-  const [tab, setTab] = useState('login'); // login | register
+  const [tab, setTab] = useState('login'); // login | register | forgot
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,6 +43,18 @@ export default function LoginPortal({ onComplete, onCancel }) {
   // member; the site only ever shows totals.
   const [answers, setAnswers] = useState({ ageRange: '', gender: '', area: '', reason: '' });
   const answer = (key) => (value) => setAnswers((a) => ({ ...a, [key]: value }));
+
+  // Forgot password: step 'email' sends a 6-digit code to that Gmail,
+  // step 'code' takes the code plus a new password and signs in.
+  const [forgotStep, setForgotStep] = useState('email');
+  const [code, setCode] = useState('');
+  const [notice, setNotice] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
 
   // Signing up or signing in never needs admin approval — everyone gets
   // straight into the site. Approval only applies to a request to join a
@@ -97,9 +109,58 @@ export default function LoginPortal({ onComplete, onCancel }) {
     handleAuthResult(res);
   };
 
+  const sendCode = async (e) => {
+    e?.preventDefault();
+    setError('');
+    setNotice('');
+    if (!EMAIL_RE.test(email.trim())) {
+      setError('Enter the Gmail address you registered with.');
+      return;
+    }
+    setBusy(true);
+    const res = await forgotPassword({ action: 'send', email: email.trim() });
+    setBusy(false);
+    if (!res.success) {
+      setError(res.error);
+      return;
+    }
+    setForgotStep('code');
+    setCode('');
+    setResendIn(30);
+    setNotice(`We sent a 6-digit code to ${res.sentTo || email.trim()}. It works for 10 minutes. Can't see it? Check Spam or Promotions.`);
+  };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (code.replace(/\D/g, '').length !== 6) {
+      setError('Enter the 6-digit code from the email.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('New password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    const res = await forgotPassword({ action: 'reset', email: email.trim(), code: code.replace(/\D/g, ''), password });
+    setBusy(false);
+    handleAuthResult(res);
+  };
+
   const switchTab = (next) => {
     setTab(next);
     setError('');
+    setNotice('');
+    if (next === 'forgot') {
+      setForgotStep('email');
+      setPassword('');
+      setConfirmPassword('');
+      setCode('');
+    }
   };
 
   return (
@@ -114,22 +175,127 @@ export default function LoginPortal({ onComplete, onCancel }) {
           <div className="sheet-logo">
             <img src="/assets/chase-club-logo.jpg" alt="" />
           </div>
-          <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : 'Join the crew'}</h2>
+          <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : tab === 'forgot' ? 'Reset your password' : 'Join the crew'}</h2>
           <p className="sheet-sub">
-            {tab === 'login' ? 'Sign in to request a run.' : 'Free and instant. No approval needed to sign up.'}
+            {tab === 'login'
+              ? 'Sign in to request a run.'
+              : tab === 'forgot'
+                ? (forgotStep === 'email' ? 'We’ll email a 6-digit code to the Gmail you registered with.' : 'Enter the code from the email and pick a new password.')
+                : 'Free and instant. No approval needed to sign up.'}
           </p>
         </div>
 
+        {tab !== 'forgot' && (
         <div className="segmented" role="tablist" style={{ marginBottom: 18 }}>
           <button type="button" role="tab" aria-selected={tab === 'login'} className={tab === 'login' ? 'active' : ''} onClick={() => switchTab('login')}>Sign In</button>
           <button type="button" role="tab" aria-selected={tab === 'register'} className={tab === 'register' ? 'active' : ''} onClick={() => switchTab('register')}>Register</button>
         </div>
+        )}
 
         {error && (
           <div className="form-error-banner" role="alert">
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
+        )}
+        {notice && !error && (
+          <div className="form-notice-banner" role="status">
+            <CheckCircle2 size={16} />
+            <span>{notice}</span>
+          </div>
+        )}
+
+        {tab === 'forgot' && (
+          <form onSubmit={forgotStep === 'email' ? sendCode : handleReset}>
+            <div className="form-group">
+              <label htmlFor="forgot-email">Gmail Address</label>
+              <input
+                id="forgot-email"
+                type="email"
+                name="chase-forgot-email"
+                required
+                className="input-field"
+                placeholder="aarav.runs@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                inputMode="email"
+                readOnly={forgotStep === 'code'}
+              />
+            </div>
+
+            {forgotStep === 'code' && (
+              <>
+                <div className="form-group">
+                  <label htmlFor="forgot-code">6-digit code</label>
+                  <input
+                    id="forgot-code"
+                    type="text"
+                    name="chase-forgot-code"
+                    required
+                    className="input-field otp-field"
+                    placeholder="••••••"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="forgot-password">New password</label>
+                  <input
+                    id="forgot-password"
+                    type="password"
+                    name="chase-forgot-password"
+                    required
+                    className="input-field"
+                    placeholder="At least 6 characters"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="forgot-confirm">Confirm new password</label>
+                  <input
+                    id="forgot-confirm"
+                    type="password"
+                    name="chase-forgot-confirm"
+                    required
+                    className="input-field"
+                    placeholder="Type it again"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </div>
+              </>
+            )}
+
+            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
+              {forgotStep === 'email' ? <Mail size={16} /> : <KeyRound size={16} />}
+              <span>
+                {forgotStep === 'email'
+                  ? (busy ? 'Sending code…' : 'Send code')
+                  : (busy ? 'Saving…' : 'Set new password & sign in')}
+              </span>
+            </button>
+
+            {forgotStep === 'code' && (
+              <p className="sheet-note">
+                {resendIn > 0
+                  ? <span>Resend code in {resendIn}s</span>
+                  : <button type="button" className="text-link" disabled={busy} onClick={sendCode}>Resend code</button>}
+                {' · '}
+                <button type="button" className="text-link" onClick={() => { setForgotStep('email'); setNotice(''); setError(''); }}>Change email</button>
+              </p>
+            )}
+
+            <p className="sheet-note">
+              Remembered it? <button type="button" className="text-link" onClick={() => switchTab('login')}>Back to sign in</button>
+            </p>
+          </form>
         )}
 
         {tab === 'login' && (
@@ -162,6 +328,9 @@ export default function LoginPortal({ onComplete, onCancel }) {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
               />
+              <div className="forgot-row">
+                <button type="button" className="text-link subtle" onClick={() => switchTab('forgot')}>Forgot password?</button>
+              </div>
             </div>
 
             <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>

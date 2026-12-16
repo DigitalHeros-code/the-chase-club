@@ -10,7 +10,7 @@ import { rateLimit } from '../../../lib/security';
 import { saveBlob, deleteBlob } from '../../../lib/store';
 import { parsePosterDataUrl, POSTER_MAX_BYTES } from '../../../lib/posters';
 import { validateRegistration, WAIVER_VERSION } from '../../../lib/registration';
-import { validateTrackAnswers } from '../../../lib/connect';
+import { validateTrackAnswers, CONNECT_ENABLED } from '../../../lib/connect';
 import { profileByEmail, isVerified } from '../../../lib/connectStore';
 
 export const dynamic = 'force-dynamic';
@@ -122,7 +122,7 @@ export async function POST(request) {
       // Chase Club Connect: Track 1 "Just Run & Fun" or Track 2 "Run, Fun &
       // Dating". Track 2 needs a verified Connect profile and its answers.
       let connect = { track: 'run' };
-      if (body.form?.track === 'date') {
+      if (CONNECT_ENABLED && body.form?.track === 'date') {
         if (!isVerified(await profileByEmail(email))) {
           return NextResponse.json({ success: false, error: 'Track 2 needs a verified Chase Club Connect profile. Set it up at /connect, or pick Track 1.', fields: { track: 'Verify your Connect profile first.' } }, { status: 400 });
         }

@@ -89,6 +89,26 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Forgot password. step 'send' emails a code; step 'reset' sets the new
+  // password with that code and signs the member in.
+  const forgotPassword = async (payload) => {
+    try {
+      const res = await fetch('/api/auth/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        return { success: false, error: data.error || 'Something went wrong.' };
+      }
+      if (data.token) persist(data.token, data.user);
+      return { success: true, user: data.user, sentTo: data.sentTo };
+    } catch (err) {
+      return { success: false, error: 'Network error. Check your connection and try again.' };
+    }
+  };
+
   const adminLogin = async (email, password) => {
     try {
       const res = await fetch('/api/auth/admin-login', {
@@ -143,6 +163,7 @@ export function AuthProvider({ children }) {
       login,
       register,
       adminLogin,
+      forgotPassword,
       refreshStatus,
       logout,
       isAdmin: user?.role === 'admin'

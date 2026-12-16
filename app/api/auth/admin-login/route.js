@@ -13,7 +13,7 @@ export async function POST(request) {
     const body = await request.json();
     const { email, password } = body;
 
-    const result = verifyAdminCredentials(email, password);
+    const result = await verifyAdminCredentials(email, password);
     if (!result.success) {
       return NextResponse.json({ success: false, error: result.error }, { status: 401 });
     }

@@ -17,7 +17,10 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   metadataBase: new URL('https://thechaseclub.in'),
-  title: 'The Chase Club: Sunday runs and park games in Delhi (Nehru Park, Lodhi Garden, Dwarka)',
+  title: {
+    default: 'The Chase Club: Sunday runs and park games in Delhi (Nehru Park, Lodhi Garden, Dwarka)',
+    template: '%s · The Chase Club'
+  },
   description: 'A Sunday-morning crew in Delhi: walk, jog or run 3 to 6 km, then GPS chase games, a treasure hunt and coffee after. Come solo, leave with friends. Joining is free.',
   openGraph: {
     title: 'The Chase Club: Sunday runs and park games in Delhi',
@@ -34,6 +37,9 @@ export const metadata = {
     statusBarStyle: 'black-translucent'
   },
   formatDetection: { telephone: false },
+  // Next only writes the apple- tag for appleWebApp; Chrome logs a
+  // deprecation warning unless the standard tag is there too.
+  other: { 'mobile-web-app-capable': 'yes' },
   icons: {
     icon: [
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -48,14 +54,14 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'dark',
-  themeColor: '#0b0c0f'
+  colorScheme: 'light',
+  themeColor: '#ffffff'
 };
 
 export default async function RootLayout({ children }) {
   const { events, proof, site } = await loadPublicSnapshot();
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <body>
         <ContentGuard />
         <ThemeProvider>

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
+import { CONNECT_ENABLED } from '../lib/connect';
 import AdminLoginForm from './AdminLoginForm';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
@@ -42,7 +43,7 @@ export default function Navbar({ onOpenLogin }) {
     { href: '/events', label: 'Runs', icon: CalendarDays },
     { href: '/events?view=past', label: 'Run Log', icon: History },
     { href: '/games', label: 'Games', icon: Gamepad2 },
-    { href: '/connect', label: 'Connect', icon: Heart }
+    ...(CONNECT_ENABLED ? [{ href: '/connect', label: 'Connect', icon: Heart }] : [])
   ];
   const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' ? pathname === '/connect' : false);
 
@@ -54,7 +55,7 @@ export default function Navbar({ onOpenLogin }) {
       ? { href: '/admin', label: 'Control', icon: SlidersHorizontal }
       : { href: '/events', label: 'Runs', icon: CalendarDays },
     { href: '/games', label: 'Games', icon: Gamepad2 },
-    ...(isAdmin ? [] : [{ href: '/connect', label: 'Connect', icon: Heart }])
+    ...(isAdmin || !CONNECT_ENABLED ? [] : [{ href: '/connect', label: 'Connect', icon: Heart }])
   ];
   const tabActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
   const pageIndex = tabs.findIndex((t) => tabActive(t.href));

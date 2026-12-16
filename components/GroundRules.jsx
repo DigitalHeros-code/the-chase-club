@@ -1,5 +1,6 @@
 import React from 'react';
 import { Camera } from 'lucide-react';
+import { CONNECT_ENABLED } from '../lib/connect';
 
 // The code of conduct and the photo rule (Control → Site facts), shown on
 // the home page and on Connect.
@@ -14,7 +15,7 @@ export default function GroundRules({ site, heading = true }) {
         </>
       )}
       <ol className="tc-rules-list">
-        {site.conduct.map((rule, i) => (
+        {site.conduct.filter((rule) => CONNECT_ENABLED || !/\bConnect\b/.test(rule)).map((rule, i) => (
           <li key={rule}>
             <span className="tc-rules-num">{String(i + 1).padStart(2, '0')}</span>
             <p>{rule}</p>

@@ -22,6 +22,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
 import { GAMES } from '../lib/clubGames';
 import { buildFaq } from '../lib/faq';
+import { CONNECT_ENABLED } from '../lib/connect';
 
 const STEPS = [
   { title: 'Sign up free', body: 'Name, Gmail, mobile and four quick questions.' },
@@ -377,7 +378,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ============ CHASE CLUB CONNECT ============ */}
+        {/* ============ CHASE CLUB CONNECT (paused: lib/connect.js) ============ */}
+        {CONNECT_ENABLED && (
         <section className="tc-section" id="connect">
           <div className="container">
             <span className="tc-label">Chase Club Connect · optional</span>
@@ -390,6 +392,7 @@ export default function HomePage() {
             <Link href="/connect" className="tc-link">How Connect keeps it safe</Link>
           </div>
         </section>
+        )}
 
         {/* ============ INSTAGRAM ============ */}
         <section className="tc-section" id="instagram">
