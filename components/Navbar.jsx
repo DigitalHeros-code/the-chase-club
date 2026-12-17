@@ -4,11 +4,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { CONNECT_ENABLED } from '../lib/connect';
 import AdminLoginForm from './AdminLoginForm';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
-  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun
 } from 'lucide-react';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
@@ -28,11 +29,12 @@ function initialsOf(name = '') {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
 }
 
-// Site header (Design Brief): the wordmark on the left and one gold text
-// link on the right. On phones a bottom tab bar holds Home, Runs (Control for
+// Site header (Design Brief): the wordmark on the left; one gold text link and
+// the light/dark button on the right. On phones a bottom tab bar holds Home, Runs (Control for
 // the Club Admin), Games and Profile; Profile opens the account sheet.
 export default function Navbar({ onOpenLogin }) {
   const { user, logout, isAdmin } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [accountOpen, setAccountOpen] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
@@ -182,18 +184,31 @@ export default function Navbar({ onOpenLogin }) {
             {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
           </nav>
 
-          {user ? (
-            <button type="button" className="tc-link tc-header-cta" onClick={() => setAccountOpen(true)} aria-haspopup="dialog">
-              {firstNameOf(user.name)}
-            </button>
-          ) : (
-            <div className="tc-header-right">
-              <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
-              <button type="button" className="tc-menu-btn" onClick={() => setAccountOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
-                <span /><span />
+          <div className="tc-header-right">
+            {user ? (
+              <button type="button" className="tc-link tc-header-cta" onClick={() => setAccountOpen(true)} aria-haspopup="dialog">
+                {firstNameOf(user.name)}
               </button>
-            </div>
-          )}
+            ) : (
+              <>
+                <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
+                <button type="button" className="tc-menu-btn" onClick={() => setAccountOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
+                  <span /><span />
+                </button>
+              </>
+            )}
+            {/* Both icons are in the HTML; CSS shows the one for the current theme. */}
+            <button
+              type="button"
+              className="tc-theme-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            >
+              <Moon size={19} strokeWidth={1.7} className="theme-moon" aria-hidden="true" />
+              <Sun size={19} strokeWidth={1.7} className="theme-sun" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 

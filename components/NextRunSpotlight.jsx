@@ -17,7 +17,7 @@ function countdownParts(ms) {
 }
 
 // The next run, big: live countdown, the day's plan as a numbered timeline,
-// spots left and one call to action. `action` is the button the home page
+// one call to action (plus, for Club Admin only, how many spots are filled). `action` is the button the home page
 // builds (register / see details / admin link).
 export default function NextRunSpotlight({ run, action }) {
   // Starts empty so the server render and the first client render match;
@@ -116,10 +116,11 @@ export default function NextRunSpotlight({ run, action }) {
           <div className="tc-spots">
             <div className="tc-spots-bar"><span style={{ width: `${fill}%` }} /></div>
             <span className="tc-spots-text">
-              {run.full ? 'All spots taken · join the waitlist' : `${run.spotsLeft} of ${run.spots} spots left`}
+              {run.full ? `All ${run.spots} spots taken` : `${run.spotsLeft} of ${run.spots} spots left`} · only you see this
             </span>
           </div>
         )}
+        {fill === null && run.full && <p className="tc-spots tc-spots-text">This run is full</p>}
 
         {action && <div className="tc-spot-action">{action}</div>}
       </div>

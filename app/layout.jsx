@@ -6,6 +6,7 @@ import { EventProvider } from '../context/EventContext';
 import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
 import { loadPublicSnapshot } from '../lib/publicData';
+import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 
 // Pages render on the server per request, so runs and club numbers are in
 // the HTML for search engines and link previews. The data behind them is
@@ -54,14 +55,17 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'light',
-  themeColor: '#ffffff'
+  colorScheme: 'light dark',
+  themeColor: THEME_COLORS.light
 };
 
 export default async function RootLayout({ children }) {
   const { events, proof, site } = await loadPublicSnapshot();
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <ContentGuard />
         <ThemeProvider>

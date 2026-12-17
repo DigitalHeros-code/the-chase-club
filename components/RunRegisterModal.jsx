@@ -13,18 +13,22 @@ import {
 import { TRACKS, validateTrackAnswers, CONNECT_ENABLED } from '../lib/connect';
 import { TrackQuestions } from './connect/shared';
 
-// On-site run registration (replaces the Google Form). Opens when a
-// signed-in runner taps Register on a run card. Everything is required
+// On-site run registration (replaces the Google Form). Opens from Register on
+// a run or from the link Club Admin shares. No sign-in needed: guests fill in
+// their email too and get an account in the background. `onSignIn` (optional)
+// lets an existing member sign in first. Everything is required
 // except "where did you hear about us"; a payment screenshot is required
 // whenever the run has a price.
-export default function RunRegisterModal({ run, onClose }) {
+export default function RunRegisterModal({ run, onClose, onSignIn }) {
   const { user, token } = useAuth();
   const { requestRun, payment } = useEvents();
   const amount = Number(run?.priceFrom) || 0;
   const needsPayment = amount > 0;
+  const guest = !user;
 
   const [form, setForm] = useState(() => ({
     name: user?.name || '',
+    email: '',
     whatsapp: toMobile(user?.phone),
     instagram: cleanInstagram(user?.instagram),
     emergencyPhone: '',
@@ -48,7 +52,7 @@ export default function RunRegisterModal({ run, onClose }) {
   const [formError, setFormError] = useState('');
   const [proofBusy, setProofBusy] = useState(false);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(null); // { email, signedIn } once sent
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -90,7 +94,7 @@ export default function RunRegisterModal({ run, onClose }) {
     e.preventDefault();
     if (sending || proofBusy) return;
     setFormError('');
-    const { errors: found } = validateRegistration(form, { needsPayment });
+    const { errors: found } = validateRegistration(form, { needsPayment, needsEmail: guest });
     if (CONNECT_ENABLED && form.track === 'date') {
       if (connectStatus !== 'verified') found.track = 'Verify your Connect profile first, or pick Just Run & Fun.';
       else Object.entries(validateTrackAnswers(form.trackAnswers).errors).forEach(([k, v]) => { found[`track_${k}`] = v; });
@@ -107,7 +111,7 @@ export default function RunRegisterModal({ run, onClose }) {
     const res = await requestRun(run.id, form);
     setSending(false);
     if (res?.success) {
-      setDone(true);
+      setDone({ email: user?.email || form.email.trim(), signedIn: res.signedIn });
     } else {
       if (res?.fields) setErrors(res.fields);
       setFormError(res?.error || 'Could not send your registration. Please try again.');
@@ -134,9 +138,14 @@ export default function RunRegisterModal({ run, onClose }) {
             <div className="badge-ink badge-accent"><Check size={24} /></div>
             <h2>You&apos;re registered!</h2>
             <p>
-              Spots are limited, so Club Admin checks every registration{needsPayment ? ' and payment' : ''} and approves runners. If you are
-              approved, your run pass unlocks on the run card (timings, meet point, live map and the activity plan) and we email it to you.
+              Spots are limited, so Club Admin checks every registration{needsPayment ? ' and payment' : ''}. Once you are approved, we email
+              your run pass (timings, meet point, map and the activity plan) to <strong className="reg-done-email">{done.email}</strong>.
               Nothing is emailed unless you are approved.
+            </p>
+            <p>
+              {done.signedIn
+                ? 'It also unlocks on the run card on this device. Nothing else to do.'
+                : 'This email already has a Chase Club account, so sign in any time to see your run card. If you had already registered for this run, your first registration stands.'}
             </p>
             <button type="button" className="btn btn-accent btn-block" onClick={onClose}>Done</button>
           </div>
@@ -152,11 +161,24 @@ export default function RunRegisterModal({ run, onClose }) {
 
             <div className="reg-section">
               <h3>Your details</h3>
+              {guest && (
+                <p className="field-hint reg-guest">
+                  No account or password needed.
+                  {onSignIn && <> Already a member? <button type="button" className="text-link" onClick={onSignIn}>Sign in</button></>}
+                </p>
+              )}
               <div className="form-group" {...fieldProps('name')}>
                 <label htmlFor="reg-name">Full name *</label>
                 <input id="reg-name" className="input-field" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} />
                 {err('name')}
               </div>
+              {guest && (
+                <div className="form-group" {...fieldProps('email')}>
+                  <label htmlFor="reg-email">Email *</label>
+                  <input id="reg-email" className="input-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="you@gmail.com" value={form.email} onChange={(e) => set('email', e.target.value)} />
+                  {errors.email ? err('email') : <span className="field-hint">Your run pass is sent here once you are approved.</span>}
+                </div>
+              )}
               <div className="form-group" {...fieldProps('whatsapp')}>
                 <label htmlFor="reg-wa">WhatsApp number *</label>
                 <div className="phone-field">
@@ -311,7 +333,7 @@ export default function RunRegisterModal({ run, onClose }) {
             <button type="submit" className="btn btn-accent btn-block" disabled={sending || proofBusy}>
               {sending ? 'Sending…' : 'Submit registration'}
             </button>
-            <p className="reg-fineprint">* Required. Club Admin approves every registration.</p>
+            <p className="reg-fineprint">* Required. Club Admin approves every registration.{guest && <> Registering also makes you a free club account, under our <a href="/terms" className="text-link" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" className="text-link" target="_blank" rel="noopener">Privacy Policy</a>.</>}</p>
           </form>
         )}
       </div>

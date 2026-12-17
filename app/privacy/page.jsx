@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
       <h2>4. Consent</h2>
       <p>
-        When you create an account you agree to this policy. Connect asks for your explicit consent (a tick box, recorded with the
+        When you create an account, or register for a run (which creates one for you), you agree to this policy. Connect asks for your explicit consent (a tick box, recorded with the
         date) when you make your profile, and again before each verification step. You can withdraw consent at any time: deleting your Connect profile withdraws it for Connect and erases
         that data straight away; for your club account, message the Grievance Officer below. Withdrawing does not affect what was done
         before.

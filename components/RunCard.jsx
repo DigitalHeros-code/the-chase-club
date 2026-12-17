@@ -15,7 +15,7 @@ import { useSiteData } from '../context/SiteDataContext';
 // approves that person's registration. `onRequest(runId)` sends the
 // registration and resolves to { success, error }.
 // `compact` clamps long copy so cards line up inside a horizontal swipe rail.
-export default function RunCard({ evt, past = false, onRequest, signedIn = false, compact = false }) {
+export default function RunCard({ evt, past = false, onRequest, compact = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -122,7 +122,7 @@ export default function RunCard({ evt, past = false, onRequest, signedIn = false
     } else if (locked && onRequest) {
       footAction = (
         <button type="button" onClick={handleRequest} disabled={busy} className="btn btn-accent btn-sm">
-          {busy ? 'Registering…' : signedIn ? 'Register' : 'Sign in to register'} <ArrowRight size={14} />
+          {busy ? 'Registering…' : 'Register'} <ArrowRight size={14} />
         </button>
       );
     }

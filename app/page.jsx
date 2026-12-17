@@ -25,9 +25,9 @@ import { buildFaq } from '../lib/faq';
 import { CONNECT_ENABLED } from '../lib/connect';
 
 const STEPS = [
-  { title: 'Sign up free', body: 'Name, Gmail, mobile and four quick questions.' },
-  { title: 'Pick a run', body: 'Register in one tap.' },
-  { title: 'Get approved', body: 'The meet point unlocks here once Club Admin approves you.' }
+  { title: 'Pick a run', body: 'Fill in a short form. No account or password needed.' },
+  { title: 'Get approved', body: 'Club Admin checks every registration.' },
+  { title: 'Show up', body: 'We email you the meet point, timings and map once you are approved.' }
 ];
 
 // Photos from past runs (public/assets/crew/). A tile with no `src` shows
@@ -40,8 +40,8 @@ const CREW = [
 
 export default function HomePage() {
   const [showLoginPortal, setShowLoginPortal] = useState(false);
-  // A guest who taps Register signs in first; the registration form then
-  // opens by itself so they don't have to tap again.
+  // A run whose registration form opens by itself after signing in (from
+  // "Join the club", or "Sign in" on the form).
   const [pendingRunId, setPendingRunId] = useState(null);
   // The run whose registration form is open.
   const [registerRunId, setRegisterRunId] = useState(null);
@@ -97,12 +97,8 @@ export default function HomePage() {
     if (authenticatedUser?.role === 'admin') router.push('/admin');
   };
 
+  // Opens the registration form; no sign-in needed.
   const handleRequest = async (runId) => {
-    if (!user) {
-      setPendingRunId(runId);
-      setShowLoginPortal(true);
-      return { success: false };
-    }
     setRegisterRunId(runId);
     return { success: true };
   };
@@ -129,8 +125,8 @@ export default function HomePage() {
   // Free". For a guest it signs them up and, when a run is open, goes
   // straight on to that run's registration.
   const joinClub = () => {
-    if (nextOpen) handleRequest(nextRun.id);
-    else setShowLoginPortal(true);
+    if (nextOpen) setPendingRunId(nextRun.id);
+    setShowLoginPortal(true);
   };
   const joinButton = (
     <button type="button" className="btn btn-accent tc-hero-btn" onClick={joinClub}>
@@ -166,14 +162,14 @@ export default function HomePage() {
   let spotAction = null;
   if (isAdmin) {
     spotAction = <Link href="/admin" className="btn btn-accent tc-hero-btn">Manage in Control</Link>;
-  } else if (!user) {
-    spotAction = joinButton;
   } else if (nextOpen) {
     spotAction = (
       <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => handleRequest(nextRun.id)}>
         Grab your spot · {nextPrice}
       </button>
     );
+  } else if (!user) {
+    spotAction = joinButton;
   }
 
   const huntEntry = site.huntEntry || (nextHunt ? formatPrice(nextHunt) : '');
@@ -186,7 +182,11 @@ export default function HomePage() {
       )}
 
       {registerRun && (
-        <RunRegisterModal run={registerRun} onClose={() => setRegisterRunId(null)} />
+        <RunRegisterModal
+          run={registerRun}
+          onClose={() => setRegisterRunId(null)}
+          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal(true); }}
+        />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />

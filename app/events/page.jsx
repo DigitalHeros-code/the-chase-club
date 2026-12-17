@@ -22,8 +22,8 @@ export default function DiscoverEventsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState('upcoming');
   const [showLoginPortal, setShowLoginPortal] = useState(false);
-  // A guest who taps Register signs in first; the registration form then
-  // opens by itself so they don't have to find the run and tap again.
+  // A member who picks "Sign in" on the registration form: the form opens
+  // again by itself once they are in.
   const [pendingRunId, setPendingRunId] = useState(null);
   // The run whose registration form is open.
   const [registerRunId, setRegisterRunId] = useState(null);
@@ -40,20 +40,15 @@ export default function DiscoverEventsPage() {
     if (reg) setLinkedRunId(reg);
   }, []);
 
-  // Guests are sent to sign in / sign up first (free, no approval); a
-  // signed-in runner's registration goes straight to Club Admin.
+  // Opens the registration form. No sign-in needed: guests give their email
+  // in the form itself.
   const handleRequest = async (runId) => {
-    if (!user) {
-      setPendingRunId(runId);
-      setShowLoginPortal(true);
-      return { success: false };
-    }
     setRegisterRunId(runId);
     return { success: true };
   };
 
   // Once sign-in state and the run list are known, jump to the linked run
-  // and open its registration (guests sign in first, then it opens).
+  // and open its registration form.
   useEffect(() => {
     if (!linkedRunId || authLoading) return;
     const run = upcomingRuns.find((e) => e.id === linkedRunId);
@@ -98,7 +93,11 @@ export default function DiscoverEventsPage() {
       )}
 
       {registerRun && (
-        <RunRegisterModal run={registerRun} onClose={() => setRegisterRunId(null)} />
+        <RunRegisterModal
+          run={registerRun}
+          onClose={() => setRegisterRunId(null)}
+          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal(true); }}
+        />
       )}
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
@@ -173,7 +172,7 @@ export default function DiscoverEventsPage() {
             ) : (
               <div className="run-list">
                 {upcoming.map((evt) => (
-                  <RunCard key={evt.id} evt={evt} onRequest={handleRequest} signedIn={Boolean(user)} />
+                  <RunCard key={evt.id} evt={evt} onRequest={handleRequest} />
                 ))}
               </div>
             )}

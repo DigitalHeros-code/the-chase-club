@@ -163,6 +163,7 @@ export function AuthProvider({ children }) {
       login,
       register,
       adminLogin,
+      startSession: persist,
       forgotPassword,
       refreshStatus,
       logout,

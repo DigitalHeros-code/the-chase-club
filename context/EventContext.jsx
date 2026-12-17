@@ -14,7 +14,7 @@ export function EventProvider({ children, initialEvents = [] }) {
   // `loading`: the saved sign-in isn't restored yet. Fetching before that asks as a
   // guest, and that reply could land after the signed-in one and replace it (an
   // admin then saw "0 approved" on every run).
-  const { user, token, loading: authLoading } = useAuth();
+  const { user, token, loading: authLoading, startSession } = useAuth();
   const eventsReq = useRef(0); // only the newest /api/events reply is applied
   const liveEvent = useLiveSync();
   const [events, setEvents] = useState(initialEvents);
@@ -240,9 +240,10 @@ export function EventProvider({ children, initialEvents = [] }) {
   };
 
   // Register for one upcoming run with the on-site registration form.
-  // Club Admin then approves it. Returns { success, error, fields }.
+  // Club Admin then approves it. Works without signing in: a new email gets
+  // an account and this device is signed in to it. Returns
+  // { success, signedIn, error, fields }.
   const requestRun = async (runId, form) => {
-    if (!token) return { success: false, error: 'Sign in to register.' };
     try {
       const res = await fetch('/api/requests', {
         method: 'POST',
@@ -252,8 +253,9 @@ export function EventProvider({ children, initialEvents = [] }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) return { success: false, error: data.error || 'Could not send your registration.', fields: data.fields };
       setEvents((prev) => prev.map((e) => (e.id === runId && e.locked ? { ...e, request: data.request.status } : e)));
+      if (data.token) startSession(data.token, data.user);
       if (data.request.status === 'approved') loadEvents();
-      return { success: true, status: data.request.status };
+      return { success: true, status: data.request.status, signedIn: Boolean(token || data.token) };
     } catch (err) {
       return { success: false, error: 'Network error. Please try again.' };
     }
