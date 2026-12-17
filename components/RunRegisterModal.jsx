@@ -22,7 +22,8 @@ import { TrackQuestions } from './connect/shared';
 export default function RunRegisterModal({ run, onClose, onSignIn }) {
   const { user, token } = useAuth();
   const { requestRun, payment } = useEvents();
-  const amount = Number(run?.priceFrom) || 0;
+  // Fixed when the form opens: the price can step up while someone is paying.
+  const [{ amount, priceText }] = useState(() => ({ amount: Number(run?.priceFrom) || 0, priceText: formatPrice(run) }));
   const needsPayment = amount > 0;
   const guest = !user;
 
@@ -108,7 +109,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
       return;
     }
     setSending(true);
-    const res = await requestRun(run.id, form);
+    const res = await requestRun(run.id, { ...form, quotedAmount: amount });
     setSending(false);
     if (res?.success) {
       setDone({ email: user?.email || form.email.trim(), signedIn: res.signedIn });
@@ -155,7 +156,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
             <h2 id="reg-title" className="reg-title">{run.title || run.category || 'Club Run'}</h2>
             <div className="reg-run-meta">
               {run.time && <span><CalendarDays size={14} />{run.dateDay} {run.dateMonth} · {run.time}</span>}
-              {formatPrice(run) && <span>{needsPayment ? <IndianRupee size={14} /> : <Ticket size={14} />}{needsPayment ? formatPrice(run) : 'Free run'}</span>}
+              {priceText && <span>{needsPayment ? <IndianRupee size={14} /> : <Ticket size={14} />}{needsPayment ? priceText : 'Free run'}</span>}
               {slotsText(run) && <span><Users size={14} />{slotsText(run)}</span>}
             </div>
 

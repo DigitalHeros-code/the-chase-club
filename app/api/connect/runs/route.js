@@ -1,4 +1,5 @@
-import { loadRequests, saveRequests } from '../../../../lib/access';
+import { REQUESTS_KEY, loadRequests, saveRequests } from '../../../../lib/access';
+import { withLock } from '../../../../lib/store';
 import { loadEvents } from '../../../../lib/eventsStore';
 import { startISO, withDisplayFields } from '../../../../lib/runs';
 import { ageFrom, validateTrackAnswers, suggestionsFor, passesHardFilters, matchScore, matchReasons, CHAT_OPEN_AFTER_RUN_MS } from '../../../../lib/connect';
@@ -150,20 +151,22 @@ export async function PUT(request) {
   const m = await member(request);
   if (m.error) return m.error;
   const body = await request.json().catch(() => ({}));
-  const all = await loadRequests();
-  const reg = all.find((r) => r.email === m.email && r.type === 'run' && r.runId === body.runId && r.status !== 'rejected');
-  if (!reg) return fail('Register for this run first.', 404);
-  const run = (await loadEvents()).find((e) => e.id === reg.runId);
-  if (!run || Date.now() > runStart(run)) return fail('This run has already started.', 409);
+  return withLock(REQUESTS_KEY, async () => {
+    const all = await loadRequests();
+    const reg = all.find((r) => r.email === m.email && r.type === 'run' && r.runId === body.runId && r.status !== 'rejected');
+    if (!reg) return fail('Register for this run first.', 404);
+    const run = (await loadEvents()).find((e) => e.id === reg.runId);
+    if (!run || Date.now() > runStart(run)) return fail('This run has already started.', 409);
 
-  if (body.track === 'date') {
-    if (!isVerified(m.profile)) return fail('Get verified first.', 403);
-    const t = validateTrackAnswers(body.answers || {});
-    if (Object.keys(t.errors).length) return fail('Answer all the questions.', 400, { fields: t.errors });
-    reg.connect = { track: 'date', answers: t.values };
-  } else {
-    reg.connect = { track: 'run' };
-  }
-  await saveRequests(all);
-  return ok({ track: reg.connect.track });
+    if (body.track === 'date') {
+      if (!isVerified(m.profile)) return fail('Get verified first.', 403);
+      const t = validateTrackAnswers(body.answers || {});
+      if (Object.keys(t.errors).length) return fail('Answer all the questions.', 400, { fields: t.errors });
+      reg.connect = { track: 'date', answers: t.values };
+    } else {
+      reg.connect = { track: 'run' };
+    }
+    await saveRequests(all);
+    return ok({ track: reg.connect.track });
+  });
 }

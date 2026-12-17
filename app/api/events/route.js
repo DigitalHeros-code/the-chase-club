@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { saveCollection } from '../../../lib/store';
+import { saveCollection, withLock } from '../../../lib/store';
 import { getSessionFromRequest, requireAdmin } from '../../../lib/session';
-import { withDisplayFields, parseCoords, parseSchedule, runPosters, MAX_POSTERS } from '../../../lib/runs';
+import { withDisplayFields, parseCoords, parseSchedule, runPosters, parsePriceTiers, tierSpots, MAX_POSTERS } from '../../../lib/runs';
 import { EVENTS_KEY, loadEvents } from '../../../lib/eventsStore';
 import { getAccess, loadRequests } from '../../../lib/access';
 import { shapeEvents, refreshPublicSnapshot } from '../../../lib/publicData';
@@ -11,7 +11,7 @@ import { deletePoster, posterIdFromUrl } from '../../../lib/posters';
 // Only fields the admin form can set are accepted from the client.
 const EDITABLE_FIELDS = [
   'title', 'runNumber', 'dateISO', 'startTime', 'venue', 'location', 'mapsUrl', 'distance',
-  'category', 'partner', 'priceFrom', 'priceLabel', 'spots', 'status', 'pacers', 'description', 'posterUrl', 'posterUrls',
+  'category', 'partner', 'priceFrom', 'priceLabel', 'priceTiers', 'spots', 'status', 'pacers', 'description', 'posterUrl', 'posterUrls',
   'reportingTime', 'schedule', 'coords', 'contactName', 'contactPhone', 'privateNote',
   // Public: the area people can see before approval, the finish time, what
   // the price includes, and (after the run) how many came.
@@ -34,6 +34,11 @@ function sanitize(body) {
   if (out.runNumber !== undefined) out.runNumber = Number(out.runNumber) || null;
   if (out.priceFrom !== undefined) out.priceFrom = Number(out.priceFrom) || null;
   if (out.spots !== undefined) out.spots = Number(out.spots) || null;
+  // With price steps, the steps add up to the number of spots.
+  if (out.priceTiers !== undefined) {
+    out.priceTiers = parsePriceTiers(out.priceTiers);
+    if (out.priceTiers.length) out.spots = tierSpots(out.priceTiers);
+  }
   if (out.pacers !== undefined && !Array.isArray(out.pacers)) out.pacers = [];
   if (out.status && !['upcoming', 'ongoing', 'completed'].includes(out.status)) out.status = 'upcoming';
   // Posters: `posterUrls` (first = cover) is the source of truth; a lone
@@ -81,10 +86,18 @@ export async function GET(request) {
   return NextResponse.json({ success: true, events, full: access.isAdmin });
 }
 
-export async function POST(request) {
+// Club Admin only, and one change to the run list at a time.
+const adminChange = (change) => async (request) => {
   if (!requireAdmin(request)) {
     return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
   }
+  return withLock(EVENTS_KEY, () => change(request));
+};
+export const POST = adminChange(createRun);
+export const PUT = adminChange(editRun);
+export const DELETE = adminChange(removeRun);
+
+async function createRun(request) {
   try {
     const body = await request.json();
 
@@ -113,10 +126,7 @@ export async function POST(request) {
   }
 }
 
-export async function PUT(request) {
-  if (!requireAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
-  }
+async function editRun(request) {
   try {
     const body = await request.json();
     if (!body.id) {
@@ -138,10 +148,7 @@ export async function PUT(request) {
   }
 }
 
-export async function DELETE(request) {
-  if (!requireAdmin(request)) {
-    return NextResponse.json({ success: false, error: 'Admin sign-in required.' }, { status: 401 });
-  }
+async function removeRun(request) {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');

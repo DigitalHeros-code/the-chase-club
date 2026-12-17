@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { loadCollection, saveCollection } from '../../../lib/store';
+import { loadCollection, saveCollection, withLock } from '../../../lib/store';
 import { requireAdmin, requireSession } from '../../../lib/session';
 
 const REGISTRATIONS_KEY = 'registrations';
@@ -21,7 +21,6 @@ export async function POST(request) {
 
   try {
     const body = await request.json();
-    const registrations = await loadCollection(REGISTRATIONS_KEY, []);
     const clip = (v, max) => String(v ?? '').trim().slice(0, max);
     const newReg = {
       firstName: clip(body.firstName, 60),
@@ -33,8 +32,10 @@ export async function POST(request) {
       id: 'reg-' + Date.now(),
       registeredAt: new Date().toISOString()
     };
-    const updated = [newReg, ...registrations];
-    await saveCollection(REGISTRATIONS_KEY, updated);
+    await withLock(REGISTRATIONS_KEY, async () => {
+      const registrations = await loadCollection(REGISTRATIONS_KEY, []);
+      await saveCollection(REGISTRATIONS_KEY, [newReg, ...registrations]);
+    });
     return NextResponse.json({ success: true, registration: newReg });
   } catch (error) {
     return NextResponse.json({ success: false, error: 'Something went wrong. Please try again.' }, { status: 500 });

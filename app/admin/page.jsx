@@ -20,7 +20,7 @@ import {
   Pencil, ImagePlus, Save, Receipt, IndianRupee, Mail, Radio, Send, Lock, Link2
 } from 'lucide-react';
 import { GENDERS, SOURCES, labelOf } from '../../lib/registration';
-import { parseSchedule, scheduleToText, isPastRun, slotsText, runPosters, MAX_POSTERS } from '../../lib/runs';
+import { parseSchedule, scheduleToText, isPastRun, slotsText, runPosters, parsePriceTiers, priceTiersToText, tierSpots, MAX_POSTERS } from '../../lib/runs';
 
 // Must match the ids in lib/games.js GAME_PATHS.
 const HOSTED_GAMES = [
@@ -32,7 +32,7 @@ const HOSTED_GAMES = [
 
 const EMPTY_RUN = {
   title: '', runNumber: '', dateISO: '', startTime: '06:30', category: '', distance: '',
-  venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', spots: '', partner: '',
+  venue: '', location: '', mapsUrl: '', priceFrom: '', priceLabel: '', priceTiers: '', spots: '', partner: '',
   status: 'upcoming', description: '', pacers: '', posterUrls: [],
   reportingTime: '', schedule: '', coords: '', contactName: '', contactPhone: '', privateNote: '',
   area: '', endTime: '', included: '', headcount: ''
@@ -49,6 +49,7 @@ function runToForm(evt) {
     ...Object.fromEntries(Object.keys(EMPTY_RUN).map((k) => [k, evt[k] ?? EMPTY_RUN[k]])),
     runNumber: evt.runNumber ? String(evt.runNumber) : '',
     priceFrom: evt.priceFrom ? String(evt.priceFrom) : '',
+    priceTiers: priceTiersToText(evt.priceTiers),
     spots: evt.spots ? String(evt.spots) : '',
     headcount: evt.headcount ? String(evt.headcount) : '',
     pacers: Array.isArray(evt.pacers) ? evt.pacers.join(', ') : '',
@@ -344,6 +345,11 @@ export default function AdminPage() {
     e.preventDefault();
     if (saving) return;
     setFormError('');
+    const priceTiers = parsePriceTiers(newEvent.priceTiers);
+    if (priceTiers.length !== newEvent.priceTiers.split('\n').filter((l) => l.trim()).length) {
+      setFormError('Price steps: write one per line as slots | price, like 25 | 299.');
+      return;
+    }
     setSaving(true);
     try {
       // Upload freshly picked posters; keep the admin's order.
@@ -356,7 +362,9 @@ export default function AdminPage() {
         posterUrl: posterUrls[0] || '',
         title: newEvent.title.trim(),
         pacers: newEvent.pacers ? newEvent.pacers.split(',').map((p) => p.trim()).filter(Boolean) : [],
-        schedule: parseSchedule(newEvent.schedule)
+        schedule: parseSchedule(newEvent.schedule),
+        priceTiers,
+        ...(priceTiers.length ? { spots: tierSpots(priceTiers) } : {})
       };
       if (editingId) {
         await updateEvent(editingId, payload);
@@ -755,6 +763,11 @@ export default function AdminPage() {
                     <input id="ev-spots" type="number" inputMode="numeric" min="1" className="input-field" placeholder="60" value={newEvent.spots} onChange={setField('spots')} />
                     <small className="field-hint">You can approve up to this many. Registration closes once they are all approved. Leave blank for no limit.</small>
                   </div>
+                  <div className="form-group">
+                    <label htmlFor="ev-tiers">Price steps (optional)</label>
+                    <textarea id="ev-tiers" className="input-field" rows={3} placeholder={'25 | 299\n25 | 349\n50 | 399'} value={newEvent.priceTiers} onChange={setField('priceTiers')} style={{ resize: 'vertical' }} />
+                    <small className="field-hint">One per line: slots | price. The price moves up by itself as you approve people. Replaces Price, Price Note and Spots (the steps add up to the total).</small>
+                  </div>
 
                   <div className="form-subhead span-all">
                     <Lock size={14} />
@@ -891,6 +904,7 @@ export default function AdminPage() {
                           {!isPastRun(evt) && (
                             <span><UserCheck size={12} />{evt.approvedCount ?? 0} approved{evt.spots ? ` / ${evt.spots}` : ''} · {evt.pendingCount ?? 0} pending{evt.full ? ' · FULL' : ''}</span>
                           )}
+                          {evt.tier && !isPastRun(evt) && <span><IndianRupee size={12} />Price now ₹{evt.tier.price} · {evt.tier.taken} of {evt.tier.slots} filled at this price</span>}
                         </div>
                         {!isPastRun(evt) && (
                           <div className="row-actions">
@@ -1063,7 +1077,7 @@ export default function AdminPage() {
                       {r.connect?.track === 'date' && <span>Track 2: Run, Fun &amp; Dating</span>}
                       {r.waiverAcceptedAt && <span>Heard via: {labelOf(SOURCES, r.source) || '—'}</span>}
                       {r.waiverAcceptedAt && <span>Waiver: accepted ✓</span>}
-                      {r.amount ? <span>Fee: ₹{r.amount}</span> : null}
+                      {r.amount ? <span>Fee: ₹{r.amount}{r.priceWhenSent !== undefined ? ` (the price was ₹${r.priceWhenSent} when they sent it)` : ''}</span> : null}
                       <span style={{ color: 'var(--text-dim)' }}>Registered {new Date(r.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                     </div>
                     <div className="req-actions">

@@ -3,11 +3,11 @@ import { refreshPublicSnapshot } from '../../../lib/publicData';
 import { requireAdmin, requireSession, signSession } from '../../../lib/session';
 import { getUserByEmail, normalizeEmail, registerUser, publicUser } from '../../../lib/serverStore';
 import { loadEvents } from '../../../lib/eventsStore';
-import { isPastRun, withDisplayFields } from '../../../lib/runs';
-import { loadRequests, saveRequests, newRequestId, approvedForRun, isAdminEmail, REQUEST_STATUSES } from '../../../lib/access';
+import { isPastRun, withDisplayFields, priceNow } from '../../../lib/runs';
+import { REQUESTS_KEY, loadRequests, saveRequests, newRequestId, approvedForRun, isAdminEmail, REQUEST_STATUSES } from '../../../lib/access';
 import { sendRequestApprovedEmail } from '../../../lib/mailer';
 import { clientIp, rateLimit } from '../../../lib/security';
-import { saveBlob, deleteBlob } from '../../../lib/store';
+import { saveBlob, deleteBlob, withLock } from '../../../lib/store';
 import { parsePosterDataUrl, POSTER_MAX_BYTES } from '../../../lib/posters';
 import { validateRegistration, WAIVER_VERSION } from '../../../lib/registration';
 import { validateTrackAnswers, CONNECT_ENABLED } from '../../../lib/connect';
@@ -110,20 +110,23 @@ export async function POST(request) {
     }
 
     const all = await loadRequests();
-    const existing = all.find((r) => r.email === email && r.type === type && (type === 'games' || r.runId === runId));
+    const sameRequest = (r) => r.email === email && r.type === type && (type === 'games' || r.runId === runId);
+    const existing = all.find(sameRequest);
     // A rejected registration can be sent again (e.g. with a clearer payment
     // screenshot); anything else is answered with what is already on file.
-    const onFile = Boolean(existing) && !(type === 'run' && existing.status === 'rejected');
-    if (onFile && !guest) {
-      return NextResponse.json({ success: true, request: { id: existing.id, type, runId, status: existing.status } });
-    }
+    const isOnFile = (r) => Boolean(r) && !(type === 'run' && r.status === 'rejected');
+    const onFileReply = (r) => NextResponse.json({
+      success: true,
+      request: guest ? { type, runId, status: 'pending' } : { id: r.id, type, runId, status: r.status }
+    });
+    if (isOnFile(existing) && !guest) return onFileReply(existing);
 
     // Limited-slot runs stop taking registrations once every spot is
     // approved. Pending registrations below that are fine: Club Admin picks
     // who gets in, and approval is capped too (see PATCH).
-    if (type === 'run' && run.spots && approvedForRun(all, runId).length >= run.spots) {
-      return NextResponse.json({ success: false, error: 'This run is full.', full: true }, { status: 409 });
-    }
+    const isFull = (list) => type === 'run' && run.spots && approvedForRun(list, runId).length >= run.spots;
+    const fullReply = () => NextResponse.json({ success: false, error: 'This run is full.', full: true }, { status: 409 });
+    if (isFull(all)) return fullReply();
 
     const entry = {
       id: newRequestId(),
@@ -140,9 +143,12 @@ export async function POST(request) {
 
     // Run registrations carry the on-site registration form (this replaced
     // the Google Form). Everything is validated here, not just in the form.
-    let created = null;
     if (type === 'run') {
-      const amount = Number(run.priceFrom) || 0;
+      // With price steps, someone can pay just before the price moves. Keep the
+      // step price they were shown and tell Club Admin what it was by then.
+      const price = priceNow(run, approvedForRun(all, runId).length);
+      const quoted = Number(body.form?.quotedAmount);
+      const amount = (run.priceTiers || []).some((t) => t.price === quoted) ? quoted : price;
       const { values, errors } = validateRegistration(body.form || {}, { needsPayment: amount > 0, needsEmail: guest });
       const firstError = Object.values(errors)[0];
       if (firstError) {
@@ -174,13 +180,7 @@ export async function POST(request) {
         hasProof = true;
       }
       // Already registered: the first one stands. Same reply as a new one.
-      if (guest && onFile) return NextResponse.json({ success: true, request: { type, runId, status: 'pending' } });
-      if (guest && !user) {
-        const made = await registerUser({
-          name: values.name, email, phone: values.whatsapp, password: '', instagram: values.instagram, answers: { gender: values.gender }
-        });
-        if (made.success) created = made.user;
-      }
+      if (guest && isOnFile(existing)) return onFileReply(existing);
       if (hasProof) await saveBlob(`proof:${entry.id}`, body.form.paymentProof);
       Object.assign(entry, {
         name: values.name,
@@ -193,14 +193,36 @@ export async function POST(request) {
         waiverAcceptedAt: entry.createdAt,
         waiverVersion: WAIVER_VERSION,
         amount: amount || null,
+        ...(amount !== price ? { priceWhenSent: price } : {}),
         hasProof,
         connect
       });
     }
 
-    const rest = existing ? all.filter((r) => r.id !== existing.id) : all;
-    await saveRequests([entry, ...rest]);
-    if (existing?.hasProof) await deleteBlob(`proof:${existing.id}`).catch(() => {});
+    let created = null;
+    // Save on the latest list, one registration at a time, and check again:
+    // others may have registered or been approved since it was read above.
+    const { replaced, reply } = await withLock(REQUESTS_KEY, async () => {
+      const latest = await loadRequests();
+      const prior = latest.find(sameRequest);
+      if (isOnFile(prior)) return { reply: onFileReply(prior) };
+      if (isFull(latest)) return { reply: fullReply() };
+      await saveRequests([entry, ...latest.filter((r) => r !== prior)]);
+      return { replaced: prior };
+    });
+    if (reply) {
+      if (entry.hasProof) await deleteBlob(`proof:${entry.id}`).catch(() => {});
+      return reply;
+    }
+    // The registration is safe by now; the account is only a convenience, so a
+    // hiccup here must not tell the runner that registering failed.
+    if (guest && !user) {
+      const made = await registerUser({
+        name: entry.name, email, phone: entry.phone, password: '', instagram: entry.instagram, answers: { gender: entry.gender }
+      }).catch((err) => { console.error('[api/requests] account not created:', err.message); return {}; });
+      if (made.success) created = made.user;
+    }
+    if (replaced?.hasProof) await deleteBlob(`proof:${replaced.id}`).catch(() => {});
     return NextResponse.json({
       success: true,
       request: { ...(guest ? {} : { id: entry.id }), type, runId, status: 'pending' },
@@ -224,28 +246,33 @@ export async function PATCH(request) {
       return NextResponse.json({ success: false, error: 'Invalid status.' }, { status: 400 });
     }
 
-    const all = await loadRequests();
-    const target = all.find((r) => r.id === body.id);
-    if (!target) {
-      return NextResponse.json({ success: false, error: 'Request not found.' }, { status: 404 });
-    }
-
-    const wasApproved = target.status === 'approved';
-    const run = target.type === 'run' ? (await loadEvents()).find((e) => e.id === target.runId) : null;
-
-    // Never approve more runners than the run has spots.
-    if (status === 'approved' && !wasApproved && run?.spots) {
-      const taken = approvedForRun(all, run.id).length;
-      if (taken >= run.spots) {
-        return NextResponse.json({
-          success: false,
-          error: `All ${run.spots} spot${run.spots === 1 ? " is" : "s are"} filled. Revoke someone or raise the run's spots to approve more.`
-        }, { status: 409 });
+    const decided = await withLock(REQUESTS_KEY, async () => {
+      const all = await loadRequests();
+      const target = all.find((r) => r.id === body.id);
+      if (!target) {
+        return { reply: NextResponse.json({ success: false, error: 'Request not found.' }, { status: 404 }) };
       }
-    }
 
-    const updated = { ...target, status, decidedAt: new Date().toISOString() };
-    await saveRequests(all.map((r) => (r.id === updated.id ? updated : r)));
+      const wasApproved = target.status === 'approved';
+      const run = target.type === 'run' ? (await loadEvents()).find((e) => e.id === target.runId) : null;
+
+      // Never approve more runners than the run has spots.
+      if (status === 'approved' && !wasApproved && run?.spots) {
+        const taken = approvedForRun(all, run.id).length;
+        if (taken >= run.spots) {
+          return { reply: NextResponse.json({
+            success: false,
+            error: `All ${run.spots} spot${run.spots === 1 ? " is" : "s are"} filled. Revoke someone or raise the run's spots to approve more.`
+          }, { status: 409 }) };
+        }
+      }
+
+      const updated = { ...target, status, decidedAt: new Date().toISOString() };
+      await saveRequests(all.map((r) => (r.id === updated.id ? updated : r)));
+      return { updated, wasApproved, run };
+    });
+    if (decided.reply) return decided.reply;
+    const { updated, wasApproved, run } = decided;
     refreshPublicSnapshot();
 
     const label = updated.type === 'games' ? 'Games access' : runLabel(run);
