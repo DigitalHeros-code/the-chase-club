@@ -2611,3 +2611,124 @@ main { animation: pageIn 0.5s var(--ease) both; }
 .mrun-group.open .mrun-chev { transform: rotate(180deg); }
 .mrun-members { padding: 0 12px 12px; }
 .mrun-empty { margin: 0; padding: 0 14px 14px; font-size: 0.84rem; color: var(--text-muted); }
+
+/* ---------- Christmas (components/ChristmasTheme.jsx, dates in lib/festive.js) ---------- */
+.tc-snow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 300;
+  pointer-events: none;
+}
+
+/* Lights hung under the header */
+.tc-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 14px;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+  overflow: hidden;
+}
+.tc-lights::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1px;
+  height: 1px;
+  background: var(--line);
+}
+.tc-lights i {
+  position: relative;
+  top: 2px;
+  width: 6px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  --bulb: #D7263D;
+  background: var(--bulb);
+  box-shadow: 0 0 6px 1px var(--bulb);
+  animation: tcTwinkle 2.4s ease-in-out infinite;
+}
+.tc-lights i::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 1px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1px;
+  background: #6b6b6b;
+}
+.tc-lights i:nth-child(4n+2) { --bulb: #1E9E5A; animation-delay: -0.6s; }
+.tc-lights i:nth-child(4n+3) { --bulb: #F2B632; animation-delay: -1.2s; }
+.tc-lights i:nth-child(4n+4) { --bulb: #2F80ED; animation-delay: -1.8s; }
+.tc-lights i:nth-child(6n+5) { animation-duration: 3.1s; }
+.tc-lights i:nth-child(n+19) { display: none; }
+@media (min-width: 700px) { .tc-lights i:nth-child(n+19) { display: block; } }
+@keyframes tcTwinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.15); }
+  50% { opacity: 0.35; filter: brightness(0.7); box-shadow: none; }
+}
+
+/* Santa hat on the "T" of the wordmark */
+.xmas .tc-wordmark { position: relative; }
+.xmas .tc-wordmark::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  top: -2px;
+  width: 20px;
+  height: 16px;
+  transform: rotate(-20deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cpath d='M5 24C10 9 21 3 33 7c-4 4-5 10-1 17z' fill='%23C8102E'/%3E%3Crect x='2' y='21' width='33' height='8' rx='4' fill='%23fff' stroke='%23ddd'/%3E%3Ccircle cx='34' cy='7' r='4.5' fill='%23fff' stroke='%23ddd'/%3E%3C/svg%3E") no-repeat center / contain;
+  pointer-events: none;
+}
+
+/* Carols + snow buttons, bottom left above the phone tab bar */
+.tc-xmas-controls {
+  position: fixed;
+  left: 14px;
+  bottom: calc(var(--tabbar-space) + 14px);
+  z-index: 210;
+  display: flex;
+  gap: 8px;
+}
+.tc-xmas-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--ivory);
+  font: 500 12px/1 var(--font-body, inherit);
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.tc-xmas-btn.icon { width: 40px; padding: 0; justify-content: center; }
+.tc-xmas-btn svg { color: #C8102E; }
+.tc-xmas-btn.icon svg { color: var(--text-muted); }
+.tc-xmas-btn.icon.on svg { color: #2F80ED; }
+.tc-xmas-btn.on { border-color: #C8102E; }
+.tc-xmas-btn.icon.on { border-color: var(--line); }
+@media (hover: hover) { .tc-xmas-btn:hover { border-color: #C8102E; } }
+.tc-xmas-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tc-xmas-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.tc-xmas-eq i { width: 2px; height: 100%; background: #1E9E5A; border-radius: 1px; animation: tcEq 0.9s ease-in-out infinite; transform-origin: bottom; }
+.tc-xmas-eq i:nth-child(2) { animation-delay: -0.3s; }
+.tc-xmas-eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes tcEq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-lights i, .tc-xmas-eq i { animation: none; }
+}

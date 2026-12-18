@@ -5,6 +5,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { EventProvider } from '../context/EventContext';
 import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
+import ChristmasTheme from '../components/ChristmasTheme';
 import { loadPublicSnapshot } from '../lib/publicData';
 import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 
@@ -79,6 +80,7 @@ export default async function RootLayout({ children }) {
             </AuthProvider>
           </LiveSyncProvider>
         </ThemeProvider>
+        <ChristmasTheme />
       </body>
     </html>
   );

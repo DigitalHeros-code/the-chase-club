@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { CONNECT_ENABLED } from '../lib/connect';
 import AdminLoginForm from './AdminLoginForm';
+import { ChristmasLights } from './ChristmasTheme';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
   User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun
@@ -210,6 +211,7 @@ export default function Navbar({ onOpenLogin }) {
             </button>
           </div>
         </div>
+        <ChristmasLights />
       </header>
 
       {/* Bottom tab bar (phones and tablets) */}
