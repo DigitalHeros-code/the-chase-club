@@ -2,6 +2,7 @@ import { requireAdmin } from '../../../../lib/session';
 import { REPORT_REASONS, labelOf, ageFrom } from '../../../../lib/connect';
 import { load, save, card, loadSelfie, deleteSelfie, deleteChat, photoUrl } from '../../../../lib/connectStore';
 import { ok, fail, locked } from '../../../../lib/connectApi';
+import { withLock } from '../../../../lib/store';
 import { LIVENESS_STEPS } from '../../../../lib/connectVerify';
 
 export const dynamic = 'force-dynamic';
@@ -28,26 +29,26 @@ const framesOf = (s) => (typeof s === 'string' ? [{ step: 'pose', image: s }] : 
 // opens the portal (at least every few days in practice).
 const CHAT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const REPORT_KEEP_MS = 365 * 24 * 60 * 60 * 1000;
-async function purgeOld(matches, reports) {
-  const now = Date.now();
-  const stale = matches.filter((x) => !x.chatPurged && x.closesAt && Date.parse(x.closesAt) + CHAT_KEEP_MS < now);
+const isStale = (x) => !x.chatPurged && x.closesAt && Date.parse(x.closesAt) + CHAT_KEEP_MS < Date.now();
+const isOld = (r) => r.status === 'resolved' && Date.parse(r.resolvedAt) + REPORT_KEEP_MS < Date.now();
+// Reads the lists again under the lock, so nothing saved meanwhile is lost.
+const purgeOld = () => withLock('connect', async () => {
+  const [matches, reports] = await Promise.all([load('matches'), load('reports')]);
+  const stale = matches.filter(isStale);
   if (stale.length) {
     await Promise.all(stale.map((x) => deleteChat(x.id)));
     stale.forEach((x) => { x.chatPurged = true; });
     await save('matches', matches);
   }
-  const keep = reports.filter((r) => !(r.status === 'resolved' && Date.parse(r.resolvedAt) + REPORT_KEEP_MS < now));
-  if (keep.length !== reports.length) {
-    await save('reports', keep);
-    reports.splice(0, reports.length, ...keep);
-  }
-}
+  const keep = reports.filter((r) => !isOld(r));
+  if (keep.length !== reports.length) await save('reports', keep);
+});
 
 // Club Admin: the verification queue, open reports and simple counts.
 export async function GET(request) {
   if (!requireAdmin(request)) return fail('Admin sign-in required.', 401);
   const [profiles, reports, plans, matches] = await Promise.all([load('profiles'), load('reports'), load('plans'), load('matches')]);
-  await purgeOld(matches, reports);
+  if (matches.some(isStale) || reports.some(isOld)) await purgeOld();
   const byId = new Map(profiles.map((p) => [p.id, p]));
 
   const queue = await Promise.all(

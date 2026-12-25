@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Users, MessageCircle, UserPlus, Check, Flag } from 'lucide-react';
 import { INTENTS, ZONES } from '../../lib/connect';
 import { useConnectApi, PersonCard, ReportSheet, Sheet } from './shared';
@@ -48,8 +48,11 @@ export default function PeopleTab({ goTo }) {
   const [chat, setChat] = useState(null);
   const [report, setReport] = useState(null);
 
+  const newest = useRef(0);
   const load = useCallback(async () => {
+    const n = ++newest.current;
     const res = await api('/api/connect/people');
+    if (n !== newest.current) return; // something newer has happened since
     if (res.success) { setData(res); setError(''); } else setError(res.error);
   }, [api]);
   useEffect(() => {
@@ -62,6 +65,7 @@ export default function PeopleTab({ goTo }) {
   const act = async (body, message = '') => {
     setBusy(true);
     const res = await api('/api/connect/people', { method: 'POST', body });
+    newest.current += 1; // drop a refresh that started before this was saved
     setBusy(false);
     if (!res.success) return res.error;
     setData(res);

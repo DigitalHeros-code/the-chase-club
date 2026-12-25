@@ -108,8 +108,9 @@ export default function ConnectPage() {
 
   const load = useCallback(async () => {
     const res = await api('/api/connect/profile');
-    if (res.success) { setProfile(res.profile); if (!res.profile) setTab('profile'); }
-    else { setProfile(null); setTab('profile'); setError(res.error); }
+    // An error must not look like "you have no profile yet".
+    if (res.success) { setProfile(res.profile); setError(''); if (!res.profile) setTab('profile'); }
+    else { setProfile(undefined); setError(res.error); }
   }, [api]);
 
   useEffect(() => {
@@ -175,7 +176,9 @@ export default function ConnectPage() {
           ) : isAdmin ? (
             <div className={styles.notice}>You are signed in as Club Admin. Verifications and reports are in the <Link href="/admin#connect" className="tc-link">admin portal</Link>.</div>
           ) : profile === undefined ? (
-            <p className={styles.muted}>{error || 'Loading…'}</p>
+            error
+              ? <div className={styles.notice} role="alert">{error} <button type="button" className="tc-link" onClick={load}>Try again</button></div>
+              : <p className={styles.muted}>Loading…</p>
           ) : (
             <>
               <ol className={styles.steps} aria-label="Getting started">

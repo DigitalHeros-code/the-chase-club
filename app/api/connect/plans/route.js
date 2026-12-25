@@ -145,7 +145,8 @@ export const PATCH = locked(async (request) => {
       break;
     }
     case 'withdraw': {
-      if (!mine) return fail('Nothing to withdraw.');
+      // Not after a "no", or withdrawing would let them ask again.
+      if (!mine || !['pending', 'accepted'].includes(mine.status)) return fail('Nothing to withdraw.');
       mine.status = 'withdrawn';
       break;
     }

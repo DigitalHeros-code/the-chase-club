@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
@@ -23,6 +24,17 @@ const TOASTS = {
   block: "Blocked. You will not see each other's calls.", report: 'Report sent to the club team'
 };
 
+/** Opens the view named in a link (/hybrid?view=id), also when already here. */
+function ViewFromLink({ onView }) {
+  const view = useSearchParams().get('view');
+  useEffect(() => {
+    if (!view) return;
+    onView(view);
+    window.history.replaceState(null, '', '/hybrid'); // so the same link works again
+  }, [view, onView]);
+  return null;
+}
+
 export default function HybridPage() {
   const { token, loading: authLoading } = useAuth();
   const api = useConnectApi();
@@ -35,6 +47,7 @@ export default function HybridPage() {
   const [toast, setToast] = useState('');
   // What the person was doing when they were asked to sign in or make an ID.
   const next = useRef(null);
+  const signingIn = useRef(false); // signing in to carry on with `next`
   const newest = useRef(0);
 
   const load = useCallback(async () => {
@@ -52,10 +65,6 @@ export default function HybridPage() {
   }, [authLoading, load]);
 
   useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get('view');
-    if (v) setView(v);
-  }, []);
-  useEffect(() => {
     if (!toast) return undefined;
     const t = setTimeout(() => setToast(''), 3200);
     return () => clearTimeout(t);
@@ -70,9 +79,16 @@ export default function HybridPage() {
   const withId = (kind, arg) => {
     if (d.myId || admin) return open(kind, arg);
     if (d.suspended) return setToast('Your Chase ID is suspended.');
-    next.current = kind === 'id' ? null : { kind, arg };
-    if (!token) return setLogin(true);
-    return setSheet({ kind: 'id' });
+    next.current = { kind, arg };
+    if (!token) {
+      signingIn.current = true;
+      return setLogin(true);
+    }
+    return makeId();
+  };
+  const makeId = () => {
+    if (next.current?.kind === 'id') next.current = null;
+    setSheet({ kind: 'id' });
   };
   const ask = (call) => {
     if (call.women && d.myId && d.myId.gender !== 'Woman') return setToast('This call is open to women only.');
@@ -83,6 +99,7 @@ export default function HybridPage() {
   const act = async (body, message, closeAfter = false) => {
     newest.current += 1; // drop any older refresh still in flight
     const res = await api('/api/hybrid', { method: 'POST', body });
+    newest.current += 1; // and any that started before this was saved
     if (!res.success) return res.error;
     setData(res);
     if (closeAfter) setSheet(null);
@@ -108,6 +125,27 @@ export default function HybridPage() {
   const tap = async (body, message) => { const err = await act(body, message); if (err) setToast(err); };
 
   const findCall = (id) => [...d.mine, ...d.asked, ...d.board].find((c) => c.id === id);
+
+  // Signed in halfway through something: once we know who it is, carry on.
+  // Many people signing in already have a Chase ID.
+  useEffect(() => {
+    if (!signingIn.current || !token || !data || data.role === 'guest') return;
+    signingIn.current = false;
+    const want = next.current;
+    if (!want) return;
+    if (!data.myId && data.role === 'member' && !data.suspended) {
+      makeId();
+      return;
+    }
+    next.current = null;
+    if (want.kind === 'post') withId('post');
+    else if (want.kind === 'id') setView('id');
+    else if (want.kind === 'ask' && data.myId) {
+      const call = findCall(want.arg);
+      if (call && !call.mine && !call.myReq) ask(call);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, token]);
 
   const pending = d.mine.reduce((n, c) => n + (c.reqs || []).filter((r) => r.st === 'pending').length, 0);
   const views = admin
@@ -275,10 +313,11 @@ export default function HybridPage() {
     <>
       {login && (
         <LoginPortal
-          onComplete={(u) => { setLogin(false); if (u?.role !== 'admin') setSheet({ kind: 'id' }); }}
-          onCancel={() => { setLogin(false); next.current = null; }}
+          onComplete={() => setLogin(false)}
+          onCancel={() => { setLogin(false); next.current = null; signingIn.current = false; }}
         />
       )}
+      <Suspense fallback={null}><ViewFromLink onView={setView} /></Suspense>
       <Navbar onOpenLogin={() => setLogin(true)} nameNote={d.myId?.no} />
       <main aria-busy={!data && !loadError}>
         <section className={styles.iron}>

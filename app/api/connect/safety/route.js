@@ -21,6 +21,14 @@ export const POST = locked(async (request) => {
   if (body.action === 'block' || body.block === true) {
     me.blocked = [...new Set([...(me.blocked || []), target.id])];
     await save('profiles', m.profiles);
+    // Neither stays in a plan the other one hosts (it shows the meet point).
+    const plans = await load('plans');
+    let changed = false;
+    plans.forEach((p) => (p.requests || []).forEach((r) => {
+      const pair = (p.hostId === me.id && r.profileId === target.id) || (p.hostId === target.id && r.profileId === me.id);
+      if (pair && r.status !== 'withdrawn') { r.status = 'withdrawn'; changed = true; }
+    }));
+    if (changed) await save('plans', plans);
   }
   if (body.action === 'report') {
     const reason = REPORT_REASONS.some((r) => r.value === body.reason) ? body.reason : null;
