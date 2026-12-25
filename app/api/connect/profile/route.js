@@ -1,6 +1,6 @@
 import { validateProfile, personalityOf, MIN_PHOTOS } from '../../../../lib/connect';
 import { load, save, newId, ownView, deletePhoto, deleteSelfie, deleteChat } from '../../../../lib/connectStore';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 import { CONSENT_VERSION } from '../../../../lib/legal';
 
@@ -15,7 +15,7 @@ export async function GET(request) {
 
 // Create or update your profile. Photos are uploaded separately
 // (/api/connect/photos); their order is saved here.
-export async function PUT(request) {
+export const PUT = locked(async (request) => {
   const m = await member(request, { needProfile: false });
   if (m.error) return m.error;
   const limited = await rateLimit(`connect-profile:${m.email}`, 60, 3600);
@@ -62,11 +62,11 @@ export async function PUT(request) {
 
   await save('profiles', profiles);
   return ok({ profile: ownView(profile), needsPhotos: profile.photos.length < MIN_PHOTOS });
-}
+});
 
 // Delete everything: profile, photos, selfie, decisions, matches and chats.
 // Plans you host are cancelled; your requests on others' plans are removed.
-export async function DELETE(request) {
+export const DELETE = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const me = m.profile;
@@ -77,6 +77,9 @@ export async function DELETE(request) {
 
   const decisions = await load('decisions');
   await save('decisions', decisions.filter((d) => d.from !== me.id && d.to !== me.id));
+
+  const links = await load('links');
+  await save('links', links.filter((x) => x.from !== me.id && x.to !== me.id));
 
   const matches = await load('matches');
   const mine = matches.filter((x) => x.a === me.id || x.b === me.id);
@@ -93,4 +96,4 @@ export async function DELETE(request) {
     )
   );
   return ok({ deleted: true });
-}
+});

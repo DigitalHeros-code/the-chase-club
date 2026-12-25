@@ -22,7 +22,7 @@ import { useSiteData } from '../context/SiteDataContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
 import { GAMES } from '../lib/clubGames';
 import { buildFaq } from '../lib/faq';
-import { CONNECT_ENABLED } from '../lib/connect';
+import { CONNECT_ENABLED, DATING_ENABLED } from '../lib/connect';
 
 const STEPS = [
   { title: 'Pick a run', body: 'Fill in a short form. No account or password needed.' },
@@ -378,18 +378,18 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ============ CHASE CLUB CONNECT (paused: lib/connect.js) ============ */}
+        {/* ============ CHASE CLUB CONNECT ============ */}
         {CONNECT_ENABLED && (
         <section className="tc-section" id="connect">
           <div className="container">
             <span className="tc-label">Chase Club Connect · optional</span>
             <h2 className="tc-title">Run partners and friends <em>first</em></h2>
             <p className="tc-body">
-              Want a regular running buddy? Post a small open plan for a run, walk or coffee, or join someone else&apos;s. Everyone is 18+ and
-              selfie-verified, and first meets are in public. Dating is a separate track: only people who pick it when they register for a run are
-              matched, with up to three verified runners from that run.
+              Want a regular running buddy? See who else is on Connect and say hello, or post a small open plan for a run, walk or coffee.
+              Everyone is 18+ and selfie-verified, and first meets are in public.
+              {DATING_ENABLED && ' Dating is a separate track: only people who pick it when they register for a run are matched, with up to three verified runners from that run.'}
             </p>
-            <Link href="/connect" className="tc-link">How Connect keeps it safe</Link>
+            <Link href="/connect" className="tc-link">See who&apos;s on Connect</Link>
           </div>
         </section>
         )}

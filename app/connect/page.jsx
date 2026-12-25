@@ -11,30 +11,35 @@ import { useSiteData } from '../../context/SiteDataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConnectApi } from '../../components/connect/shared';
 import ProfileTab from '../../components/connect/ProfileTab';
+import PeopleTab from '../../components/connect/PeopleTab';
 import RunsTab from '../../components/connect/RunsTab';
 import PlansTab from '../../components/connect/PlansTab';
+import { DATING_ENABLED } from '../../lib/connect';
 import styles from './connect.module.css';
 
 const TABS = [
-  { id: 'profile', label: 'Profile' },
-  { id: 'runs', label: 'Matches' },
+  { id: 'people', label: 'People' },
+  ...(DATING_ENABLED ? [{ id: 'runs', label: 'Matches' }] : []),
   { id: 'plans', label: 'Plans' },
+  { id: 'profile', label: 'Profile' },
   { id: 'safety', label: 'Safety' }
 ];
 
 // How it works, step by step, for someone deciding whether to sign up.
 const HOW_IT_WORKS = [
   { title: 'Make a profile', body: 'First name, age, area, pace and a few photos. Your phone number and email are never shown.' },
-  { title: 'Get verified', body: 'Take a live selfie on your phone. Club Admin checks it against your photos before you can match or join a plan.' },
+  { title: 'Get verified', body: 'Take a live selfie on your phone. Club Admin checks it against your photos before you can see people or join a plan.' },
+  { title: 'Say hello', body: 'See who else is on Connect and send a short note. If they accept, you can chat here. If not, nothing happens.' },
   { title: 'Make plans with people', body: 'Post a small open plan for a run, walk or coffee, or ask to join someone else’s. The host chooses who comes.' },
-  { title: 'Dating is a separate track', body: 'When you register for a run, pick Just Run & Fun (no matching) or Run, Fun & Dating. Only dating-track runners get up to three suggestions from verified dating-track runners at the same run. Both say yes, you match. First meets are always in public.' }
+  ...(DATING_ENABLED ? [{ title: 'Dating is a separate track', body: 'When you register for a run, pick Just Run & Fun (no matching) or Run, Fun & Dating. Only dating-track runners get up to three suggestions from verified dating-track runners at the same run. Both say yes, you match. First meets are always in public.' }] : [])
 ];
 
 const RULES = [
-  'Everyone is 18+ and verified with a live selfie before they can match or join plans.',
+  'Everyone is 18+ and verified with a live selfie before they can see people or join plans.',
   'First meets happen in public: at a club run, or at a busy place you choose.',
   'The exact meet point of a plan is shown only to people the host accepts.',
-  'Match chats close 48 hours after the run. Phone numbers, emails and payment IDs are hidden in chat.',
+  'You can chat only after the other person accepts. Phone numbers, emails and payment IDs are hidden in chat.',
+  ...(DATING_ENABLED ? ['Match chats close 48 hours after the run.'] : []),
   'Never send money, share OTPs, or move to another app because someone pushes you to.',
   'Nobody is filtered or judged by religion, caste, community, income or looks. Plans that try to are removed.',
   'Block is instant and silent. Reports go to Club Admin, who can pause a profile.'
@@ -98,13 +103,13 @@ export default function ConnectPage() {
   const api = useConnectApi();
   const [showLogin, setShowLogin] = useState(false);
   const [profile, setProfile] = useState(undefined);
-  const [tab, setTab] = useState('profile');
+  const [tab, setTab] = useState('people');
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
     const res = await api('/api/connect/profile');
-    if (res.success) setProfile(res.profile);
-    else { setProfile(null); setError(res.error); }
+    if (res.success) { setProfile(res.profile); if (!res.profile) setTab('profile'); }
+    else { setProfile(null); setTab('profile'); setError(res.error); }
   }, [api]);
 
   useEffect(() => {
@@ -132,7 +137,7 @@ export default function ConnectPage() {
           <header className="page-head">
             <span className="eyebrow">Chase Club Connect</span>
             <h1 className="page-title">Run. Meet. <em className={styles.em}>Make friends.</em></h1>
-            <p className="page-sub">Find a running buddy and new friends at club runs and in small open plans. Verified members only, public first meets, and dating only if you opt in.</p>
+            <p className="page-sub">Find a running buddy and new friends at club runs and in small open plans. Verified members only, public first meets.</p>
           </header>
 
           {(loading || !user) && (
@@ -140,7 +145,9 @@ export default function ConnectPage() {
               <div className={styles.pillars}>
                 <div><ShieldCheck size={20} /><b>Safety first</b><span>18+, selfie-verified by Club Admin, public first meets, share-trip and SOS, report and block everywhere.</span></div>
                 <div><Users size={20} /><b>Run buddies &amp; open plans</b><span>Post a run, walk or coffee with 1–2 spots. People ask to join; you choose. The exact spot stays private.</span></div>
-                <div><Heart size={20} /><b>Dating, only if you opt in</b><span>A separate track you pick when you register for a run. If you don’t pick it, nobody is matched with you for a date.</span></div>
+                {DATING_ENABLED
+                  ? <div><Heart size={20} /><b>Dating, only if you opt in</b><span>A separate track you pick when you register for a run. If you don’t pick it, nobody is matched with you for a date.</span></div>
+                  : <div><Heart size={20} /><b>See who’s here</b><span>Browse verified members, say hello, and chat once they accept.</span></div>}
               </div>
 
               <section className={styles.block}>
@@ -174,7 +181,7 @@ export default function ConnectPage() {
               <ol className={styles.steps} aria-label="Getting started">
                 {steps.map((s, i) => <li key={s.label} className={s.done ? styles.stepDone : ''}><span>{s.done ? <BadgeCheck size={14} /> : i + 1}</span>{s.label}</li>)}
               </ol>
-              <nav className={styles.tabs} role="tablist">
+              <nav className={styles.tabs} role="tablist" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                 {TABS.map((t) => (
                   <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? styles.tabOn : ''} onClick={() => setTab(t.id)} disabled={!profile && t.id !== 'profile' && t.id !== 'safety'}>
                     {t.label}
@@ -183,7 +190,8 @@ export default function ConnectPage() {
               </nav>
               <div className={styles.panel}>
                 {tab === 'profile' && <ProfileTab profile={profile} setProfile={setProfile} userName={user.name} />}
-                {tab === 'runs' && profile && <RunsTab verified={verified} goTo={setTab} />}
+                {tab === 'people' && profile && <PeopleTab goTo={setTab} />}
+                {tab === 'runs' && DATING_ENABLED && profile && <RunsTab verified={verified} goTo={setTab} />}
                 {tab === 'plans' && profile && <PlansTab verified={verified} profile={profile} goTo={setTab} />}
                 {tab === 'safety' && <SafetyTab profile={profile} onDeleted={() => { setProfile(null); setTab('profile'); }} />}
               </div>

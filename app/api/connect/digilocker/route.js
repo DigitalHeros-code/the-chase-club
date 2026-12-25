@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { load, save, deletePhoto, deleteSelfie } from '../../../../lib/connectStore';
 import { ageCheckOn, digilockerStart, digilockerTakeState, digilockerFinish } from '../../../../lib/connectVerify';
 import { ageFrom, MIN_AGE } from '../../../../lib/connect';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit, clientIp } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export async function POST(request) {
 
 const back = (request, result) => NextResponse.redirect(new URL(`/connect?tab=profile&age=${result}`, request.url), 303);
 
-export async function GET(request) {
+export const GET = locked(async (request) => {
   const limited = await rateLimit(`connect-dl-back:${clientIp(request)}`, 20, 3600);
   if (limited) return limited;
   const url = new URL(request.url);
@@ -64,4 +64,4 @@ export async function GET(request) {
   me.idCheck = { status: 'verified', at, dob: result.dob, fingerprint: result.fingerprint, dobCorrected };
   await save('profiles', profiles);
   return back(request, dobCorrected ? 'corrected' : 'ok');
-}
+});

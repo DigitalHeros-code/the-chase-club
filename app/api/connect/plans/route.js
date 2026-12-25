@@ -1,6 +1,6 @@
 import { validatePlan, PLAN_ACTIVITIES, labelOf } from '../../../../lib/connect';
 import { load, save, newId, card, isVerified } from '../../../../lib/connectStore';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -77,7 +77,7 @@ export async function GET(request) {
   return ok({ plans, verified: true });
 }
 
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const me = m.profile;
@@ -108,10 +108,10 @@ export async function POST(request) {
   };
   await save('plans', [plan, ...plans]);
   return ok({ plan: view(plan, me, new Map(m.profiles.map((p) => [p.id, p])), now) });
-}
+});
 
 // { id, action: request | withdraw | accept | decline | cancel | rate, ... }
-export async function PATCH(request) {
+export const PATCH = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const me = m.profile;
@@ -198,4 +198,4 @@ export async function PATCH(request) {
 
   await save('plans', plans);
   return ok({ plan: view(plan, me, byId, now) });
-}
+});

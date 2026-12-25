@@ -10,7 +10,7 @@ import { shrinkImage } from '../lib/shrinkImage';
 import {
   GENDERS, SOURCES, WAIVER_POINTS, validateRegistration, toMobile, cleanInstagram
 } from '../lib/registration';
-import { TRACKS, validateTrackAnswers, CONNECT_ENABLED } from '../lib/connect';
+import { TRACKS, validateTrackAnswers, DATING_ENABLED } from '../lib/connect';
 import { TrackQuestions } from './connect/shared';
 
 // On-site run registration (replaces the Google Form). Opens from Register on
@@ -43,7 +43,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
   // Chase Club Connect: Track 2 needs a verified Connect profile.
   const [connectStatus, setConnectStatus] = useState(null);
   useEffect(() => {
-    if (!token || !CONNECT_ENABLED) return;
+    if (!token || !DATING_ENABLED) return;
     fetch('/api/connect/profile', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => setConnectStatus(d.success ? (d.profile ? d.profile.verification?.status || 'none' : 'missing') : 'missing'))
@@ -96,7 +96,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
     if (sending || proofBusy) return;
     setFormError('');
     const { errors: found } = validateRegistration(form, { needsPayment, needsEmail: guest });
-    if (CONNECT_ENABLED && form.track === 'date') {
+    if (DATING_ENABLED && form.track === 'date') {
       if (connectStatus !== 'verified') found.track = 'Verify your Connect profile first, or pick Just Run & Fun.';
       else Object.entries(validateTrackAnswers(form.trackAnswers).errors).forEach(([k, v]) => { found[`track_${k}`] = v; });
     }
@@ -227,7 +227,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
               </div>
             </div>
 
-            {CONNECT_ENABLED && (
+            {DATING_ENABLED && (
             <div className="reg-section">
               <h3>Your track</h3>
               <div className="form-group" {...fieldProps('track')}>

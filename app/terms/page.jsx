@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <LegalShell eyebrow="The rules" title="Terms of Use">
       <p>
-        These terms apply to thechaseclub.in, club runs, club games and Chase Club Connect, run by {LEGAL.operator}. By using the site
+        These terms apply to thechaseclub.in, club runs, club games, Hybrid and Chase Club Connect, run by {LEGAL.operator}. By using the site
         you agree to them and to our <Link href="/privacy" className="tc-link">Privacy Policy</Link>.
       </p>
 
@@ -46,20 +46,30 @@ export default function TermsPage() {
         police. If you are in danger, call 112.
       </p>
 
-      <h2>3. Your content</h2>
+      <h2 id="hybrid">3. Hybrid</h2>
+      <ul>
+        <li>You need a Chase ID to post a call or ask to join one. You must be 18 or older, the details and photo must be true and your own, and one person can hold one ID.</li>
+        <li>A Chase ID is not a background check, a fitness check or a medical clearance. Members choose their own partners and train at their own risk.</li>
+        <li>Keep phone numbers, handles and links out of calls and requests. Meet the first time at a gym, a busy park or a club session.</li>
+        <li>Women-only calls are open only to IDs marked as woman.</li>
+        <li>Anyone can report or block. Club Admin can take down a call or suspend an ID.</li>
+        <li>Races such as HYROX and Yoddha are run by their own organisers. We do not sell their tickets; check dates and rules with them.</li>
+      </ul>
+
+      <h2>4. Your content</h2>
       <p>
-        You keep ownership of the photos and words you add. You let us show them to other members inside Connect, only to run the
+        You keep ownership of the photos and words you add. You let us show them to other members inside Connect and Hybrid, only to run the
         service. We remove them when you delete your profile. Do not upload anything you don’t have the right to share.
       </p>
 
-      <h2>4. Our part</h2>
+      <h2>5. Our part</h2>
       <ul>
         <li>We work hard to keep the club safe, but we cannot promise how any member will behave. Members are responsible for their own actions.</li>
         <li>We may change, pause or close any part of the site, including Connect.</li>
         <li>Nothing in these terms limits rights you have under Indian consumer law.</li>
       </ul>
 
-      <h2>5. Law and complaints</h2>
+      <h2>6. Law and complaints</h2>
       <p>
         These terms are governed by the laws of India, and the courts in {LEGAL.city} have jurisdiction. Please raise any complaint,
         including about content or another member, with our Grievance Officer first.

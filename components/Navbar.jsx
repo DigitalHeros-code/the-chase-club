@@ -10,7 +10,7 @@ import AdminLoginForm from './AdminLoginForm';
 import { ChristmasLights } from './ChristmasTheme';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
-  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun, Dumbbell, IdCard
 } from 'lucide-react';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
@@ -32,8 +32,8 @@ function initialsOf(name = '') {
 
 // Site header (Design Brief): the wordmark on the left; one gold text link and
 // the light/dark button on the right. On phones a bottom tab bar holds Home, Runs (Control for
-// the Club Admin), Games and Profile; Profile opens the account sheet.
-export default function Navbar({ onOpenLogin }) {
+// the Club Admin), Games, Hybrid and Profile; Profile opens the account sheet.
+export default function Navbar({ onOpenLogin, nameNote }) {
   const { user, logout, isAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -46,9 +46,10 @@ export default function Navbar({ onOpenLogin }) {
     { href: '/events', label: 'Runs', icon: CalendarDays },
     { href: '/events?view=past', label: 'Run Log', icon: History },
     { href: '/games', label: 'Games', icon: Gamepad2 },
+    { href: '/hybrid', label: 'Hybrid', icon: Dumbbell },
     ...(CONNECT_ENABLED ? [{ href: '/connect', label: 'Connect', icon: Heart }] : [])
   ];
-  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' ? pathname === '/connect' : false);
+  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' || href === '/hybrid' ? pathname === href : false);
 
   // Bottom tabs. The Club Admin gets the admin portal (every run, every
   // request) in the place of Runs, labelled Control.
@@ -58,6 +59,7 @@ export default function Navbar({ onOpenLogin }) {
       ? { href: '/admin', label: 'Control', icon: SlidersHorizontal }
       : { href: '/events', label: 'Runs', icon: CalendarDays },
     { href: '/games', label: 'Games', icon: Gamepad2 },
+    { href: '/hybrid', label: 'Hybrid', icon: Dumbbell },
     ...(isAdmin || !CONNECT_ENABLED ? [] : [{ href: '/connect', label: 'Connect', icon: Heart }])
   ];
   const tabActive = (href) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
@@ -149,6 +151,12 @@ export default function Navbar({ onOpenLogin }) {
                   <ChevronRight size={16} />
                 </Link>
               ))}
+              {user && !isAdmin && (
+                <Link href="/hybrid?view=id" className="menu-row" onClick={closeAccount}>
+                  <span className="menu-row-main"><IdCard size={17} strokeWidth={1.7} />My Chase ID</span>
+                  <ChevronRight size={16} />
+                </Link>
+              )}
               {!isAdmin && pathname !== '/admin' && (
                 <button type="button" className="menu-row" onClick={() => { closeAccount(); setShowAdminLogin(true); }}>
                   <span className="menu-row-main"><Shield size={17} strokeWidth={1.7} />Admin login</span>
@@ -180,7 +188,7 @@ export default function Navbar({ onOpenLogin }) {
 
           <nav className="tc-header-nav" aria-label="Primary">
             {pages.filter((p) => p.href !== '/').map(({ href, label }) => (
-              <Link key={href} href={href} className={isActive(href) ? 'active' : ''}>{label}</Link>
+              <Link key={href} href={href} className={`${href === '/hybrid' ? 'hybrid' : ''} ${isActive(href) ? 'active' : ''}`}>{label}</Link>
             ))}
             {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
           </nav>
@@ -188,7 +196,7 @@ export default function Navbar({ onOpenLogin }) {
           <div className="tc-header-right">
             {user ? (
               <button type="button" className="tc-link tc-header-cta" onClick={() => setAccountOpen(true)} aria-haspopup="dialog">
-                {firstNameOf(user.name)}
+                {firstNameOf(user.name)}{nameNote ? ` · ${nameNote}` : ''}
               </button>
             ) : (
               <>
@@ -216,7 +224,7 @@ export default function Navbar({ onOpenLogin }) {
 
       {/* Bottom tab bar (phones and tablets) */}
       <nav className="tc-tabbar" aria-label="Main">
-        <div className="tc-tabbar-inner" style={{ '--tab-count': tabs.length + 1 }}>
+        <div className={`tc-tabbar-inner ${tabs.length > 4 ? 'six' : ''}`} style={{ '--tab-count': tabs.length + 1 }}>
           <span
             ref={markerRef}
             className={`tc-tab-marker ${markerIndex < 0 ? 'hidden' : ''}`}
@@ -229,7 +237,7 @@ export default function Navbar({ onOpenLogin }) {
               <Link
                 key={href}
                 href={href}
-                className={`tc-tab ${on ? 'on' : ''}`}
+                className={`tc-tab ${href === '/hybrid' ? 'hybrid' : ''} ${on ? 'on' : ''}`}
                 aria-current={i === pageIndex ? 'page' : undefined}
               >
                 <span className="tc-tab-icon"><Icon size={21} strokeWidth={on ? 2 : 1.6} /></span>

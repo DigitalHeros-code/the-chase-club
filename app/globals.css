@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap');
 
 /* =====================================================================
    THE CHASE CLUB — design system (Website Design Brief, Nov 2026)
@@ -2732,3 +2732,94 @@ main { animation: pageIn 0.5s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) {
   .tc-lights i, .tc-xmas-eq i { animation: none; }
 }
+
+/* =====================================================================
+   HYBRID (/hybrid): black and red, square corners, heavy type.
+   Applied while the page holds a .hy element (app/hybrid/layout.jsx), so it
+   also covers the header, the tab bar and sheets, in either site theme.
+   ===================================================================== */
+:root:has(.hy) {
+  color-scheme: dark;
+  --font-display: 'Anton', Impact, sans-serif;
+  --font-body: 'Archivo', Arial, sans-serif;
+  --bg-base: #0b0b0b;
+  --bg-soft: #181716;
+  --bg-surface: #181716;
+  --bg-card-hover: #221f1d;
+  --panel-bg: #181716;
+  --cell-bg: #181716;
+  --line: #34312e;
+  --border-strong: #6b655e;
+  --ivory: #f3f0ea;
+  --text-main: #f3f0ea;
+  --ink: #f3f0ea;
+  --text-muted: #aaa59c;
+  --text-dim: #aaa59c;
+  --gold: #ff5a43;
+  --accent: #ff5a43;
+  --accent-2: #aaa59c;
+  --on-accent: #0b0b0b;
+  --accent-soft: rgba(240, 52, 28, 0.14);
+  --accent-line: rgba(240, 52, 28, 0.55);
+  --danger: #ff8a78;
+  --btn-ink-top: #f0341c;
+  --btn-ink-bot: #f0341c;
+  --btn-ink-text: #ffffff;
+  --btn-ink-hover: #d92a14;
+  --input-bg: #181716;
+  --sheet-bg: #0b0b0b;
+  --header-bg: rgba(11, 11, 11, 0.92);
+  --bar-bg: rgba(11, 11, 11, 0.95);
+  --glass-bg-strong: rgba(11, 11, 11, 0.94);
+  --track-bg: #34312e;
+}
+:root:has(.hy) .btn, :root:has(.hy) .input-field, :root:has(.hy) .icon-btn, :root:has(.hy) .sheet { border-radius: 0; }
+:root:has(.hy) .btn-secondary { border-color: var(--ivory); }
+:root:has(.hy) .sheet { border-top: 4px solid #f0341c; }
+/* The look of the Hybrid design: plain sentence-case buttons and fields, a
+   words-only tab bar with a red line, sheets that simply open. */
+:root:has(.hy) body { letter-spacing: 0; line-height: 1.5; }
+:root:has(.hy) .btn { min-height: 44px; padding: 9px 18px; border-width: 1.5px; font: 600 16px/1.5 var(--font-body); letter-spacing: 0; text-transform: none; box-shadow: none; }
+:root:has(.hy) .btn-secondary { background: none; }
+:root:has(.hy) .input-field { min-height: 46px; padding: 9px 11px; border: 1.5px solid var(--text-muted); box-shadow: none; font-weight: 400; }
+:root:has(.hy) select.input-field { padding-right: 36px; }
+:root:has(.hy) input[type="date"].input-field, :root:has(.hy) input[type="time"].input-field { line-height: 1.5; }
+:root:has(.hy) .container { max-width: none; padding-inline: max(5vw, 16px, (100% - 1160px) / 2); }
+:root:has(.hy) .tc-header { border-bottom: 1px solid var(--line); }
+:root:has(.hy) .tc-wordmark { font-size: 20px; letter-spacing: 0; }
+:root:has(.hy) .tc-header-cta { font: 400 16px/44px var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ivory); }
+:root:has(.hy) .tc-tab { justify-content: center; padding: 0; transition: none; }
+:root:has(.hy) .tc-tab-icon, :root:has(.hy) .tc-tab-marker::after { display: none; }
+:root:has(.hy) .tc-tab-marker::before { left: 0; width: 100%; height: 3px; margin: 0; border-radius: 0; background: #f0341c; }
+:root:has(.hy) .tc-tabbar .tc-tab-label { font-size: clamp(11.5px, 3.4vw, 16px); font-weight: 600; letter-spacing: 0; text-transform: none; }
+:root:has(.hy) .tc-tabbar .tc-tab.hybrid .tc-tab-label { font-size: clamp(14px, 4.4vw, 17px); font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ivory); }
+:root:has(.hy) .sheet-overlay { background: rgba(0, 0, 0, 0.73); -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+:root:has(.hy) .sheet { max-width: 560px; border-width: 4px 0 0; box-shadow: none; animation: none; }
+:root:has(.hy) .sheet-grabber { display: none; }
+:root:has(.hy) .sheet-close { width: auto; height: 44px; padding: 0 18px; border: 1.5px solid var(--ivory); background: none; box-shadow: none; color: var(--ivory); font: 600 16px var(--font-body); }
+:root:has(.hy) .sheet-close svg { display: none; }
+:root:has(.hy) .sheet-close::after { content: 'Close'; }
+:root:has(.hy) .sheet h2 { min-height: 44px; margin-top: 8px; padding-right: 96px; text-transform: uppercase; letter-spacing: 0.01em; line-height: 1.12; }
+/* The Christmas snow, lights and hat stay on the club side. The carols button
+   shows here only while music plays, so it can always be stopped. */
+:root:has(.hy) .tc-snow, :root:has(.hy) .tc-lights, :root:has(.hy) .tc-wordmark::before,
+:root:has(.hy) .tc-xmas-btn.icon, :root:has(.hy) .tc-xmas-btn:not(.on) { display: none; }
+/* Hybrid is always dark, so the light/dark switch has nothing to do here. */
+:root:has(.hy) .tc-theme-btn { display: none; }
+
+/* The Hybrid tab and link keep their own lettering everywhere. */
+.tc-tab.hybrid .tc-tab-label, .tc-header-nav a.hybrid { font-family: 'Anton', Impact, sans-serif; font-weight: 400; }
+.tc-tab.hybrid .tc-tab-label { font-size: 12.5px; letter-spacing: 0.6px; }
+
+/* Members have six tabs: smaller labels so CONNECT and PROFILE fit a small phone. */
+.tc-tabbar-inner.six { padding: 0 4px; }
+.tc-tabbar-inner.six .tc-tab-marker { left: 4px; width: calc((100% - 8px) / var(--tab-count)); }
+.tc-tabbar-inner.six .tc-tab-marker::after { width: 48px; margin-left: -24px; }
+.tc-tabbar-inner.six .tc-tab-label { font-size: 10px; letter-spacing: 0.2px; }
+.tc-tabbar-inner.six .tc-tab.hybrid .tc-tab-label { font-size: 11.5px; }
+
+/* Moving between the club side and Hybrid (components/hybrid/HybridWipe.jsx) */
+.hy-wipe { position: fixed; inset: 0; z-index: 2000; background: #0b0b0b; transform: translateX(calc(-100% - 460px)); }
+.hy-wipe.out { background: #ffffff; transform: translateX(100%); }
+[data-theme="dark"] .hy-wipe.out { background: #0b0c0f; }
+.hy-wipe svg { position: absolute; left: 100%; bottom: 16vh; height: min(46vh, 320px); margin-left: -14px; }

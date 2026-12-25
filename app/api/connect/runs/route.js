@@ -2,7 +2,7 @@ import { REQUESTS_KEY, loadRequests, saveRequests } from '../../../../lib/access
 import { withLock } from '../../../../lib/store';
 import { loadEvents } from '../../../../lib/eventsStore';
 import { startISO, withDisplayFields } from '../../../../lib/runs';
-import { ageFrom, validateTrackAnswers, suggestionsFor, passesHardFilters, matchScore, matchReasons, CHAT_OPEN_AFTER_RUN_MS } from '../../../../lib/connect';
+import { DATING_ENABLED, ageFrom, validateTrackAnswers, suggestionsFor, passesHardFilters, matchScore, matchReasons, CHAT_OPEN_AFTER_RUN_MS } from '../../../../lib/connect';
 import { load, save, newId, card, isVerified } from '../../../../lib/connectStore';
 import { member, ok, fail } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
@@ -108,6 +108,7 @@ export async function POST(request) {
   const m = await member(request);
   if (m.error) return m.error;
   const me = m.profile;
+  if (!DATING_ENABLED) return fail('Matching is paused for now.', 403);
   if (!isVerified(me)) return fail('Get verified to use matching.', 403);
   const limited = await rateLimit(`connect-decide:${m.email}`, 60, 3600);
   if (limited) return limited;
@@ -159,6 +160,7 @@ export async function PUT(request) {
     if (!run || Date.now() > runStart(run)) return fail('This run has already started.', 409);
 
     if (body.track === 'date') {
+      if (!DATING_ENABLED) return fail('This track is paused for now.', 403);
       if (!isVerified(m.profile)) return fail('Get verified first.', 403);
       const t = validateTrackAnswers(body.answers || {});
       if (Object.keys(t.errors).length) return fail('Answer all the questions.', 400, { fields: t.errors });

@@ -1,13 +1,13 @@
 import { MAX_PHOTOS, PHOTO_MAX_BYTES } from '../../../../lib/connect';
 import { save, newId, ownView, savePhoto, deletePhoto } from '../../../../lib/connectStore';
 import { parsePosterDataUrl } from '../../../../lib/posters';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
 
 // Add a photo (a JPEG/PNG/WebP data URL, already shrunk in the browser).
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const limited = await rateLimit(`connect-photo:${m.email}`, 40, 3600);
@@ -28,9 +28,9 @@ export async function POST(request) {
   me.updatedAt = new Date().toISOString();
   await save('profiles', m.profiles);
   return ok({ profile: ownView(me) });
-}
+});
 
-export async function DELETE(request) {
+export const DELETE = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const id = new URL(request.url).searchParams.get('id');
@@ -41,4 +41,4 @@ export async function DELETE(request) {
   await save('profiles', m.profiles);
   await deletePhoto(id);
   return ok({ profile: ownView(me) });
-}
+});

@@ -1,6 +1,6 @@
 import { save, ownView } from '../../../../lib/connectStore';
 import { phoneCheckOn, normalizePhone, phoneFingerprint, sendPhoneCode, checkPhoneCode } from '../../../../lib/connectVerify';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 // One number can back only one Connect profile, so a paused member cannot
 // come back with a new email. We keep a keyed fingerprint and the last two
 // digits, never the number itself.
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   if (!phoneCheckOn()) return fail('The phone check is not switched on yet.', 503);
@@ -45,4 +45,4 @@ export async function POST(request) {
   }
 
   return fail('Unknown action.');
-}
+});

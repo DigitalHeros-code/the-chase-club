@@ -1,5 +1,5 @@
 import { load, card, loadChat, saveChat } from '../../../../lib/connectStore';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ async function find(m, matchId) {
   const otherId = match.a === m.profile.id ? match.b : match.a;
   const other = m.profiles.find((p) => p.id === otherId);
   const blocked = !other || (m.profile.blocked || []).includes(otherId) || (other.blocked || []).includes(m.profile.id);
-  return { match, other, blocked, open: !blocked && Date.now() < Date.parse(match.closesAt) };
+  return { match, other, blocked, open: !blocked && (!match.closesAt || Date.now() < Date.parse(match.closesAt)) };
 }
 
 export async function GET(request) {
@@ -27,7 +27,7 @@ export async function GET(request) {
   return ok({ person: card(f.other), messages, open: f.open, closesAt: f.match.closesAt });
 }
 
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const limited = await rateLimit(`connect-chat:${m.email}`, 60, 600);
@@ -45,4 +45,4 @@ export async function POST(request) {
   list.push({ from: m.profile.id, text, at: new Date().toISOString() });
   await saveChat(f.match.id, list);
   return ok({ hidden: text !== raw });
-}
+});

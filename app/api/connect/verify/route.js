@@ -2,7 +2,7 @@ import { MIN_PHOTOS, PHOTO_MAX_BYTES, ageFrom, MIN_AGE } from '../../../../lib/c
 import { save, ownView, newChallenge, saveSelfie } from '../../../../lib/connectStore';
 import { newLivenessSteps, pendingChecks } from '../../../../lib/connectVerify';
 import { parsePosterDataUrl } from '../../../../lib/posters';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ const FRAME_MAX_BYTES = 300 * 1024;
 //   { mode, frames | selfie, confirm18, consent } → sends it to Club Admin,
 //      who compares it with the profile photos. It is deleted after the decision.
 // Phone and DigiLocker age checks must be done first when they are switched on.
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const me = m.profile;
@@ -89,4 +89,4 @@ export async function POST(request) {
   };
   await save('profiles', m.profiles);
   return ok({ profile: ownView(me) });
-}
+});

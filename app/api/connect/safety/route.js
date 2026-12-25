@@ -1,6 +1,6 @@
 import { REPORT_REASONS } from '../../../../lib/connect';
 import { load, save, newId } from '../../../../lib/connectStore';
-import { member, ok, fail } from '../../../../lib/connectApi';
+import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 
 export const dynamic = 'force-dynamic';
@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 // { action: 'report' | 'block', targetId, reason?, note?, context? }
 // Blocking is instant and silent: you disappear from each other's
 // suggestions, plans and chats. A report goes to Club Admin.
-export async function POST(request) {
+export const POST = locked(async (request) => {
   const m = await member(request);
   if (m.error) return m.error;
   const limited = await rateLimit(`connect-safety:${m.email}`, 30, 3600);
@@ -39,4 +39,4 @@ export async function POST(request) {
     await save('reports', reports);
   }
   return ok({});
-}
+});

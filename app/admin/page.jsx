@@ -8,6 +8,7 @@ import Footer from '../../components/Footer';
 import AdminLoginForm from '../../components/AdminLoginForm';
 import AdminJumpBar from '../../components/AdminJumpBar';
 import ConnectAdmin from '../../components/connect/ConnectAdmin';
+import HybridAdmin from '../../components/hybrid/HybridAdmin';
 import SiteFactsAdmin from '../../components/SiteFactsAdmin';
 import MembersByRun from '../../components/MembersByRun';
 import { useAuth } from '../../context/AuthContext';
@@ -582,6 +583,7 @@ export default function AdminPage() {
     { id: 'requests', label: 'Requests', count: pendingCount, alert: true },
     { id: 'members', label: 'Members', count: runnerRequests.length },
     { id: 'countdown', label: 'Countdown' },
+    { id: 'hybrid', label: 'Hybrid' },
     { id: 'connect', label: 'Connect' },
     { id: 'host-games', label: 'Games' },
     { id: 'payment', label: 'Payment' },
@@ -1201,6 +1203,9 @@ export default function AdminPage() {
               </div>
             </form>
           </section>
+
+          {/* ============ HYBRID ============ */}
+          <HybridAdmin />
 
           {/* ============ CHASE CLUB CONNECT ============ */}
           <ConnectAdmin />

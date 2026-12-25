@@ -1,7 +1,7 @@
 import { requireAdmin } from '../../../../lib/session';
 import { REPORT_REASONS, labelOf, ageFrom } from '../../../../lib/connect';
 import { load, save, card, loadSelfie, deleteSelfie, deleteChat, photoUrl } from '../../../../lib/connectStore';
-import { ok, fail } from '../../../../lib/connectApi';
+import { ok, fail, locked } from '../../../../lib/connectApi';
 import { LIVENESS_STEPS } from '../../../../lib/connectVerify';
 
 export const dynamic = 'force-dynamic';
@@ -109,7 +109,7 @@ export async function GET(request) {
 }
 
 // { action: verify | reject | seen-photos | resolve | suspend | unsuspend, profileId?, reportId?, note? }
-export async function PATCH(request) {
+export const PATCH = locked(async (request) => {
   if (!requireAdmin(request)) return fail('Admin sign-in required.', 401);
   const body = await request.json().catch(() => ({}));
   const profiles = await load('profiles');
@@ -154,4 +154,4 @@ export async function PATCH(request) {
   }
   await save('profiles', profiles);
   return ok({});
-}
+});

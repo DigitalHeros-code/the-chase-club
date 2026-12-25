@@ -6,6 +6,7 @@ import { EventProvider } from '../context/EventContext';
 import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
 import ChristmasTheme from '../components/ChristmasTheme';
+import HybridWipe from '../components/hybrid/HybridWipe';
 import { loadPublicSnapshot } from '../lib/publicData';
 import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 
@@ -81,6 +82,7 @@ export default async function RootLayout({ children }) {
           </LiveSyncProvider>
         </ThemeProvider>
         <ChristmasTheme />
+        <HybridWipe />
       </body>
     </html>
   );

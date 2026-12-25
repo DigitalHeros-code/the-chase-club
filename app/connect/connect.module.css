@@ -197,3 +197,8 @@
 .memberRow > div { flex: 1; min-width: 0; }
 .memberRow small { display: block; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .block > .muted { margin-bottom: 12px; }
+
+/* people */
+.peopleGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 16px; align-items: start; }
+.filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.reportLink + .reportLink { margin-left: 18px; }
