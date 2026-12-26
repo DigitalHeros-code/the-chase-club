@@ -86,6 +86,7 @@ export default function AdminPage() {
   }, [nextRun]);
 
   const [showAddForm, setShowAddForm] = useState(false);
+  const [hybridCount, setHybridCount] = useState(0); // IDs and reports waiting
   const [showRegistrations, setShowRegistrations] = useState(false);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -576,6 +577,7 @@ export default function AdminPage() {
   const glance = [
     upcomingCount > 0 && { n: upcomingCount, text: upcomingCount === 1 ? 'upcoming run' : 'upcoming runs' },
     pendingCount > 0 && { n: pendingCount, text: pendingCount === 1 ? 'request waiting' : 'requests waiting' },
+    hybridCount > 0 && { n: hybridCount, text: 'waiting in Hybrid' },
     runnerRequests.length > 0 && { n: runnerRequests.length, text: runnerRequests.length === 1 ? 'member' : 'members' }
   ].filter(Boolean);
   const jumpItems = [
@@ -583,7 +585,7 @@ export default function AdminPage() {
     { id: 'requests', label: 'Requests', count: pendingCount, alert: true },
     { id: 'members', label: 'Members', count: runnerRequests.length },
     { id: 'countdown', label: 'Countdown' },
-    { id: 'hybrid', label: 'Hybrid' },
+    { id: 'hybrid', label: 'Hybrid', count: hybridCount, alert: true },
     { id: 'connect', label: 'Connect' },
     { id: 'host-games', label: 'Games' },
     { id: 'payment', label: 'Payment' },
@@ -1205,7 +1207,7 @@ export default function AdminPage() {
           </section>
 
           {/* ============ HYBRID ============ */}
-          <HybridAdmin />
+          <HybridAdmin onCount={setHybridCount} />
 
           {/* ============ CHASE CLUB CONNECT ============ */}
           <ConnectAdmin />

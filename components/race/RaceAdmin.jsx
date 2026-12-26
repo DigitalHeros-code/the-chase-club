@@ -2,7 +2,7 @@
 
 // Admin portal → Hybrid: Chase IDs, reports, race updates, the race list,
 // cover photos, plans and club sessions, attendance and the log.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Dumbbell } from 'lucide-react';
 import '../../app/hybrid/race.css';
@@ -153,7 +153,12 @@ function CoverForm({ s, act, token, setError }) {
   );
 }
 
-export default function RaceAdmin() {
+const POLL_MS = 20000;
+// Photo links are signed afresh on every read; that alone is not news.
+const gist = (r) => JSON.stringify(r).replace(/\?t=[^"]*/g, '');
+
+/** onCount(n): IDs, reports and race changes waiting for Club Admin. */
+export default function RaceAdmin({ onCount }) {
   const { token } = useAuth();
   const api = useRaceApi();
   const [d, setD] = useState(null);
@@ -161,13 +166,29 @@ export default function RaceAdmin() {
   const [off, setOff] = useState(false);
   const [form, setForm] = useState(null); // null | 'race' | 'series' | 'session' | race slug
   const [find, setFind] = useState('');
-  const reload = useCallback(async () => {
+  const shown = useRef('');
+  // quiet: a background check, which must not put an error over the page
+  const reload = useCallback(async (quiet) => {
     const r = await api('admin');
-    if (r.error) { setOff(r.error.code === 'OFF'); return setError(r.error.message); }
-    setError('');
-    return setD(r);
+    if (r.error) {
+      if (quiet !== true) { setOff(r.error.code === 'OFF'); setError(r.error.message); }
+      return;
+    }
+    if (quiet !== true) setError('');
+    if (gist(r) === shown.current) return;
+    shown.current = gist(r);
+    setD(r);
   }, [api]);
-  useEffect(() => { reload(); }, [reload]);
+  // New IDs and reports appear by themselves while the page is open.
+  useEffect(() => {
+    reload();
+    const check = () => { if (!document.hidden) reload(true); };
+    const t = setInterval(check, POLL_MS);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
+  }, [reload]);
+  const count = d ? d.queue.length + d.reports.length + d.changes.filter((c) => c.state === 'waiting').length : 0;
+  useEffect(() => { onCount?.(count); }, [count, onCount]);
   // The emails link to /admin#hybrid, but the portal loads after the browser
   // has already looked for that spot, so go there once the list is in.
   const loaded = Boolean(d);
@@ -187,7 +208,7 @@ export default function RaceAdmin() {
   return (
     <section className="admin-card neu-card" id="hybrid">
       <div className="card-title-row"><div className="badge-ink badge-accent"><Dumbbell size={17} /></div><h2>Hybrid</h2></div>
-      <Err>{error && <span className="ticket-error">{error} <button type="button" className="tc-link" onClick={reload}>Reload</button></span>}</Err>
+      <Err>{error && <span className="ticket-error">{error} <button type="button" className="tc-link" onClick={() => reload()}>Reload</button></span>}</Err>
       {!d ? <p className="card-hint">Loading…</p> : (
         <div className="rh adm">
           <div className="stack">
