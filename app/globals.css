@@ -1148,8 +1148,8 @@ input::-webkit-date-and-time-value { text-align: left; }
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--danger);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
+  background: color-mix(in srgb, var(--danger) 9%, var(--bg-base));
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--bg-base));
 }
 .form-error-banner svg { flex-shrink: 0; margin-top: 1px; }
 /* Forgot password: "code sent" note, link under the password, code box */

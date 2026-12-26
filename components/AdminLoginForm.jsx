@@ -48,7 +48,7 @@ export default function AdminLoginForm({ onClose, onSuccess }) {
       return;
     }
     setBusy(true);
-    const res = await forgotPassword({ action: 'send', email: email.trim() });
+    const res = await forgotPassword({ action: 'send', email: email.trim(), admin: true });
     setBusy(false);
     if (!res.success) {
       setError(res.error);

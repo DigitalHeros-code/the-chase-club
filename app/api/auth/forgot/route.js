@@ -39,6 +39,9 @@ export async function POST(request) {
         return NextResponse.json({ success: true, sentTo: maskEmail(inbox) });
       }
 
+      // Asked from the admin sign-in: a member account is no use there.
+      if (body.admin === true) return fail('This is not the Club Admin ID. Check the spelling.', 404);
+
       const user = await getUserByEmail(email);
       if (!user) {
         return fail('No account uses this email. Check the spelling, or register instead.', 404);
