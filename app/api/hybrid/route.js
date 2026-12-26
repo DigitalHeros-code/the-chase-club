@@ -8,6 +8,7 @@ import { parsePosterDataUrl } from '../../../lib/posters';
 import { savePhoto, deletePhoto, newId as newPhotoId } from '../../../lib/connectStore';
 import { phoneCheckOn, normalizePhone, phoneFingerprint, sendPhoneCode, checkPhoneCode } from '../../../lib/connectVerify';
 import { ok, fail } from '../../../lib/connectApi';
+import { hybridV2 } from '../../../lib/raceStore';
 import { CONSENT_VERSION } from '../../../lib/legal';
 import { validateId, validateCall, hasContact, daysUntil, REPORT_REASONS, MAX_OPEN_CALLS, PHOTO_BYTES } from '../../../lib/hybrid';
 import {
@@ -16,6 +17,10 @@ import {
 } from '../../../lib/hybridStore';
 
 export const dynamic = 'force-dynamic';
+
+// The earlier Hybrid. Shut while the race-partner one is on, so nobody can
+// post or read here without an approved ID.
+const moved = () => (hybridV2() ? fail('Hybrid has moved. Please reload the page.', 410) : null);
 
 function viewerOf(request) {
   const session = requireSession(request);
@@ -56,6 +61,7 @@ async function stateFor({ email, admin }) {
 // GET /api/hybrid            the page, as this viewer may see it
 // GET /api/hybrid?room=<id>  one team room, for the people in it
 export async function GET(request) {
+  if (moved()) return moved();
   const viewer = viewerOf(request);
   const callId = new URL(request.url).searchParams.get('room');
   if (!callId) return ok(await stateFor(viewer));
@@ -327,6 +333,7 @@ const asAdmin = (viewer, fn) => (viewer.admin ? changeHybrid(fn) : { error: 'Clu
 
 // POST { action, ... } does one thing and returns the refreshed page state.
 export async function POST(request) {
+  if (moved()) return moved();
   const viewer = viewerOf(request);
   if (!viewer.admin && !viewer.email) return fail('Sign in to use Hybrid.', 401);
   const body = await request.json().catch(() => null);

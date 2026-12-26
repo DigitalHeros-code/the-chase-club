@@ -1,0 +1,966 @@
+{
+"checkedOn": "2026-12-26",
+"series": [
+{
+"slug": "hyrox",
+"name": "HYROX",
+"summary": "Indoor. 8 runs of 1 km, one workout after each",
+"stations": [
+"SkiErg 1,000 m",
+"Sled push 50 m",
+"Sled pull 50 m",
+"Burpee broad jumps 80 m",
+"Rowing 1,000 m",
+"Farmers carry 200 m",
+"Sandbag lunges 100 m",
+"Wall balls"
+],
+"officialUrl": "https://hyrox.com/",
+"categories": [
+{
+"slug": "men",
+"name": "Men",
+"teamSize": 1
+},
+{
+"slug": "women",
+"name": "Women",
+"teamSize": 1
+},
+{
+"slug": "pro-men",
+"name": "Pro Men",
+"teamSize": 1
+},
+{
+"slug": "pro-women",
+"name": "Pro Women",
+"teamSize": 1
+},
+{
+"slug": "adaptive-men",
+"name": "Adaptive Men",
+"teamSize": 1
+},
+{
+"slug": "adaptive-women",
+"name": "Adaptive Women",
+"teamSize": 1
+},
+{
+"slug": "doubles-men",
+"name": "Doubles Men",
+"teamSize": 2
+},
+{
+"slug": "doubles-women",
+"name": "Doubles Women",
+"teamSize": 2
+},
+{
+"slug": "doubles-mixed",
+"name": "Doubles Mixed",
+"teamSize": 2
+},
+{
+"slug": "doubles-pro-men",
+"name": "Doubles Pro Men",
+"teamSize": 2
+},
+{
+"slug": "doubles-pro-women",
+"name": "Doubles Pro Women",
+"teamSize": 2
+},
+{
+"slug": "relay-men",
+"name": "Relay Men",
+"teamSize": 4
+},
+{
+"slug": "relay-women",
+"name": "Relay Women",
+"teamSize": 4
+},
+{
+"slug": "relay-mixed",
+"name": "Relay Mixed",
+"teamSize": 4
+}
+]
+},
+{
+"slug": "yoddha",
+"name": "YODDHA RACE",
+"summary": "7 workout zones with 700 m runs between them",
+"stations": [
+"Rowing 1,000 m",
+"Sled push 50 m",
+"Sled pull 50 m",
+"Kettlebell carry 200 m",
+"Box jumps, 30",
+"Lunge walk 100 m",
+"Wall ball throws"
+],
+"officialUrl": "https://www.theyoddharace.com/",
+"categories": [
+{
+"slug": "male-open",
+"name": "Male Open",
+"teamSize": 1
+},
+{
+"slug": "female-open",
+"name": "Female Open",
+"teamSize": 1
+},
+{
+"slug": "male-doubles",
+"name": "Male Doubles",
+"teamSize": 2
+},
+{
+"slug": "female-doubles",
+"name": "Female Doubles",
+"teamSize": 2
+},
+{
+"slug": "mixed-doubles",
+"name": "Mixed Doubles",
+"teamSize": 2
+}
+]
+},
+{
+"slug": "devils",
+"name": "DEVILS CIRCUIT",
+"summary": "Outdoor obstacle race. 5 km, 15 obstacles",
+"stations": [
+"15 obstacles over 5 km",
+"Timed waves for competitors",
+"Untimed waves for fun"
+],
+"officialUrl": "https://devilscircuit.com/",
+"categories": [
+{
+"slug": "competitive",
+"name": "Competitive",
+"teamSize": 1
+},
+{
+"slug": "competitive-pro-wave-a",
+"name": "Competitive Pro Wave A",
+"teamSize": 1
+},
+{
+"slug": "masters-men-40",
+"name": "Masters, men 40+",
+"teamSize": 1
+},
+{
+"slug": "non-competitive",
+"name": "Non-Competitive",
+"teamSize": 1
+}
+]
+},
+{
+"slug": "hyfit",
+"name": "HYFIT GAMES",
+"summary": "6 workout stations, short 200 m runs and one mind game",
+"stations": [
+"6 workout stations",
+"200 m runs between them",
+"1 mind challenge"
+],
+"officialUrl": "https://www.hyfitgames.com/",
+"categories": [
+{
+"slug": "open",
+"name": "Open",
+"teamSize": 1
+},
+{
+"slug": "pro",
+"name": "Pro",
+"teamSize": 1
+},
+{
+"slug": "doubles",
+"name": "Doubles",
+"teamSize": 2
+},
+{
+"slug": "grand-masters-55",
+"name": "Grand Masters, 55+",
+"teamSize": 1
+}
+]
+},
+{
+"slug": "bharat",
+"name": "BHARAT RACE",
+"summary": "7 workout stations with 700 m runs",
+"stations": [
+"Barbell clean and press",
+"Sled pull",
+"Box jumps",
+"Tyre flip",
+"Burpee broad jumps",
+"Lunge walk",
+"Wall ball throws"
+],
+"officialUrl": "https://www.bharatrace.com/",
+"categories": [
+{
+"slug": "singles-male",
+"name": "Singles Male",
+"teamSize": 1
+},
+{
+"slug": "singles-female",
+"name": "Singles Female",
+"teamSize": 1
+},
+{
+"slug": "doubles-male",
+"name": "Doubles Male",
+"teamSize": 2
+},
+{
+"slug": "doubles-female",
+"name": "Doubles Female",
+"teamSize": 2
+},
+{
+"slug": "doubles-mixed",
+"name": "Doubles Mixed",
+"teamSize": 2
+}
+]
+}
+],
+"races": [
+{
+"slug": "hx-noida",
+"series": "hyrox",
+"title": "MuscleBlaze HYROX Noida",
+"city": "Noida",
+"venue": "India Expo Mart, Knowledge Park II, Greater Noida",
+"startDate": "2027-01-16",
+"endDate": "2027-01-17",
+"region": "india",
+"schedule": [
+[
+"Sat 16 Jan",
+""
+],
+[
+"Men, Adaptive Men",
+"8:00 to 14:40"
+],
+[
+"Pro Women",
+"15:20 to 15:30"
+],
+[
+"Pro Men",
+"16:10 to 17:30"
+],
+[
+"Battle of the Gyms, Doubles Mixed",
+"18:10"
+],
+[
+"Doubles Mixed",
+"18:30 to 20:30"
+],
+[
+"Sun 17 Jan",
+""
+],
+[
+"Doubles Women",
+"8:00 to 9:30"
+],
+[
+"Women, Adaptive Women",
+"10:00 to 12:30"
+],
+[
+"Doubles Pro Women",
+"13:10"
+],
+[
+"Doubles Pro Men",
+"13:40 to 14:10"
+],
+[
+"Doubles Men",
+"14:40 to 18:10"
+],
+[
+"Relay Men",
+"18:40 to 19:10"
+],
+[
+"Relay Mixed",
+"19:30 to 19:50"
+],
+[
+"Relay Women",
+"20:10 to 20:20"
+]
+]
+},
+{
+"slug": "hx-blr",
+"series": "hyrox",
+"city": "Bengaluru",
+"venue": "Bangalore International Exhibition Centre (BIEC)",
+"startDate": "2027-05-19",
+"endDate": "2027-05-23",
+"region": "india",
+"note": "Tickets not open yet"
+},
+{
+"slug": "yo-ahm",
+"series": "yoddha",
+"city": "Ahmedabad",
+"startDate": "2027-01-09",
+"endDate": "2027-01-09",
+"region": "india",
+"note": "Entry from ₹5,000"
+},
+{
+"slug": "yo-chd",
+"series": "yoddha",
+"city": "Chandigarh",
+"startDate": "2027-01-30",
+"endDate": "2027-01-30",
+"region": "india",
+"note": "Entry from ₹5,000"
+},
+{
+"slug": "yo-del",
+"series": "yoddha",
+"city": "Delhi",
+"startDate": "2027-02-13",
+"endDate": "2027-02-14",
+"region": "india",
+"note": "Entry from ₹5,000"
+},
+{
+"slug": "dc-hyd",
+"series": "devils",
+"city": "Hyderabad",
+"startDate": "2027-01-10",
+"endDate": "2027-01-10",
+"region": "india"
+},
+{
+"slug": "dc-koc",
+"series": "devils",
+"city": "Kochi",
+"startDate": "2027-01-24",
+"endDate": "2027-01-24",
+"region": "india"
+},
+{
+"slug": "dc-che",
+"series": "devils",
+"city": "Chennai",
+"startDate": "2027-02-07",
+"endDate": "2027-02-07",
+"region": "india"
+},
+{
+"slug": "dc-kol",
+"series": "devils",
+"city": "Kolkata",
+"startDate": "2027-02-28",
+"endDate": "2027-02-28",
+"region": "india"
+},
+{
+"slug": "dc-del",
+"series": "devils",
+"city": "Delhi NCR",
+"startDate": "2027-03-13",
+"endDate": "2027-03-14",
+"region": "india",
+"note": "Entry from ₹2,500",
+"categories": [
+{
+"slug": "competitive",
+"name": "Competitive",
+"teamSize": 1
+},
+{
+"slug": "competitive-pro-wave-a",
+"name": "Competitive Pro Wave A",
+"teamSize": 1
+},
+{
+"slug": "masters-men-40",
+"name": "Masters, men 40+",
+"teamSize": 1
+},
+{
+"slug": "non-competitive",
+"name": "Non-Competitive",
+"teamSize": 1
+},
+{
+"slug": "competitive-double",
+"name": "Competitive Double",
+"teamSize": 2
+},
+{
+"slug": "corporate-cup-same-company",
+"name": "Corporate Cup, same company",
+"teamSize": 3
+},
+{
+"slug": "non-competitive-elite",
+"name": "Non-Competitive Elite",
+"teamSize": 1
+}
+]
+},
+{
+"slug": "hf-guj",
+"series": "hyfit",
+"city": "Ahmedabad",
+"venue": "HEC Exhibition Centre, Hall 12, Gandhinagar",
+"startDate": "2027-02-14",
+"endDate": "2027-02-14",
+"region": "india",
+"note": "Entry from ₹1,499"
+},
+{
+"slug": "hf-blr",
+"series": "hyfit",
+"city": "Bengaluru",
+"startDate": "2027-02-21",
+"endDate": "2027-02-21",
+"region": "india"
+},
+{
+"slug": "hf-mum",
+"series": "hyfit",
+"city": "Mumbai",
+"startDate": "2027-03-28",
+"endDate": "2027-03-28",
+"region": "india"
+},
+{
+"slug": "hf-hyd",
+"series": "hyfit",
+"city": "Hyderabad",
+"startDate": "2027-04-04",
+"endDate": "2027-04-04",
+"region": "india"
+},
+{
+"slug": "hf-del",
+"series": "hyfit",
+"city": "Delhi",
+"venue": "Hall 2GF, Bharat Mandapam, Pragati Maidan",
+"startDate": "2027-04-25",
+"endDate": "2027-04-25",
+"region": "india",
+"note": "Entry from ₹1,979"
+},
+{
+"slug": "hf-pun",
+"series": "hyfit",
+"city": "Pune",
+"startDate": "2027-05-02",
+"endDate": "2027-05-02",
+"region": "india"
+},
+{
+"slug": "bh-ahm",
+"series": "bharat",
+"city": "Ahmedabad",
+"startDate": "2027-01-17",
+"endDate": "2027-01-17",
+"region": "india"
+},
+{
+"slug": "bh-hyd",
+"series": "bharat",
+"city": "Hyderabad",
+"startDate": "2027-01-31",
+"endDate": "2027-01-31",
+"region": "india"
+},
+{
+"slug": "bh-blr",
+"series": "bharat",
+"city": "Bengaluru",
+"startDate": "2027-02-14",
+"endDate": "2027-02-14",
+"region": "india"
+},
+{
+"slug": "bh-pun",
+"series": "bharat",
+"city": "Pune",
+"startDate": "2027-02-28",
+"endDate": "2027-02-28",
+"region": "india"
+},
+{
+"slug": "hx-w0",
+"series": "hyrox",
+"city": "Hong Kong",
+"startDate": "2027-01-07",
+"endDate": "2027-01-10",
+"region": "abroad"
+},
+{
+"slug": "hx-w1",
+"series": "hyrox",
+"city": "Manchester, UK",
+"startDate": "2027-01-20",
+"endDate": "2027-01-31",
+"region": "abroad"
+},
+{
+"slug": "hx-w2",
+"series": "hyrox",
+"city": "Osaka, Japan",
+"startDate": "2027-01-21",
+"endDate": "2027-01-25",
+"region": "abroad"
+},
+{
+"slug": "hx-w3",
+"series": "hyrox",
+"city": "Amsterdam, Netherlands",
+"startDate": "2027-01-22",
+"endDate": "2027-01-31",
+"region": "abroad"
+},
+{
+"slug": "hx-w4",
+"series": "hyrox",
+"city": "Verona, Italy",
+"startDate": "2027-01-28",
+"endDate": "2027-01-31",
+"region": "abroad"
+},
+{
+"slug": "hx-w5",
+"series": "hyrox",
+"city": "Toulouse, France",
+"startDate": "2027-02-03",
+"endDate": "2027-02-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w6",
+"series": "hyrox",
+"city": "Auckland, New Zealand",
+"startDate": "2027-02-04",
+"endDate": "2027-02-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w7",
+"series": "hyrox",
+"city": "Bilbao, Spain",
+"startDate": "2027-02-05",
+"endDate": "2027-02-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w8",
+"series": "hyrox",
+"city": "Bangkok, Thailand",
+"startDate": "2027-02-11",
+"endDate": "2027-02-14",
+"region": "abroad"
+},
+{
+"slug": "hx-w9",
+"series": "hyrox",
+"city": "Chicago, USA",
+"startDate": "2027-02-11",
+"endDate": "2027-02-15",
+"region": "abroad"
+},
+{
+"slug": "hx-w10",
+"series": "hyrox",
+"city": "Basel, Switzerland",
+"startDate": "2027-02-12",
+"endDate": "2027-02-14",
+"region": "abroad"
+},
+{
+"slug": "hx-w11",
+"series": "hyrox",
+"city": "Cancun, Mexico",
+"startDate": "2027-02-17",
+"endDate": "2027-02-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w12",
+"series": "hyrox",
+"city": "Katowice, Poland",
+"startDate": "2027-02-19",
+"endDate": "2027-02-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w13",
+"series": "hyrox",
+"city": "Vienna, Austria",
+"startDate": "2027-02-19",
+"endDate": "2027-02-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w14",
+"series": "hyrox",
+"city": "Phoenix, USA",
+"startDate": "2027-02-25",
+"endDate": "2027-02-28",
+"region": "abroad"
+},
+{
+"slug": "hx-w15",
+"series": "hyrox",
+"city": "Shanghai, China",
+"startDate": "2027-02-26",
+"endDate": "2027-02-28",
+"region": "abroad"
+},
+{
+"slug": "hx-w16",
+"series": "hyrox",
+"city": "Mechelen, Belgium",
+"startDate": "2027-03-03",
+"endDate": "2027-03-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w17",
+"series": "hyrox",
+"city": "Hanoi, Vietnam",
+"startDate": "2027-03-06",
+"endDate": "2027-03-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w18",
+"series": "hyrox",
+"city": "Santiago, Chile",
+"startDate": "2027-03-06",
+"endDate": "2027-03-07",
+"region": "abroad"
+},
+{
+"slug": "hx-w19",
+"series": "hyrox",
+"city": "Glasgow, UK",
+"startDate": "2027-03-10",
+"endDate": "2027-03-14",
+"region": "abroad"
+},
+{
+"slug": "hx-w20",
+"series": "hyrox",
+"city": "Taipei, Taiwan",
+"startDate": "2027-03-12",
+"endDate": "2027-03-14",
+"region": "abroad"
+},
+{
+"slug": "hx-w21",
+"series": "hyrox",
+"city": "Las Vegas, USA",
+"startDate": "2027-03-12",
+"endDate": "2027-03-14",
+"region": "abroad"
+},
+{
+"slug": "hx-w22",
+"series": "hyrox",
+"city": "Madrid, Spain",
+"startDate": "2027-03-17",
+"endDate": "2027-03-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w23",
+"series": "hyrox",
+"city": "Guadalajara, Mexico",
+"startDate": "2027-03-19",
+"endDate": "2027-03-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w24",
+"series": "hyrox",
+"city": "Buenos Aires, Argentina",
+"startDate": "2027-03-19",
+"endDate": "2027-03-21",
+"region": "abroad"
+},
+{
+"slug": "hx-w25",
+"series": "hyrox",
+"city": "Copenhagen, Denmark",
+"startDate": "2027-03-25",
+"endDate": "2027-03-28",
+"region": "abroad"
+},
+{
+"slug": "hx-w26",
+"series": "hyrox",
+"city": "Cape Town, South Africa",
+"startDate": "2027-03-25",
+"endDate": "2027-03-28",
+"region": "abroad"
+},
+{
+"slug": "hx-w27",
+"series": "hyrox",
+"city": "Miami Beach, USA",
+"startDate": "2027-03-26",
+"endDate": "2027-03-28",
+"region": "abroad"
+},
+{
+"slug": "hx-w28",
+"series": "hyrox",
+"city": "Brisbane, Australia",
+"startDate": "2027-03-31",
+"endDate": "2027-04-05",
+"region": "abroad"
+},
+{
+"slug": "hx-w29",
+"series": "hyrox",
+"city": "Rotterdam, Netherlands",
+"startDate": "2027-04-01",
+"endDate": "2027-04-04",
+"region": "abroad"
+},
+{
+"slug": "hx-w30",
+"series": "hyrox",
+"city": "Houston, USA",
+"startDate": "2027-04-01",
+"endDate": "2027-04-04",
+"region": "abroad"
+},
+{
+"slug": "hx-w31",
+"series": "hyrox",
+"city": "Bari, Italy",
+"startDate": "2027-04-02",
+"endDate": "2027-04-04",
+"region": "abroad"
+},
+{
+"slug": "hx-w32",
+"series": "hyrox",
+"city": "Warsaw, Poland",
+"startDate": "2027-04-07",
+"endDate": "2027-04-11",
+"region": "abroad",
+"note": "You must qualify to enter"
+},
+{
+"slug": "hx-w33",
+"series": "hyrox",
+"city": "Paris, France",
+"startDate": "2027-04-08",
+"endDate": "2027-04-12",
+"region": "abroad"
+},
+{
+"slug": "hx-w34",
+"series": "hyrox",
+"city": "Cologne, Germany",
+"startDate": "2027-04-08",
+"endDate": "2027-04-11",
+"region": "abroad"
+},
+{
+"slug": "hx-w35",
+"series": "hyrox",
+"city": "Málaga, Spain",
+"startDate": "2027-04-15",
+"endDate": "2027-04-18",
+"region": "abroad"
+},
+{
+"slug": "hx-w36",
+"series": "hyrox",
+"city": "Nagoya, Japan",
+"startDate": "2027-04-16",
+"endDate": "2027-04-18",
+"region": "abroad"
+},
+{
+"slug": "hx-w37",
+"series": "hyrox",
+"city": "Helsinki, Finland",
+"startDate": "2027-04-16",
+"endDate": "2027-04-18",
+"region": "abroad"
+},
+{
+"slug": "hx-w38",
+"series": "hyrox",
+"city": "Monterrey, Mexico",
+"startDate": "2027-04-16",
+"endDate": "2027-04-18",
+"region": "abroad"
+},
+{
+"slug": "hx-w39",
+"series": "hyrox",
+"city": "Ottawa, Canada",
+"startDate": "2027-04-21",
+"endDate": "2027-04-25",
+"region": "abroad"
+},
+{
+"slug": "hx-w40",
+"series": "hyrox",
+"city": "Atlanta, USA",
+"startDate": "2027-04-23",
+"endDate": "2027-04-25",
+"region": "abroad"
+},
+{
+"slug": "hx-w41",
+"series": "hyrox",
+"city": "London Olympia, UK",
+"startDate": "2027-04-24",
+"endDate": "2027-05-02",
+"region": "abroad"
+},
+{
+"slug": "hx-w42",
+"series": "hyrox",
+"city": "Kraków, Poland",
+"startDate": "2027-05-07",
+"endDate": "2027-05-09",
+"region": "abroad"
+},
+{
+"slug": "hx-w43",
+"series": "hyrox",
+"city": "Minneapolis, USA",
+"startDate": "2027-05-07",
+"endDate": "2027-05-09",
+"region": "abroad"
+},
+{
+"slug": "hx-w44",
+"series": "hyrox",
+"city": "São Paulo, Brazil",
+"startDate": "2027-05-08",
+"endDate": "2027-05-09",
+"region": "abroad"
+},
+{
+"slug": "hx-w45",
+"series": "hyrox",
+"city": "Lyon, France",
+"startDate": "2027-05-12",
+"endDate": "2027-05-16",
+"region": "abroad"
+},
+{
+"slug": "hx-w46",
+"series": "hyrox",
+"city": "Incheon, South Korea",
+"startDate": "2027-05-13",
+"endDate": "2027-05-16",
+"region": "abroad"
+},
+{
+"slug": "hx-w47",
+"series": "hyrox",
+"city": "San Diego, USA",
+"startDate": "2027-05-13",
+"endDate": "2027-05-16",
+"region": "abroad"
+},
+{
+"slug": "hx-w48",
+"series": "hyrox",
+"city": "Singapore",
+"startDate": "2027-05-14",
+"endDate": "2027-05-16",
+"region": "abroad"
+},
+{
+"slug": "hx-w49",
+"series": "hyrox",
+"city": "Cardiff, UK",
+"startDate": "2027-05-20",
+"endDate": "2027-05-29",
+"region": "abroad"
+},
+{
+"slug": "hx-w50",
+"series": "hyrox",
+"city": "Portland, USA",
+"startDate": "2027-05-21",
+"endDate": "2027-05-23",
+"region": "abroad"
+},
+{
+"slug": "hx-w51",
+"series": "hyrox",
+"city": "Berlin, Germany",
+"startDate": "2027-05-21",
+"endDate": "2027-05-30",
+"region": "abroad"
+},
+{
+"slug": "hx-w52",
+"series": "hyrox",
+"city": "Leon, Mexico",
+"startDate": "2027-05-22",
+"endDate": "2027-05-23",
+"region": "abroad"
+},
+{
+"slug": "hx-w53",
+"series": "hyrox",
+"city": "Rimini, Italy",
+"startDate": "2027-05-27",
+"endDate": "2027-05-30",
+"region": "abroad"
+},
+{
+"slug": "hx-w54",
+"series": "hyrox",
+"city": "Riga, Latvia",
+"startDate": "2027-05-28",
+"endDate": "2027-05-30",
+"region": "abroad"
+},
+{
+"slug": "hx-w55",
+"series": "hyrox",
+"city": "World Championships, Hong Kong",
+"startDate": "2027-06-10",
+"endDate": "2027-06-13",
+"region": "abroad",
+"note": "You must qualify to enter"
+}
+]
+}

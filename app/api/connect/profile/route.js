@@ -3,6 +3,16 @@ import { load, save, newId, ownView, deletePhoto, deleteSelfie, deleteChat } fro
 import { member, ok, fail, locked } from '../../../../lib/connectApi';
 import { rateLimit } from '../../../../lib/security';
 import { CONSENT_VERSION } from '../../../../lib/legal';
+import { hybridV2, loadRaces, idByEmail } from '../../../../lib/raceStore';
+import { loadPhoto, savePhoto } from '../../../../lib/connectStore';
+
+// One ID for Hybrid and Connect: a new Connect profile starts from an approved
+// Chase ID (name, birth date, both photos and the checked selfie).
+async function chaseId(email) {
+  if (!hybridV2()) return undefined;
+  const u = idByEmail(await loadRaces(), email);
+  return u ? { st: u.st, on: u.connectOn, name: u.firstName, dob: u.dob, photos: u.photos } : { st: 'none', on: false };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +20,9 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const m = await member(request, { needProfile: false });
   if (m.error) return m.error;
-  return ok({ profile: ownView(m.profile) });
+  const chase = await chaseId(m.email);
+  if (chase) delete chase.photos;
+  return ok({ profile: ownView(m.profile), chase });
 }
 
 // Create or update your profile. Photos are uploaded separately
@@ -22,6 +34,13 @@ export const PUT = locked(async (request) => {
   if (limited) return limited;
 
   const body = await request.json().catch(() => ({}));
+  const chase = m.profile ? undefined : await chaseId(m.email);
+  if (chase) {
+    if (chase.st !== 'approved') return fail('Make your Chase ID first. The same ID works for Hybrid and Connect.', 403, { code: 'chase_id' });
+    if (!chase.on) return fail('Turn on "Use this ID in Connect" on your Chase ID first.', 403, { code: 'chase_id' });
+    body.name = chase.name;
+    body.dob = chase.dob;
+  }
   const { values, errors } = validateProfile(body);
   const first = Object.values(errors)[0];
   if (first) return fail(first, 400, { fields: errors });
@@ -46,6 +65,15 @@ export const PUT = locked(async (request) => {
       suspended: false,
       createdAt: now
     };
+    if (chase) {
+      // Copies, so deleting one side never empties the other.
+      for (const id of chase.photos) {
+        const copy = newId('cph');
+        await savePhoto(copy, await loadPhoto(id));
+        profile.photos.push(copy);
+      }
+      profile.verification = { status: 'verified', decidedAt: now, method: 'chase-id' };
+    }
     profiles.push(profile);
   }
 

@@ -49,7 +49,7 @@ export default function Navbar({ onOpenLogin, nameNote }) {
     { href: '/hybrid', label: 'Hybrid', icon: Dumbbell },
     ...(CONNECT_ENABLED ? [{ href: '/connect', label: 'Connect', icon: Heart }] : [])
   ];
-  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' || href === '/hybrid' ? pathname === href : false);
+  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' || href === '/hybrid' ? pathname?.startsWith(href) : false);
 
   // Bottom tabs. The Club Admin gets the admin portal (every run, every
   // request) in the place of Runs, labelled Control.
@@ -152,7 +152,7 @@ export default function Navbar({ onOpenLogin, nameNote }) {
                 </Link>
               ))}
               {user && !isAdmin && (
-                <Link href="/hybrid?view=id" className="menu-row" onClick={closeAccount}>
+                <Link href="/hybrid/me" className="menu-row" onClick={closeAccount}>
                   <span className="menu-row-main"><IdCard size={17} strokeWidth={1.7} />My Chase ID</span>
                   <ChevronRight size={16} />
                 </Link>

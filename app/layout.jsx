@@ -16,6 +16,9 @@ import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 // Admin changes a run, an approval or the site facts. (Static pages can't
 // be used here: the Redis client's no-store requests are not allowed in a
 // statically built page.)
+// Host Grotesk: the site. Anton and Archivo: Hybrid.
+const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700&family=Host+Grotesk:wght@400..700&display=swap';
+
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
@@ -66,6 +69,9 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={FONTS} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>

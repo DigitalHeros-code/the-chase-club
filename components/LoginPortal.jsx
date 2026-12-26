@@ -23,10 +23,10 @@ function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginPortal({ onComplete, onCancel }) {
+export default function LoginPortal({ onComplete, onCancel, start = 'login' }) {
   const { login, register, forgotPassword } = useAuth();
 
-  const [tab, setTab] = useState('login'); // login | register | forgot
+  const [tab, setTab] = useState(start); // login | register | forgot
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 

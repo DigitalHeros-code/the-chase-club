@@ -10,7 +10,7 @@ import {
   TYPES, FORMATS, NEED, LEVELS, CALL_LEVELS, GENDERS, TIMES, REPORT_REASONS, MAX_SPOTS, MAX_CLUB_SPOTS, PHOTO_BYTES,
   todayIST, niceDate, niceTime
 } from '../../lib/hybrid';
-import styles from '../../app/hybrid/hybrid.module.css';
+import styles from './hybrid.module.css';
 
 const ROOM_POLL_MS = 5000;
 

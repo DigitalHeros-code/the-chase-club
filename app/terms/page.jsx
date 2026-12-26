@@ -48,12 +48,12 @@ export default function TermsPage() {
 
       <h2 id="hybrid">3. Hybrid</h2>
       <ul>
-        <li>You need a Chase ID to post a call or ask to join one. You must be 18 or older, the details and photo must be true and your own, and one person can hold one ID.</li>
-        <li>A Chase ID is not a background check, a fitness check or a medical clearance. Members choose their own partners and train at their own risk.</li>
-        <li>Keep phone numbers, handles and links out of calls and requests. Meet the first time at a gym, a busy park or a club session.</li>
-        <li>Women-only calls are open only to IDs marked as woman.</li>
-        <li>Anyone can report or block. Club Admin can take down a call or suspend an ID.</li>
-        <li>Races such as HYROX and Yoddha are run by their own organisers. We do not sell their tickets; check dates and rules with them.</li>
+        <li>You need a Chase ID, approved by the club, to post a plan or ask to join one. You must be 18 or older, the details and photos must be true and your own, and one person can hold one ID.</li>
+        <li>The blue tick means a live selfie matched the photos. It is not a background check, a fitness check or a medical clearance. Members choose their own partners and train at their own risk.</li>
+        <li>Keep phone numbers, handles and links out of plans and requests. Meet the first time in a public place, and never pay anyone here for a race ticket.</li>
+        <li>Women-only plans are open only to people who race in the women’s category.</li>
+        <li>Anyone can report or block. Club Admin can take down a plan, or suspend or reject an ID.</li>
+        <li>Races such as HYROX, Yoddha and Devils Circuit are run by their own organisers. We are not connected with them and do not sell their tickets. Dates here can change; always confirm them on the official site.</li>
       </ul>
 
       <h2>4. Your content</h2>

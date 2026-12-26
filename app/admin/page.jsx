@@ -8,7 +8,7 @@ import Footer from '../../components/Footer';
 import AdminLoginForm from '../../components/AdminLoginForm';
 import AdminJumpBar from '../../components/AdminJumpBar';
 import ConnectAdmin from '../../components/connect/ConnectAdmin';
-import HybridAdmin from '../../components/hybrid/HybridAdmin';
+import HybridAdmin from '../../components/race/RaceAdmin';
 import SiteFactsAdmin from '../../components/SiteFactsAdmin';
 import MembersByRun from '../../components/MembersByRun';
 import { useAuth } from '../../context/AuthContext';

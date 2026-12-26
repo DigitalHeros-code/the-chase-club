@@ -107,7 +107,7 @@
   font-size: .64rem;
   font-weight: 700;
   letter-spacing: .1em;
-  text-transform: uppercase;
+  text-transform: none;
   color: #fff;
   padding: 5px 10px;
   border-radius: 999px;
@@ -264,6 +264,6 @@
 .headTitle { display: block; }
 .strip { display: none; }
 .card[class*='tone_'] { border: 1px solid var(--line); background: transparent; box-shadow: none; }
-.card[class*='tone_'] .title { font-family: var(--font-display); font-weight: 400; font-size: 32px; letter-spacing: 0; color: var(--ivory); }
+.card[class*='tone_'] .title { font-family: var(--font-display); font-weight: 600; font-size: 32px; letter-spacing: 0; color: var(--ivory); }
 .card[class*='tone_'] .tagline { color: var(--gold); font-weight: 500; }
 .card[class*='tone_'] .factIcon { color: var(--gold); background: transparent; box-shadow: none; border: 1px solid var(--line); }

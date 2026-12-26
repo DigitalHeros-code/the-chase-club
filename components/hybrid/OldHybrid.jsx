@@ -2,16 +2,16 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Navbar from '../../components/Navbar';
-import Footer from '../../components/Footer';
-import LoginPortal from '../../components/LoginPortal';
+import Navbar from '../Navbar';
+import Footer from '../Footer';
+import LoginPortal from '../LoginPortal';
 import { useAuth } from '../../context/AuthContext';
-import { Sheet, useConnectApi } from '../../components/connect/shared';
-import { IronArt } from '../../components/hybrid/art';
-import { exampleCalls } from '../../components/hybrid/examples';
+import { Sheet, useConnectApi } from '../connect/shared';
+import { IronArt } from './art';
+import { exampleCalls } from './examples';
 import {
   IdCard, Slots, Safety, IdSheet, PostSheet, AskSheet, RequestsSheet, RoomSheet, ReportSheet, ConfirmSheet
-} from '../../components/hybrid/sheets';
+} from './sheets';
 import { TYPES, RACES, daysUntil, niceDate, niceTime } from '../../lib/hybrid';
 import styles from './hybrid.module.css';
 

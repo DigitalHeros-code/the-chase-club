@@ -98,18 +98,19 @@ function SafetyTab({ profile, onDeleted }) {
 }
 
 export default function ConnectPage() {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, token, loading, isAdmin } = useAuth();
   const { site } = useSiteData();
   const api = useConnectApi();
   const [showLogin, setShowLogin] = useState(false);
   const [profile, setProfile] = useState(undefined);
   const [tab, setTab] = useState('people');
   const [error, setError] = useState('');
+  const [chase, setChase] = useState(null);
 
   const load = useCallback(async () => {
     const res = await api('/api/connect/profile');
     // An error must not look like "you have no profile yet".
-    if (res.success) { setProfile(res.profile); setError(''); if (!res.profile) setTab('profile'); }
+    if (res.success) { setProfile(res.profile); setChase(res.chase || null); setError(''); if (!res.profile) setTab('profile'); }
     else { setProfile(undefined); setError(res.error); }
   }, [api]);
 
@@ -121,6 +122,15 @@ export default function ConnectPage() {
     const t = new URLSearchParams(window.location.search).get('tab');
     if (TABS.some((x) => x.id === t)) setTab(t);
   }, []);
+
+  // One ID for Hybrid and Connect (chase is null when the old Hybrid is on).
+  const needsId = Boolean(chase && !profile && !(chase.st === 'approved' && chase.on));
+  const switchedOff = Boolean(profile?.off);
+  const turnOn = async () => {
+    const res = await fetch('/api/hybrid/id/connect', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ on: true }) }).then((r) => r.json()).catch(() => null);
+    if (res?.ok) load();
+    else setError(res?.error?.message || 'Something went wrong. Please try again.');
+  };
 
   const verified = profile?.verification?.status === 'verified';
   const steps = [
@@ -179,6 +189,21 @@ export default function ConnectPage() {
             error
               ? <div className={styles.notice} role="alert">{error} <button type="button" className="tc-link" onClick={load}>Try again</button></div>
               : <p className={styles.muted}>Loading…</p>
+          ) : needsId || switchedOff ? (
+            <div className={styles.notice}>
+              {switchedOff || chase.st === 'approved' ? (
+                <>
+                  <p>Connect is off for your Chase ID. {switchedOff ? 'Nobody can see your profile.' : 'Turn it on to use the same ID here.'}</p>
+                  <button type="button" className="btn btn-accent" onClick={turnOn}>Turn on Connect</button>
+                </>
+              ) : (
+                <>
+                  <p>{chase.st === 'pending' ? 'The club is checking your Chase ID. You can use Connect as soon as it is approved.' : 'Connect and Hybrid use the same Chase ID: two photos and a live selfie, checked by the club.'}</p>
+                  <Link href="/hybrid/id" className="btn btn-accent">{chase.st === 'pending' ? 'See my ID' : 'Make my Chase ID'}</Link>
+                </>
+              )}
+              {error && <p role="alert">{error}</p>}
+            </div>
           ) : (
             <>
               <ol className={styles.steps} aria-label="Getting started">
@@ -192,7 +217,7 @@ export default function ConnectPage() {
                 ))}
               </nav>
               <div className={styles.panel}>
-                {tab === 'profile' && <ProfileTab profile={profile} setProfile={setProfile} userName={user.name} />}
+                {tab === 'profile' && <ProfileTab profile={profile} setProfile={setProfile} userName={chase?.name || user.name} chase={chase} />}
                 {tab === 'people' && profile && <PeopleTab goTo={setTab} />}
                 {tab === 'runs' && DATING_ENABLED && profile && <RunsTab verified={verified} goTo={setTab} />}
                 {tab === 'plans' && profile && <PlansTab verified={verified} profile={profile} goTo={setTab} />}

@@ -30,9 +30,9 @@ function Choices({ list, value, onPick, wrap = true }) {
   );
 }
 
-function Editor({ profile, onSaved, onCancel, fallbackName }) {
+function Editor({ profile, onSaved, onCancel, fallbackName, chase }) {
   const api = useConnectApi();
-  const [form, setForm] = useState(() => (profile ? { ...EMPTY, ...profile, quiz: profile.quiz || {} } : { ...EMPTY, name: fallbackName || '' }));
+  const [form, setForm] = useState(() => (profile ? { ...EMPTY, ...profile, quiz: profile.quiz || {} } : { ...EMPTY, name: fallbackName || '', dob: chase?.dob || '' }));
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,12 +74,12 @@ function Editor({ profile, onSaved, onCancel, fallbackName }) {
         <h3>About you</h3>
         <div className="form-group" {...inv('name')}>
           <label htmlFor="cp-name">First name *</label>
-          <input id="cp-name" className="input-field" maxLength={40} value={form.name} onChange={(e) => set('name', e.target.value)} />
+          <input id="cp-name" className="input-field" maxLength={40} value={form.name} onChange={(e) => set('name', e.target.value)} disabled={Boolean(!profile && chase?.dob)} />
           {err('name')}
         </div>
         <div className="form-group" {...inv('dob')}>
           <label htmlFor="cp-dob">Date of birth *</label>
-          <input id="cp-dob" className="input-field" type="date" max={latestDob()} value={form.dob} onChange={(e) => set('dob', e.target.value)} disabled={profile?.idCheck?.status === 'verified'} />
+          <input id="cp-dob" className="input-field" type="date" max={latestDob()} value={form.dob} onChange={(e) => set('dob', e.target.value)} disabled={profile?.idCheck?.status === 'verified' || Boolean(!profile && chase?.dob)} />
           <span className="field-hint">{profile?.idCheck?.status === 'verified' ? 'Confirmed by DigiLocker, so it can’t be changed.' : 'Only your age is shown. Connect is for 18+.'}</span>
           {err('dob')}
         </div>
@@ -242,7 +242,7 @@ function Photos({ profile, onChange }) {
   );
 }
 
-export default function ProfileTab({ profile, setProfile, userName }) {
+export default function ProfileTab({ profile, setProfile, userName, chase }) {
   const [editing, setEditing] = useState(!profile);
   const preview = useMemo(() => {
     if (!profile) return null;
@@ -266,7 +266,7 @@ export default function ProfileTab({ profile, setProfile, userName }) {
             <p>Takes about three minutes. Then add photos and get verified.</p>
           </div>
         )}
-        <Editor profile={profile} fallbackName={userName?.split(' ')[0]} onSaved={(p) => { setProfile(p); setEditing(false); }} onCancel={profile ? () => setEditing(false) : null} />
+        <Editor profile={profile} fallbackName={userName?.split(' ')[0]} chase={chase} onSaved={(p) => { setProfile(p); setEditing(false); }} onCancel={profile ? () => setEditing(false) : null} />
       </>
     );
   }

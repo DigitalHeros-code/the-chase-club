@@ -9,6 +9,7 @@ import { Sled } from './art';
 // It lives in the root layout, so it survives the page change, and it listens
 // for taps on any link instead of asking every link to know about it.
 const HYBRID = '/hybrid';
+const isHybrid = (path) => path === HYBRID || path.startsWith(`${HYBRID}/`);
 const MAX_COVER_MS = 6000; // never leave the screen covered if a page is slow
 const MAX_WAIT_MS = 1500; // how long the black screen may wait for the board to load
 
@@ -28,13 +29,13 @@ export default function HybridWipe() {
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       const here = window.location.pathname;
-      if ((url.pathname === HYBRID) === (here === HYBRID)) return;
+      if (isHybrid(url.pathname) === isHybrid(here)) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       e.preventDefault(); // next/link then leaves the navigation to us
       if (target.current) return;
       target.current = url.pathname + url.search + url.hash;
       router.prefetch(target.current);
-      setDir(url.pathname === HYBRID ? 'in' : 'out');
+      setDir(isHybrid(url.pathname) ? 'in' : 'out');
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

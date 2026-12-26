@@ -21,7 +21,7 @@ export function ThemeProvider({ children }) {
   // Phone browser bar colour. Next can rewrite the tag on navigation.
   useEffect(() => {
     const applied = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pathname === '/hybrid' ? '#0b0b0b' : THEME_COLORS[applied]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pathname?.startsWith('/hybrid') ? '#0b0b0b' : THEME_COLORS[applied]);
   }, [theme, pathname]);
 
   const toggleTheme = useCallback(() => {
