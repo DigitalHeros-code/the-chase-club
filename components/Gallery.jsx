@@ -4,20 +4,19 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Play, X } from 'lucide-react';
 
-// Short slow-motion loops cut from the club reel (public/assets/gallery/).
-// `at` is where that scene starts in the full reel, so tapping a tile
-// plays the reel, with sound, from that moment.
+// Short silent loops from the club's own shoots (public/assets/gallery/).
+// Tapping a tile opens the same moment full size (`<id>-full.mp4`).
 const CLIPS = [
-  { id: 'group', caption: 'The crew', at: 14.9 },
-  { id: 'warmup', caption: 'Dawn warm-up', at: 19.1 },
-  { id: 'games', caption: 'Park games', at: 24.3 },
-  { id: 'pushups', caption: 'Push-up challenge', at: 25.75 },
-  { id: 'hunt', caption: 'Treasure hunt', at: 28.3 },
-  { id: 'cafe', caption: 'Café after the run', at: 40.0 }
+  { id: 'run', caption: 'Sunday run' },
+  { id: 'hunt', caption: 'Treasure hunt' },
+  { id: 'tug', caption: 'Tug of war' },
+  { id: 'sled', caption: 'Sled push' },
+  { id: 'pushups', caption: 'Push-up challenge' },
+  { id: 'cafe', caption: 'Café after the run' }
 ];
 const REEL = '/assets/video/hero-club.mp4';
 
-function ReelPlayer({ start, onClose }) {
+function ReelPlayer({ clip, onClose }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -34,7 +33,6 @@ function ReelPlayer({ start, onClose }) {
   const onLoaded = () => {
     const v = ref.current;
     if (!v) return;
-    v.currentTime = start;
     v.play().catch(() => {});
   };
 
@@ -46,8 +44,9 @@ function ReelPlayer({ start, onClose }) {
       <video
         ref={ref}
         className="tc-reel-video"
-        src={REEL}
+        src={clip ? `/assets/gallery/${clip}-full.mp4` : REEL}
         controls
+        loop={Boolean(clip)}
         playsInline
         autoPlay
         onLoadedMetadata={onLoaded}
@@ -60,8 +59,9 @@ function ReelPlayer({ start, onClose }) {
 
 export default function Gallery() {
   const gridRef = useRef(null);
-  const [playingAt, setPlayingAt] = useState(null);
-  const closeReel = useCallback(() => setPlayingAt(null), []);
+  // null: closed. '': the full reel. Otherwise a clip's id.
+  const [playing, setPlaying] = useState(null);
+  const closeReel = useCallback(() => setPlaying(null), []);
 
   // Tiles only play while on screen (and not at all with reduced motion),
   // so phones don't decode six videos at once.
@@ -84,9 +84,9 @@ export default function Gallery() {
   return (
     <>
       <ul className="tc-clips" ref={gridRef}>
-        {CLIPS.map(({ id, caption, at }) => (
+        {CLIPS.map(({ id, caption }) => (
           <li key={id}>
-            <button type="button" className="tc-clip zoom" onClick={() => setPlayingAt(at)} aria-label={`Play: ${caption}`}>
+            <button type="button" className="tc-clip zoom" onClick={() => setPlaying(id)} aria-label={`Play: ${caption}`}>
               <video
                 src={`/assets/gallery/${id}.mp4`}
                 poster={`/assets/gallery/${id}.jpg`}
@@ -103,11 +103,11 @@ export default function Gallery() {
         ))}
       </ul>
 
-      <button type="button" className="tc-link tc-reel-btn" onClick={() => setPlayingAt(0)}>
+      <button type="button" className="tc-link tc-reel-btn" onClick={() => setPlaying('')}>
         <Play size={14} /> Watch the full reel
       </button>
 
-      {playingAt !== null && <ReelPlayer start={playingAt} onClose={closeReel} />}
+      {playing !== null && <ReelPlayer clip={playing} onClose={closeReel} />}
     </>
   );
 }

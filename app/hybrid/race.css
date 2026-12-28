@@ -177,7 +177,7 @@
 .hy .rh .gate { min-height: 0; height: auto; display: grid; align-items: end; background: #0b0b0c; }
 .hy .rh .gate::after { display: none; }
 .hy .rh .gate > .shot { position: relative; inset: auto; height: min(50svh, 440px); clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); overflow: hidden; }
-.hy .rh .gate > .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 62% 72%; animation: gate-in 380ms var(--move); }
+.hy .rh .gate > .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; animation: gate-in 380ms var(--move); }
 @keyframes gate-in { from { transform: translateX(6%); opacity: 0; } }
 .hy .rh .gate .in { padding-block: 22px 40px; }
 .hy .rh .gate h1 { font-size: clamp(7.5rem, 35vw, 15rem); line-height: 0.78; margin-left: -0.02em; color: #f5f5f0; }
@@ -185,7 +185,7 @@
 @media (min-width: 900px) {
   .hy .rh .gate { grid-template-columns: 45fr 55fr; align-items: stretch; min-height: min(calc(100svh - var(--appbar-h)), 780px); }
   .hy .rh .gate > .shot { grid-area: 1 / 2; height: auto; clip-path: polygon(15% 0, 100% 0, 100% 100%, 0 100%); }
-  .hy .rh .gate > .shot img { position: absolute; inset: 0; object-position: 60% 60%; }
+  .hy .rh .gate > .shot img { position: absolute; inset: 0; object-position: 60% 45%; }
   .hy .rh .gate .in { grid-area: 1 / 1; align-self: end; padding-block: 48px 64px; padding-right: 0; }
   .hy .rh .gate h1 { font-size: clamp(9rem, 17vw, 19rem); white-space: nowrap; }
 }

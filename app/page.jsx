@@ -35,15 +35,15 @@ const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee afte
 
 // Real club photos, one for each word of the headline.
 const BANNER = [
-  { src: '/assets/photo/group-run.webp', alt: 'Chase Club members running together on a tree-lined road' },
-  { src: '/assets/photo/highfive.webp', alt: 'Two members clasping hands on the games court' },
-  { src: '/assets/photo/crew-854.webp', alt: 'The Chase Club crew together in the park' }
+  { name: 'run-together', small: 640, big: 1000, alt: 'Chase Club members laughing as they run through the park' },
+  { name: 'help-up', small: 640, big: 1000, alt: 'A member pulling a friend up off the grass between games' },
+  { name: 'huddle', small: 760, big: 1400, alt: 'Six members huddled around a phone, solving a clue together' }
 ];
 
 const SUNDAY = [
-  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/photo/park-854.webp' },
-  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/photo/play-854.webp' },
-  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/photo/cups-640.webp' }
+  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/photo/park-run-800.webp' },
+  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/photo/tug-800.webp' },
+  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/photo/cafe-800.webp' }
 ];
 
 export default function HomePage() {
@@ -202,7 +202,7 @@ export default function HomePage() {
             <div className="banner-go">{heroCta}</div>
           </div>
           <div className="banner-photo">
-            {BANNER.map(({ src, alt }) => <div key={src} className="zoom"><img src={src} alt={alt} fetchpriority="high" /></div>)}
+            {BANNER.map(({ name, small, big, alt }) => <div key={name} className="zoom"><img src={`/assets/photo/${name}-${small}.webp`} srcSet={`/assets/photo/${name}-${small}.webp ${small}w, /assets/photo/${name}-${big}.webp ${big}w`} sizes={name === 'huddle' ? '(min-width: 900px) 44vw, 100vw' : '(min-width: 900px) 28vw, 50vw'} alt={alt} fetchpriority={name === 'huddle' ? 'high' : 'auto'} /></div>)}
             {nextRun && (
               <button type="button" className="banner-next" onClick={() => scrollToRun(nextRun.id)}>
                 <small>Next run</small> <b>{nextWhen.date}, {nextWhen.time}</b> <ArrowDown size={18} aria-hidden="true" />
@@ -329,14 +329,14 @@ export default function HomePage() {
         {/* ============ THE OTHER TWO WORLDS ============ */}
         <section className="doors" id="connect" aria-label="Hybrid and Connect">
           <div className="door door-hybrid">
-            <div className="door-pic"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+            <div className="door-pic"><img src="/assets/photo/sled-760.webp" srcSet="/assets/photo/sled-760.webp 760w, /assets/photo/sled-1300.webp 1300w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
             <div className="door-words"><h2>Hybrid</h2>
             <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
             <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
           </div>
           {CONNECT_ENABLED && (
             <div className="door door-connect">
-              <div className="door-pic"><img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+              <div className="door-pic"><img src="/assets/photo/chat-760.webp" srcSet="/assets/photo/chat-760.webp 760w, /assets/photo/chat-1300.webp 1300w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
               <div className="door-words"><h2>Connect</h2>
               <p>Find a running buddy. Verified members, 18+.</p>
               <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
@@ -382,7 +382,7 @@ export default function HomePage() {
         {/* ============ CLOSING ============ */}
         {!isAdmin && (
           <section className="tc-closing-card">
-            <img src="/assets/photo/warmup-854.webp" alt="The club warming up in a circle under the trees" loading="lazy" decoding="async" />
+            <img src="/assets/photo/crew-park-760.webp" srcSet="/assets/photo/crew-park-760.webp 760w, /assets/photo/crew-park-1500.webp 1500w" sizes="(min-width: 900px) 50vw, 100vw" alt="The Chase Club crew together in the park after a run" loading="lazy" decoding="async" />
             <div>
             <h2 className="tc-title" data-rise>See you <em>Sunday?</em></h2>
             {heroCta}
