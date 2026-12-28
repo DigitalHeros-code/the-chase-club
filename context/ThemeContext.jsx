@@ -4,14 +4,14 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { usePathname } from 'next/navigation';
 import { THEME_KEY, THEME_COLORS } from '../lib/theme';
 
-// Light (default) or dark, picked with the button in the header and
+// Dark (default) or light, picked with the button in the header and
 // remembered on this device. The inline script in app/layout.jsx applies the
 // saved choice before the first paint; this keeps React in step with it.
-const ThemeContext = createContext({ theme: 'light', toggleTheme: () => {} });
+const ThemeContext = createContext({ theme: 'dark', toggleTheme: () => {} });
 
 export function ThemeProvider({ children }) {
-  // Starts as light so the server and first client render match.
-  const [theme, setTheme] = useState('light');
+  // Starts as dark so the server and first client render match.
+  const [theme, setTheme] = useState('dark');
   const pathname = usePathname();
 
   useEffect(() => {

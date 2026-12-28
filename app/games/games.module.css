@@ -267,3 +267,13 @@
 .card[class*='tone_'] .title { font-family: var(--font-display); font-weight: 600; font-size: 32px; letter-spacing: 0; color: var(--ivory); }
 .card[class*='tone_'] .tagline { color: var(--gold); font-weight: 500; }
 .card[class*='tone_'] .factIcon { color: var(--gold); background: transparent; box-shadow: none; border: 1px solid var(--line); }
+
+/* Black and green theme (Dec 2026) */
+.card[class*='tone_'] { background: var(--bg-soft); border: 0; border-radius: 20px; }
+.card[class*='tone_'] .title { font-size: 44px; line-height: .95; text-transform: uppercase; }
+.card[class*='tone_'] .tagline { color: var(--text-main); font-size: 18px; margin-top: 8px; }
+.logo { display: none; }
+.tag { font-family: var(--font-body); font-size: 13px; letter-spacing: 0; }
+.facts { font-size: 15px; margin: 14px 0 8px; }
+.how { margin-bottom: 14px; border-top: 1px solid var(--line); }
+.how ol { display: grid; gap: 8px; padding: 0 0 8px 20px; font-size: 16px; line-height: 1.45; color: var(--text-muted); }

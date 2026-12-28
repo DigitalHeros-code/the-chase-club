@@ -582,7 +582,7 @@ export default function RacePage({ view, calendar }) {
   return (
     <>
       {login && <LoginPortal start={login} onComplete={() => setLogin(null)} onCancel={() => setLogin(null)} />}
-      <Navbar onOpenLogin={() => setLogin('login')} />
+      <Navbar onOpenLogin={() => setLogin('register')} />
       {id && <nav className="rh-tabs" aria-label="Hybrid"><div className="in">{tabs.map(([href, label, pages, n]) => <Link key={href} href={href} className={pages.includes(view.page) ? 'on' : ''} aria-current={pages.includes(view.page) ? 'page' : undefined}>{label}{n > 0 && <i aria-label={`${n} new`}>{n}</i>}</Link>)}</div></nav>}
       <main className="rh" aria-busy={own && !ready && !error}>
         {note && <div className="in" style={{ paddingTop: 14 }}><div className="note" role="status"><Link href={note.path} style={{ minWidth: 0 }}>{note.text}</Link><button type="button" className="bt t" onClick={async () => { await api('id/seen', 'POST', {}); reload(); }}>OK</button></div></div>}

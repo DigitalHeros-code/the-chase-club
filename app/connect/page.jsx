@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Heart, Users, ShieldCheck, BadgeCheck, LogIn, Phone, Trash2 } from 'lucide-react';
+import { BadgeCheck, LogIn, Phone, Trash2 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
@@ -27,11 +27,10 @@ const TABS = [
 
 // How it works, step by step, for someone deciding whether to sign up.
 const HOW_IT_WORKS = [
-  { title: 'Make a profile', body: 'First name, age, area, pace and a few photos. Your phone number and email are never shown.' },
-  { title: 'Get verified', body: 'Take a live selfie on your phone. Club Admin checks it against your photos before you can see people or join a plan.' },
-  { title: 'Say hello', body: 'See who else is on Connect and send a short note. If they accept, you can chat here. If not, nothing happens.' },
-  { title: 'Make plans with people', body: 'Post a small open plan for a run, walk or coffee, or ask to join someone else’s. The host chooses who comes.' },
-  ...(DATING_ENABLED ? [{ title: 'Dating is a separate track', body: 'When you register for a run, pick Just Run & Fun (no matching) or Run, Fun & Dating. Only dating-track runners get up to three suggestions from verified dating-track runners at the same run. Both say yes, you match. First meets are always in public.' }] : [])
+  { title: 'Make a profile', body: 'First name, age, area and photos. Your number and email stay hidden.' },
+  { title: 'Get verified', body: 'Take a live selfie. The club checks it.' },
+  { title: 'Say hello', body: 'You can chat once they accept.' },
+  ...(DATING_ENABLED ? [{ title: 'Dating is separate', body: 'Only if you pick it when you register for a run.' }] : [])
 ];
 
 const RULES = [
@@ -146,44 +145,26 @@ export default function ConnectPage() {
       <main>
         <div className="container">
           <header className="page-head">
-            <span className="eyebrow">Chase Club Connect</span>
-            <h1 className="page-title">Run. Meet. <em className={styles.em}>Make friends.</em></h1>
-            <p className="page-sub">Find a running buddy and new friends at club runs and in small open plans. Verified members only, public first meets.</p>
+            <h1 className="page-title">Find a <em>running buddy</em></h1>
+            <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
           </header>
 
           {(loading || !user) && (
             <>
-              <div className={styles.pillars}>
-                <div><ShieldCheck size={20} /><b>Safety first</b><span>18+, selfie-verified by Club Admin, public first meets, share-trip and SOS, report and block everywhere.</span></div>
-                <div><Users size={20} /><b>Run buddies &amp; open plans</b><span>Post a run, walk or coffee with 1–2 spots. People ask to join; you choose. The exact spot stays private.</span></div>
-                {DATING_ENABLED
-                  ? <div><Heart size={20} /><b>Dating, only if you opt in</b><span>A separate track you pick when you register for a run. If you don’t pick it, nobody is matched with you for a date.</span></div>
-                  : <div><Heart size={20} /><b>See who’s here</b><span>Browse verified members, say hello, and chat once they accept.</span></div>}
+              <ol className="tc-steps">
+                {HOW_IT_WORKS.map(({ title, body }, i) => (
+                  <li key={title}><span className="tc-step-num">{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
+                ))}
+              </ol>
+              {!loading && <button type="button" className={`btn btn-accent ${styles.join}`} onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join free</span></button>}
+              <div className="tc-folds">
+                <details className="tc-fold"><summary>How do you keep it safe?</summary><ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol></details>
+                <details className="tc-fold"><summary>What are the club rules?</summary><GroundRules site={site} heading={false} /></details>
               </div>
-
-              <section className={styles.block}>
-                <h3>How it works</h3>
-                <ol className={styles.rules}>
-                  {HOW_IT_WORKS.map(({ title, body }) => <li key={title}><b>{title}.</b> {body}</li>)}
-                </ol>
-              </section>
-              <section className={styles.block}>
-                <h3>How Connect stays safe</h3>
-                <ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol>
-              </section>
-              <section className={styles.block}>
-                <h3>Club ground rules</h3>
-                <GroundRules site={site} heading={false} />
-              </section>
-
             </>
           )}
 
-          {loading ? null : !user ? (
-            <>
-              <button type="button" className="btn btn-accent" onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join the club · Free</span></button>
-            </>
-          ) : isAdmin ? (
+          {loading || !user ? null : isAdmin ? (
             <div className={styles.notice}>You are signed in as Club Admin. Verifications and reports are in the <Link href="/admin#connect" className="tc-link">admin portal</Link>.</div>
           ) : profile === undefined ? (
             error

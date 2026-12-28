@@ -18,10 +18,9 @@ export default function Footer() {
     <footer className="tc-footer">
       <div className="container tc-footer-inner">
         <div>
-          <h2 className="tc-footer-title">The Chase Club · started by {site.founderName}</h2>
+          <h2 className="tc-footer-title">The Chase Club</h2>
           <p className="tc-footer-sub">
-            {site.area ? `Runs in ${site.area}. ` : 'Sunday runs in Delhi parks. '}
-            Gyms, venues, cafés and brands: <Link href="/partner">partner with us</Link>.
+            Sunday runs in {site.area || 'Delhi parks'}. Started by {site.founderName}.
           </p>
           {contact.length > 0 && (
             <p className="tc-footer-sub tc-footer-contact">
@@ -37,8 +36,8 @@ export default function Footer() {
         <nav className="tc-footer-links" aria-label="Footer">
           <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram @thechaseeclub</a>
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp group</a>
-          <Link href="/events?view=past">Run Log</Link>
-          <Link href="/partner">Partners</Link>
+          <Link href="/events?view=past">Past runs</Link>
+          <Link href="/partner">Partner with us</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>

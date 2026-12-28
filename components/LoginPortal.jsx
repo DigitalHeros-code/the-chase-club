@@ -23,7 +23,9 @@ function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginPortal({ onComplete, onCancel, start = 'login' }) {
+// Opens on sign-up, because the buttons say "Join free"; places that say
+// "Sign in" pass start="login".
+export default function LoginPortal({ onComplete, onCancel, start = 'register' }) {
   const { login, register, forgotPassword } = useAuth();
 
   const [tab, setTab] = useState(start); // login | register | forgot
@@ -178,10 +180,10 @@ export default function LoginPortal({ onComplete, onCancel, start = 'login' }) {
           <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : tab === 'forgot' ? 'Reset your password' : 'Join the crew'}</h2>
           <p className="sheet-sub">
             {tab === 'login'
-              ? 'Sign in to request a run.'
+              ? 'Sign in to your account.'
               : tab === 'forgot'
                 ? (forgotStep === 'email' ? 'We’ll email a 6-digit code to the Gmail you registered with.' : 'Enter the code from the email and pick a new password.')
-                : 'Free and instant. No approval needed to sign up.'}
+                : 'Free. Takes about a minute.'}
           </p>
         </div>
 

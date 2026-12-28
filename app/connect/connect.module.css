@@ -1,7 +1,7 @@
 /* Chase Club Connect: same Design Brief as the rest of the site — ink
    background, hairlines, ivory buttons, gold only for small accents. */
 
-.em { font-style: italic; color: var(--gold); }
+.join { margin: 20px 0 8px; }
 .muted { color: var(--text-muted); font-size: 0.88rem; line-height: 1.5; }
 .muted svg { vertical-align: -2px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
@@ -9,14 +9,6 @@
 .notice { padding: 12px 14px; border: 1px dashed var(--accent-line); border-radius: 14px; color: var(--text-main); font-size: 0.88rem; line-height: 1.5; margin: 10px 0; }
 .flash { padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--gold); font-weight: 600; margin-bottom: 12px; }
 .danger { border-color: var(--gold) !important; color: var(--gold) !important; }
-
-/* signed-out pillars */
-.pillars { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; margin: 8px 0 22px; }
-.pillars > div { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--bg-base); }
-.pillars svg { color: var(--gold); }
-.pillars b { font-family: var(--font-display); font-weight: 600; font-size: 22px; color: var(--ivory); }
-.pillars span { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; }
-@media (min-width: 900px) { .pillars { grid-template-columns: repeat(3, 1fr); } }
 
 /* steps + tabs */
 .steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 4px 0 14px; }
@@ -202,3 +194,4 @@
 .peopleGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 16px; align-items: start; }
 .filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .reportLink + .reportLink { margin-left: 18px; }
+.notice > :global(.btn) { margin-top: 12px; }

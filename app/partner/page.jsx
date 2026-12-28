@@ -15,16 +15,16 @@ import { placeName } from '../../lib/proof';
 // and run history (lib/proof.js), what a partnership can look like, and
 // how to get in touch. Every figure is counted, none is typed in.
 const IDEAS = [
-  { title: 'Host a run', body: 'Your park, turf, gym or rooftop as the start or finish. We bring the runners, the games and the run leads.' },
-  { title: 'Sponsor the treasure hunt', body: 'Put up the prize or the checkpoints. Teams race across the park to your name.' },
-  { title: 'Be the after-run café', body: 'Runners finish with coffee together. Be the place they walk into at 10 AM.' },
-  { title: 'Create with us', body: 'Photographers, DJs and creators: tell us what you need and what you’d deliver, and we agree it in writing first.' }
+  { title: 'Host a run', body: 'Your gym, turf, rooftop or park as start or finish.' },
+  { title: 'Sponsor a hunt', body: 'Put up the prize or the checkpoints.' },
+  { title: 'Be the café', body: 'Our runners come in for coffee at 10 AM.' },
+  { title: 'Create with us', body: 'Photographers, DJs and creators.' }
 ];
 
 const HOW = [
-  'Every runner registers on this site and is approved by Club Admin before getting the meet point.',
-  'Every runner accepts a safety waiver and gives an emergency contact number when they register.',
-  'We handle sign-ups, payments, approvals and the run plan, and a club run lead is on the ground.'
+  'Every runner is approved, accepts a safety waiver and gives an emergency contact.',
+  'We handle sign-ups, payments and the run plan.',
+  'A club run lead is on the ground.'
 ];
 
 function Split({ title, rows }) {
@@ -61,11 +61,9 @@ export default function PartnerPage() {
       <main className="tc-partner">
         <div className="container">
           <header className="page-head">
-            <span className="eyebrow">Partner with us</span>
-            <h1 className="page-title">Gyms, venues, cafés <em>and brands</em></h1>
+            <h1 className="page-title">Partner <em>with us</em></h1>
             <p className="page-sub">
-              The Chase Club gets people out on Sunday mornings to run, play GPS games in the park and have coffee together. Here is what we have done so far,
-              in numbers we count from our own sign-ups.
+              For gyms, venues, cafés and brands. We bring runners out on Sunday mornings in Delhi.
             </p>
           </header>
 
@@ -104,15 +102,13 @@ export default function PartnerPage() {
 
           <section className="tc-section tc-section-tight">
             <span className="tc-label">Ways to work together</span>
-            <ol className="tc-steps">
-              {IDEAS.map(({ title, body }, i) => (
+            <ul className="tc-steps plain">
+              {IDEAS.map(({ title, body }) => (
                 <li key={title}>
-                  <span className="tc-step-num">{String(i + 1).padStart(2, '0')}</span>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
+                  <div><h4>{title}</h4><p>{body}</p></div>
                 </li>
               ))}
-            </ol>
+            </ul>
           </section>
 
           <section className="tc-section tc-section-tight">
@@ -124,7 +120,7 @@ export default function PartnerPage() {
 
           <section className="tc-section tc-closing">
             <h2 className="tc-title">Let’s <em>talk</em></h2>
-            <p className="tc-body">Tell us who you are and what you have in mind, and we’ll come back with dates and the numbers from our latest runs.</p>
+            <p className="tc-body">Tell us what you have in mind. We’ll reply with dates and numbers.</p>
             <div className="tc-hero-actions">
               <a href={contactHref} target="_blank" rel="noopener noreferrer" className="btn btn-accent tc-hero-btn">
                 {site.whatsappLink ? 'Message us on WhatsApp' : 'DM us on Instagram'}

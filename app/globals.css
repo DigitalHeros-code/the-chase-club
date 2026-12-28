@@ -1,24 +1,21 @@
 /* =====================================================================
-   THE CHASE CLUB: design system (green and cream, Dec 2026)
+   THE CHASE CLUB: design system (black and green, Dec 2026)
    ---------------------------------------------------------------------
-   Cream pages, near-black text, bright green for actions, dark green for
-   links and numbers. One clean grotesque typeface, big tight headlines,
-   rounded cards. The look follows Envato's brand; the font is Host
-   Grotesk (free) because Envato's own PolySans is a paid font.
+   Black and charcoal, white text, one bright green. Headlines are tall,
+   slanted capitals like the sports font Breakdone (paid, on Envato); ours is
+   Saira Condensed Italic (free). Text is Host Grotesk.
    Phone first: most visitors arrive from Instagram.
 
-   Light is the default; the header button switches <html data-theme> to
-   "dark" (context/ThemeContext.jsx). Use the tokens below, not fixed
+   Dark is the default; the header button switches <html data-theme> to
+   "light" (context/ThemeContext.jsx). Use the tokens below, not fixed
    colours, so both themes work.
-   The --neu-* / --glass-* token names are kept because many rules use
-   them; they now describe flat hairline surfaces.
    ===================================================================== */
 
 :root {
   color-scheme: light;
 
-  --bg-base: #fbfaf5;
-  --bg-soft: #f0eee2;
+  --bg-base: #ffffff;
+  --bg-soft: #f3f3f3;
   --bg-surface: rgba(0, 0, 0, 0.025);
   --bg-card: transparent;
   --bg-card-hover: rgba(0, 0, 0, 0.035);
@@ -35,8 +32,8 @@
   --gold: #2b6a12;
   --gold-bright: #87e64b;
   --text-main: #191919;
-  --text-muted: #55584f;
-  --text-dim: #55584f;
+  --text-muted: #555555;
+  --text-dim: #555555;
   --ink: #191919;
   --ink-glow: transparent;
 
@@ -45,7 +42,7 @@
   --neu-edge: var(--line);
 
   --glass-bg: transparent;
-  --glass-bg-strong: rgba(251, 250, 245, 0.95);
+  --glass-bg-strong: rgba(255, 255, 255, 0.95);
   --glass-border: var(--line);
   --glass-edge: none;
   --sheet-bg: #ffffff;
@@ -57,7 +54,7 @@
 
   /* Gold: only for small labels, numbers, links and italic words. */
   --accent: #2b6a12;
-  --accent-2: #55584f;
+  --accent-2: #555555;
   --on-accent: #ffffff;
   --accent-soft: rgba(135, 230, 75, 0.2);
   --accent-line: rgba(43, 106, 18, 0.45);
@@ -68,49 +65,48 @@
   /* Main button: dark pill, white text */
   --btn-ink-top: #87e64b;
   --btn-ink-bot: #87e64b;
-  --btn-ink-text: #14210c;
+  --btn-ink-text: #191919;
   --btn-ink-hover: #76d639;
   --btn-ink-border: transparent;
   --btn-ink-gloss: transparent;
 
   --input-bg: rgba(0, 0, 0, 0.03);
-  --header-bg: rgba(251, 250, 245, 0.92);
-  --bar-bg: rgba(251, 250, 245, 0.96);
+  --header-bg: rgba(255, 255, 255, 0.94);
+  --bar-bg: rgba(255, 255, 255, 0.97);
   --panel-bg: #ffffff;
   --cell-bg: #ffffff;
   --track-bg: rgba(0, 0, 0, 0.08);
-  --clip-bg: #e4e1d2;
-  --poster-scrim: linear-gradient(180deg, rgba(240, 238, 226, 0.6), #f0eee2 70%);
+  --clip-bg: #e4e4e4;
+  --poster-scrim: linear-gradient(180deg, rgba(243, 243, 243, 0.6), #f3f3f3 70%);
   --hero-video-opacity: 0.2;
   --scrim-dark: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.68) 45%, rgba(255, 255, 255, 0.94) 100%);
   --dawn-glow: radial-gradient(110% 55% at 50% 112%, rgba(227, 183, 120, 0.3), transparent 65%);
 }
 
-/* Dark: the original Design Brief palette (near-black, ivory, gold). Only the
-   tokens that differ from light. */
+/* Dark, the default: only the tokens that differ from light. */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-base: #11140f;
-  --bg-soft: #1b2017;
+  --bg-base: #0d0d0d;
+  --bg-soft: #1a1a1a;
   --bg-surface: rgba(255, 255, 255, 0.025);
   --bg-card-hover: rgba(255, 255, 255, 0.03);
   --line: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(255, 255, 255, 0.22);
 
-  --ivory: #f6f5ee;
+  --ivory: #ffffff;
   --gold: #87e64b;
-  --text-main: #f6f5ee;
-  --text-muted: #acb1a4;
-  --text-dim: #acb1a4;
-  --ink: #f6f5ee;
+  --text-main: #ffffff;
+  --text-muted: #b8b8b8;
+  --text-dim: #b8b8b8;
+  --ink: #ffffff;
 
-  --glass-bg-strong: rgba(17, 20, 15, 0.94);
-  --sheet-bg: #1b2017;
+  --glass-bg-strong: rgba(13, 13, 13, 0.94);
+  --sheet-bg: #1a1a1a;
 
   --accent: #87e64b;
-  --accent-2: #acb1a4;
-  --on-accent: #14210c;
+  --accent-2: #b8b8b8;
+  --on-accent: #191919;
   --accent-soft: rgba(135, 230, 75, 0.12);
   --accent-line: rgba(135, 230, 75, 0.4);
   --success: #87e64b;
@@ -118,17 +114,17 @@
 
   --btn-ink-top: #87e64b;
   --btn-ink-bot: #87e64b;
-  --btn-ink-text: #14210c;
+  --btn-ink-text: #191919;
   --btn-ink-hover: #a0ef6c;
 
   --input-bg: rgba(255, 255, 255, 0.03);
-  --header-bg: rgba(17, 20, 15, 0.9);
-  --bar-bg: rgba(17, 20, 15, 0.95);
-  --panel-bg: #1b2017;
-  --cell-bg: rgba(17, 20, 15, 0.6);
+  --header-bg: rgba(13, 13, 13, 0.92);
+  --bar-bg: rgba(13, 13, 13, 0.96);
+  --panel-bg: #1a1a1a;
+  --cell-bg: #242424;
   --track-bg: rgba(255, 255, 255, 0.08);
-  --clip-bg: #232a1e;
-  --poster-scrim: linear-gradient(180deg, rgba(27, 32, 23, 0.55), #1b2017 70%);
+  --clip-bg: #242424;
+  --poster-scrim: linear-gradient(180deg, rgba(26, 26, 26, 0.55), #1a1a1a 70%);
   --hero-video-opacity: 0.25;
   --scrim-dark: linear-gradient(180deg, rgba(11, 12, 15, 0.85) 0%, rgba(11, 12, 15, 0.55) 45%, rgba(11, 12, 15, 0.9) 100%);
   --dawn-glow: radial-gradient(110% 55% at 50% 112%, rgba(227, 183, 120, 0.32), transparent 65%);
@@ -158,7 +154,8 @@
   --appbar-h: calc(64px + env(safe-area-inset-top));
   --tabbar-space: env(safe-area-inset-bottom);
 
-  --font-display: 'Host Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Saira', 'Arial Narrow', Impact, sans-serif;
+  --head-case: uppercase;
   --font-body: 'Host Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'Host Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -2734,66 +2731,174 @@ main { animation: pageIn 0.5s var(--ease) both; }
 }
 
 /* =====================================================================
-   GREEN AND CREAM (Dec 2026): what the tokens above cannot say.
+   BLACK AND GREEN (Dec 2026): what the tokens above cannot say.
    Hybrid keeps its own black and red, further down.
    ===================================================================== */
-h1, h2, h3, h4, .tc-title, .tc-hero-title, .page-title, .section-title, .ticket-title, .sheet-title, .reg-title, .brand-title, .tc-game-title, .tc-footer-title, .menu-name { font-weight: 600; letter-spacing: -0.03em; }
-.tc-hero-title { letter-spacing: -0.04em; }
-.tc-title em, .tc-hero-title em, .page-title em, h1 em, h2 em { font-style: normal; }
-.btn { font-size: 16px; font-weight: 600; border-radius: 14px; }
+h1, h2, h3, .tc-title, .tc-hero-title, .page-title, .section-title, .ticket-title, .sheet-title, .reg-title, .brand-title, .tc-game-title, .tc-footer-title, .menu-name, .tc-past-title, .tc-spot-title, .tc-row-when, .tc-wordmark { font-weight: 700; letter-spacing: 0.005em; text-transform: var(--head-case); }
+.tc-title em, .tc-hero-title em, .page-title em, h1 em, h2 em { font-style: normal; color: var(--gold); }
+.tc-title { font-size: 52px; line-height: 0.95; margin-top: 0; }
+.page-title { font-size: clamp(3.4rem, 15vw, 5.5rem); line-height: 0.92; margin: 0 0 10px; }
+.page-sub { font-size: 17px; }
+.section-title, .tc-footer-title { font-size: 40px; line-height: 1; }
+.ticket-title { font-size: 28px; line-height: 1; }
+.menu-name, .sheet-title, .reg-title { font-size: 34px; line-height: 1; }
+.reg-section h3 { font-size: 24px; line-height: 1; }
+.tc-body { font-size: 17px; margin-top: 12px; }
+.tc-sub { margin: 36px 0 0; font-size: 28px; line-height: 1; }
+.btn { font-size: 16px; font-weight: 700; border-radius: 999px; }
 @media (hover: hover) { .btn-primary:hover, .btn-accent:hover { background: var(--btn-ink-hover); } }
-.tc-link, .see-all, .tc-row-state { font-size: 15px; font-weight: 600; }
-.tc-more { text-decoration: underline; text-underline-offset: 4px; }
-.tc-label, .eyebrow { font-size: 14px; font-weight: 600; }
+.tc-link, .see-all, .tc-row-state { font-size: 16px; font-weight: 700; }
+.tc-link { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.tc-header .tc-link { text-decoration: none; }
+.tc-label, .eyebrow { font-size: 15px; font-weight: 600; }
 .input-field { border-radius: 12px; }
-.tc-wordmark { font-weight: 700; letter-spacing: -0.04em; font-size: 22px; }
+.tc-wordmark { font-size: 27px; }
 .tc-header { border-bottom: 1px solid var(--line); }
-@media (max-width: 480px) { .tc-wordmark { font-size: 20px; } .tc-header-cta { font-size: 15px; } }
+@media (max-width: 480px) { .tc-wordmark { font-size: 25px; } .tc-header-cta { font-size: 15px; } }
+.tc-head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.tc-head-row .tc-link { flex-shrink: 0; min-height: 40px; }
 
-/* hero: a dark green panel in both themes */
+/* hero: video under black, in both themes */
 .tc-hero {
-  --ivory: #fbfaf5; --text-main: #fbfaf5; --text-muted: #d5e0cc; --gold: #87e64b; --line: rgba(255, 255, 255, 0.2);
-  --hero-video-opacity: 0.45;
-  --scrim-dark: linear-gradient(90deg, rgba(16, 46, 5, 0.9), rgba(16, 46, 5, 0.25)), linear-gradient(0deg, #102e05 4%, rgba(16, 46, 5, 0) 60%);
-  background: #102e05;
-  margin: 12px 12px 0;
-  border-radius: 28px;
+  --ivory: #ffffff; --text-main: #ffffff; --text-muted: #e2e2e2; --gold: #87e64b; --line: rgba(255, 255, 255, 0.2);
+  --hero-video-opacity: 0.75;
+  --scrim-dark: linear-gradient(0deg, #0d0d0d 2%, rgba(13, 13, 13, 0.72) 45%, rgba(13, 13, 13, 0.25) 100%);
+  background: #0d0d0d;
 }
 .tc-hero::after { display: none; }
-.tc-hero .hero-media-video { filter: none; }
-.tc-hero-sub, .tc-next { font-size: 17px; }
+.tc-hero-title { font-size: clamp(76px, 23vw, 104px); line-height: 0.88; letter-spacing: 0; margin: 10px 0 18px; }
+.tc-hero-sub { font-size: 18px; line-height: 1.5; max-width: 420px; }
+.tc-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 24px; }
+.tc-hero-btn { min-width: 170px; }
+.tc-hero-next { color: #ffffff; }
 
-/* lists become cards */
-.tc-rows, .tc-games { border-top: 0; display: grid; gap: 12px; }
-.tc-row { background: var(--bg-soft); border-bottom: 0; border-radius: var(--radius-lg); padding: 20px 20px 14px; }
-.tc-row-when { font-weight: 600; letter-spacing: -0.02em; }
-.tc-game { background: var(--bg-soft); border: 0; border-radius: var(--radius-lg); padding: 22px 20px 14px; }
-.tc-game-title { font-size: 28px; }
-.tc-steps > li { background: var(--bg-soft); border-radius: var(--radius-lg); padding: 22px 20px; }
-.tc-steps { gap: 12px; }
-.tc-step-num { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: #87e64b; color: #14210c; font-size: 20px; font-weight: 700; }
-.tc-steps h3 { font-size: 18px; font-weight: 600; }
-.tc-crew-item { border-radius: var(--radius-lg); }
-.tc-faq { border-top: 0; display: grid; gap: 10px; }
-.tc-faq > div { background: var(--bg-soft); border-bottom: 0; border-radius: var(--radius-lg); padding: 20px; }
-.tc-faq dt { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.tc-faq dd { font-size: 15px; }
-.tc-hunt { background: var(--bg-soft); border-radius: 28px; padding-block: 36px; }
+/* next run */
+.tc-anchor { scroll-margin-top: calc(var(--appbar-h) + 16px); }
+.tc-spot { margin-top: 20px; background: var(--bg-soft); border: 0; border-radius: 20px; }
+.tc-spot-badge { font-size: 14px; }
+.tc-spot-kind { font-size: 14px; }
+.tc-spot-title { font-size: 44px; line-height: 0.95; }
+.tc-spot-facts { grid-template-columns: 1fr 1fr; gap: 8px; border: 0; }
+.tc-spot-facts > div { display: block; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--cell-bg); }
+.tc-spot-facts dt { font-size: 14px; color: var(--text-muted); padding: 0; }
+.tc-spot-facts dd { font-size: 17px; font-weight: 700; line-height: 1.3; margin-top: 2px; }
+.tc-spot-facts small { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.tc-countdown { margin-top: 8px; }
+.tc-countdown-cell { border: 0; border-radius: 12px; }
+.tc-countdown-num { font-size: 40px; }
+.tc-countdown-label { font-size: 13px; margin-top: 2px; }
+.tc-rows { border-top: 0; display: grid; gap: 12px; }
+.tc-row { background: var(--bg-soft); border-bottom: 0; border-radius: 16px; padding: 18px 18px 10px; }
+.tc-row-when { font-size: 30px; line-height: 1; }
+.tc-row-meta { font-size: 16px; }
+.tc-empty { border: 0; border-radius: 16px; background: var(--bg-soft); padding: 22px 20px; margin-top: 20px; }
+.tc-empty p { font-size: 17px; }
+.tc-empty b { color: var(--ivory); }
+.tc-empty-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
-/* footer: dark green, like the hero */
-.tc-footer { --ivory: #fbfaf5; --text-main: #fbfaf5; --text-muted: #c9d6bf; --gold: #87e64b; background: #102e05; margin-top: var(--section-gap); padding-top: 48px; }
-.tc-footer-title { font-size: 34px; }
+/* numbered steps */
+.tc-steps { gap: 8px; margin-top: 16px; padding: 0; }
+.tc-steps > li { display: flex; align-items: center; gap: 16px; background: var(--bg-soft); border-radius: 16px; padding: 14px 16px; }
+.tc-step-num { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: #87e64b; color: #191919; font-size: 28px; font-weight: 700; }
+.tc-steps h4 { font-size: 18px; font-weight: 700; font-family: var(--font-body); line-height: 1.3; color: var(--ivory); letter-spacing: 0; }
+.tc-steps p { font-size: 16px; margin: 0; }
+
+/* your Sunday: three photos, three lines */
+.tc-day { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
+.tc-day li { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; aspect-ratio: 16 / 9; display: flex; align-items: flex-end; padding: 16px 18px; background: #242424; }
+.tc-day img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.tc-day li::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.55) 45%, transparent 85%); }
+.tc-day h3 { font-size: 44px; line-height: 0.95; color: #87e64b; }
+.tc-day p { font-size: 17px; color: #ffffff; }
+
+/* games, Hybrid and Connect */
+.tc-games, .tc-more-cards { list-style: none; padding: 0; margin: 20px 0 0; border-top: 0; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.tc-game, .tc-more-cards li { display: flex; flex-direction: column; background: var(--bg-soft); border: 0; border-radius: 16px; padding: 18px 16px 8px; }
+.tc-game-title, .tc-more-cards h3 { font-size: 30px; line-height: 0.95; margin: 0; color: var(--ivory); }
+.tc-game-desc, .tc-more-cards p { font-size: 16px; line-height: 1.4; margin-top: 8px; color: var(--text-muted); }
+.tc-game-prize { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--gold); }
+.tc-game-actions, .tc-more-cards .tc-link { margin-top: auto; padding-top: 6px; }
+.tc-more-cards .tc-link { align-self: flex-start; }
+
+/* numbers, photos, past runs */
+.tc-proof-list { margin-top: 16px; border: 0; display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.tc-proof-list > div, .tc-proof-list > div:nth-child(n) { padding: 0; border: 0; }
+.tc-proof-list dt { font-size: 48px; color: var(--gold); }
+.tc-proof-list dd { font-size: 15px; margin-top: 0; }
+.tc-clip, .tc-past-card, .tc-insta-card { border-radius: 16px; }
+.tc-past-card { border: 0; background: var(--bg-soft); }
+.tc-past-media.tone-a, .tc-past-media.tone-b, .tc-past-media.tone-c { background: #242424; }
+.tc-past-num { color: #87e64b; }
+.tc-past-title { font-size: 26px; line-height: 1; margin-top: 0; }
+.tc-past-place, .tc-past-count { font-size: 15px; }
+.tc-insta-card { background: var(--bg-soft); }
+.tc-partner-title { text-transform: var(--head-case); font-size: 26px; line-height: 1.05; }
+/* long text stays in the plain text font */
+.tc-quotes blockquote, .tc-story p { font-family: var(--font-body); font-weight: 500; font-size: 18px; line-height: 1.55; }
+/* admin: the narrow font needs more size to stay easy to read */
+.admin-card h2, .admin-runs h2 { font-size: 32px; line-height: 1; }
+.admin-runs .event-row-main h3 { font-size: 26px; line-height: 1.05; }
+.admin-glance b { font-size: 24px; }
+.admin-head .page-title { font-size: 44px !important; }
+.tc-partner-date, .tc-partner-meta { font-size: 15px; }
+.tc-home > .tc-section:last-child { padding-bottom: 0; }
+
+/* folds: a question or a heading, the rest on tap */
+.tc-folds { display: grid; gap: 8px; margin-top: 20px; }
+.tc-folds > .tc-fold { background: var(--bg-soft); border-radius: 16px; padding: 0 18px; align-self: start; }
+.tc-fold > summary { position: relative; display: flex; align-items: center; min-height: 56px; padding: 10px 36px 10px 0; list-style: none; cursor: pointer; font-size: 17px; font-weight: 700; line-height: 1.3; color: var(--ivory); }
+.tc-fold > summary::-webkit-details-marker { display: none; }
+.tc-fold > summary::after { content: '+'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 28px; font-weight: 400; line-height: 1; color: var(--gold); }
+.tc-fold[open] > summary::after { content: '\2212'; }
+.tc-fold > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.tc-folds > .tc-fold > p, .tc-folds > .tc-fold > ol, .tc-folds > .tc-fold > div { padding-bottom: 18px; }
+.tc-fold > p { font-size: 16px; line-height: 1.55; color: var(--text-muted); }
+.tc-fold .tc-rules-list { margin-top: 0; }
+.tc-spot-plan { margin-top: 16px; border-top: 1px solid var(--line); }
+.tc-timeline-title { font-size: 17px; }
+.tc-timeline-detail, .tc-timeline-time { font-size: 15px; }
+.tc-spot-desc { font-size: 16px; }
+.ticket-more { border-top: 1px solid var(--line); margin-bottom: 8px; }
+.ticket-more > summary { min-height: 48px; font-size: 16px; }
+.ticket-more .ticket-desc { white-space: pre-line; }
+
+/* run cards */
+.ticket { border-radius: 20px; background: var(--bg-soft); border: 0; }
+.ticket-meta { font-size: 16px; }
+.ticket-meta svg { margin-top: 5px; color: var(--gold); }
+.ticket-tag, .ticket-status, .stub-mon, .stub-yr, .stub-num { font-size: 13px; }
+.stub-day { font-family: var(--font-display); font-size: 42px; }
+.chip-sm { font-size: 14px; }
+
+/* closing + footer */
+.tc-closing-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 20px; padding: 120px 22px 26px; background: #0d0d0d; --ivory: #ffffff; --gold: #87e64b; }
+.tc-closing-card img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.tc-closing-card::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.5) 60%, rgba(0, 0, 0, 0.15)); }
+.tc-closing-card .btn { margin-top: 18px; }
+.tc-footer { --ivory: #ffffff; --text-main: #ffffff; --text-muted: #c4c4c4; --gold: #87e64b; background: #000000; margin-top: var(--section-gap); padding-top: 40px; }
+.tc-footer-sub, .tc-footer-links a { font-size: 16px; }
 .tc-tab.hybrid .tc-tab-label { letter-spacing: 0.6px; }
+
 @media (min-width: 900px) {
-  .tc-header-nav a { font-size: 15px; font-weight: 600; }
-  .tc-hero { margin: 16px 24px 0; border-radius: 36px; }
+  .tc-title { font-size: 76px; }
+  .tc-header-nav a { font-size: 16px; font-weight: 600; }
+  .tc-hero-title { font-size: clamp(120px, 13vw, 176px); }
+  .tc-hero-sub { font-size: 20px; max-width: 480px; }
+  .tc-spot-title { font-size: 60px; }
+  .tc-spot-facts { grid-template-columns: repeat(4, 1fr); }
   .tc-row { padding: 18px 24px; }
-  .tc-games { grid-template-columns: 1fr 1fr; gap: 14px; }
-  .tc-game { padding: 28px 26px 20px; border: 0; }
-  .tc-steps > li { padding: 28px 26px; }
-  .tc-steps { gap: 14px; }
-  .tc-faq { grid-template-columns: 1fr 1fr; gap: 14px; }
-  .tc-faq > div { padding: 24px 26px; }
+  .tc-steps, .tc-day { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tc-steps.plain { grid-template-columns: repeat(4, 1fr); }
+  .tc-steps > li { padding: 20px; }
+  .tc-day li { aspect-ratio: 4 / 3; padding: 22px 24px; }
+  .tc-day h3 { font-size: 60px; }
+  .tc-games { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .tc-game, .tc-more-cards li { padding: 24px 22px 12px; }
+  .tc-game-title, .tc-more-cards h3 { font-size: 38px; }
+  .tc-more-cards { gap: 14px; }
+  .tc-folds { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tc-proof-list dt { font-size: 64px; }
+  .tc-closing-card { padding: 220px 44px 44px; }
 }
 
 /* =====================================================================
@@ -2804,6 +2909,7 @@ h1, h2, h3, h4, .tc-title, .tc-hero-title, .page-title, .section-title, .ticket-
 :root:has(.hy) {
   color-scheme: dark;
   --font-display: 'Anton', Impact, sans-serif;
+  --head-case: none;
   --font-body: 'Archivo', Arial, sans-serif;
   --bg-base: #0b0b0b;
   --bg-soft: #181716;
@@ -2885,6 +2991,6 @@ h1, h2, h3, h4, .tc-title, .tc-hero-title, .page-title, .section-title, .ticket-
 
 /* Moving between the club side and Hybrid (components/hybrid/HybridWipe.jsx) */
 .hy-wipe { position: fixed; inset: 0; z-index: 2000; background: #0b0b0b; transform: translateX(calc(-100% - 460px)); }
-.hy-wipe.out { background: #fbfaf5; transform: translateX(100%); }
-[data-theme="dark"] .hy-wipe.out { background: #11140f; }
+.hy-wipe.out { background: #ffffff; transform: translateX(100%); }
+[data-theme="dark"] .hy-wipe.out { background: #0d0d0d; }
 .hy-wipe svg { position: absolute; left: 100%; bottom: 16vh; height: min(46vh, 320px); margin-left: -14px; }

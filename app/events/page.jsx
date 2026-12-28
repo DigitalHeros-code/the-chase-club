@@ -17,7 +17,7 @@ function matches(evt, q) {
 }
 
 export default function DiscoverEventsPage() {
-  const { upcomingRuns, pastRuns, stats } = useEvents();
+  const { upcomingRuns, pastRuns } = useEvents();
   const { user, loading: authLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [view, setView] = useState('upcoming');
@@ -72,7 +72,7 @@ export default function DiscoverEventsPage() {
 
   const tabs = [
     { key: 'upcoming', label: `Upcoming · ${upcomingRuns.length}` },
-    { key: 'past', label: `Run Log · ${pastRuns.length}` }
+    { key: 'past', label: `Past · ${pastRuns.length}` }
   ];
 
   const emptyState = (title, body) => (
@@ -89,14 +89,14 @@ export default function DiscoverEventsPage() {
   return (
     <>
       {showLoginPortal && (
-        <LoginPortal onComplete={() => setShowLoginPortal(false)} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
+        <LoginPortal start={showLoginPortal === 'login' ? 'login' : 'register'} onComplete={() => setShowLoginPortal(false)} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
       )}
 
       {registerRun && (
         <RunRegisterModal
           run={registerRun}
           onClose={() => setRegisterRunId(null)}
-          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal(true); }}
+          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal('login'); }}
         />
       )}
 
@@ -105,13 +105,8 @@ export default function DiscoverEventsPage() {
       <main>
         <div className="container">
           <header className="page-head">
-            <span className="eyebrow">Sunday runs · Delhi parks</span>
-            <h1 className="page-title">Club Runs</h1>
-            <p className="page-sub">
-              {stats.runsHosted > 0
-                ? `${stats.runsHosted} run${stats.runsHosted === 1 ? '' : 's'} hosted so far. See what's next and register, or look back at every run.`
-                : "See what's next on the calendar."}
-            </p>
+            <h1 className="page-title">Club <em>runs</em></h1>
+            <p className="page-sub">{view === 'past' ? 'Where we have been and what we did.' : 'Sunday mornings in Delhi parks. Pick one and register.'}</p>
           </header>
 
           <div className="toolbar-sticky glass-panel">
@@ -119,7 +114,7 @@ export default function DiscoverEventsPage() {
               <Search size={18} />
               <input
                 type="search"
-                placeholder="Search venue, distance, format…"
+                placeholder="Search runs"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="input-field"
@@ -158,7 +153,7 @@ export default function DiscoverEventsPage() {
           <section style={{ paddingBottom: 20 }}>
             {view === 'past' ? (
               past.length === 0
-                ? emptyState(searchQuery ? 'No Matching Runs' : 'No Runs Logged Yet', searchQuery ? `No past runs match "${searchQuery}".` : 'Runs appear here once they have happened.')
+                ? emptyState(searchQuery ? 'No matching runs' : 'No past runs yet', searchQuery ? `No past runs match "${searchQuery}".` : 'Runs appear here once they have happened.')
                 : (
                   <div className="run-list">
                     {past.map((evt) => <RunCard key={evt.id} evt={evt} past />)}
@@ -166,8 +161,8 @@ export default function DiscoverEventsPage() {
                 )
             ) : upcoming.length === 0 ? (
               emptyState(
-                searchQuery ? 'No Matching Runs' : 'Next Run To Be Announced',
-                searchQuery ? `No upcoming runs match "${searchQuery}".` : 'Follow @thechaseeclub on Instagram. New runs show up here as soon as they are announced.'
+                searchQuery ? 'No matching runs' : 'Date coming soon',
+                searchQuery ? `No upcoming runs match "${searchQuery}".` : 'New runs show here and on Instagram first.'
               )
             ) : (
               <div className="run-list">

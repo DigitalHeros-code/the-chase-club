@@ -44,7 +44,7 @@ export default function Navbar({ onOpenLogin, nameNote }) {
   const pages = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/events', label: 'Runs', icon: CalendarDays },
-    { href: '/events?view=past', label: 'Run Log', icon: History },
+    { href: '/events?view=past', label: 'Past runs', icon: History },
     { href: '/games', label: 'Games', icon: Gamepad2 },
     { href: '/hybrid', label: 'Hybrid', icon: Dumbbell },
     ...(CONNECT_ENABLED ? [{ href: '/connect', label: 'Connect', icon: Heart }] : [])

@@ -24,7 +24,7 @@ export default function LoginPage() {
     <>
       <Navbar onOpenLogin={() => {}} />
       <main style={{ minHeight: '60vh' }} />
-      <LoginPortal onComplete={handleComplete} onCancel={handleCancel} />
+      <LoginPortal start="login" onComplete={handleComplete} onCancel={handleCancel} />
     </>
   );
 }

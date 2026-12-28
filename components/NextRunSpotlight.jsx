@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Lock, MapPin } from 'lucide-react';
 import { formatPrice, formatClock, runWhen, runStartMs, runPosters, isTreasureHunt, planFromDescription } from '../lib/runs';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -47,13 +46,12 @@ export default function NextRunSpotlight({ run, action }) {
   const lastTimed = [...plan].reverse().find((st) => st.time);
   const ends = run.endTime ? formatClock(run.endTime) : lastTimed ? `${lastTimed.time.trim()} · ${lastTimed.title}` : '';
   const where = run.venue || run.area || '';
-  // Everything a first-timer needs to say yes, in one block.
+  // The four things a first-timer needs. Everything else is in the fold.
   const facts = [
-    { k: 'Starts', v: [date, time].filter(Boolean).join(', ') },
-    ends && { k: run.endTime ? 'Ends' : 'Last on the plan', v: ends },
-    { k: 'Where', v: where ? `${where}${run.venue ? '' : ' · exact meet point after approval'}` : 'Shared once you are approved' },
-    run.distance && { k: 'Distance', v: `${run.distance} · walk, jog or run` },
-    { k: 'Price', v: run.included ? `${price} · ${run.included}` : price }
+    { k: 'When', v: [date, time].filter(Boolean).join(', ') },
+    { k: 'Where', v: where || 'Delhi', note: run.venue ? '' : 'Exact spot after approval' },
+    run.distance && { k: 'Distance', v: run.distance },
+    { k: 'Price', v: price, note: run.included || '' }
   ].filter(Boolean);
   const fill = taken !== null ? Math.min(100, Math.round((taken / run.spots) * 100)) : null;
 
@@ -62,15 +60,15 @@ export default function NextRunSpotlight({ run, action }) {
       {poster && <img className="tc-spot-bg" src={poster} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
       <div className="tc-spot-inner">
         <div className="tc-spot-top">
-          <span className="tc-spot-badge"><span className="tc-spot-dot" />{live ? 'Happening now' : 'Next run'}</span>
-          <span className="tc-spot-kind">{kind}</span>
+          <span className="tc-spot-badge"><span className="tc-spot-dot" />{live ? 'Happening now' : kind}</span>
+          {ends && !live && <span className="tc-spot-kind">{run.endTime ? `Ends ${ends}` : `Until about ${ends.split(' · ')[0]}`}</span>}
         </div>
 
         <h3 className="tc-spot-title">{run.title}</h3>
 
         <dl className="tc-spot-facts">
-          {facts.map(({ k, v }) => (
-            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          {facts.map(({ k, v, note }) => (
+            <div key={k}><dt>{k}</dt><dd>{v}{note && <small>{note}</small>}</dd></div>
           ))}
         </dl>
 
@@ -85,9 +83,11 @@ export default function NextRunSpotlight({ run, action }) {
           </div>
         )}
 
+        {action && <div className="tc-spot-action">{action}</div>}
+
         {(plan.length > 0 || blurb) && (
-          <div className="tc-spot-plan">
-            <span className="tc-label">What's going to happen</span>
+          <details className="tc-spot-plan tc-fold">
+            <summary>The plan</summary>
             {plan.length > 0 && (
               <ol className="tc-timeline">
                 {plan.map((step, i) => (
@@ -103,14 +103,8 @@ export default function NextRunSpotlight({ run, action }) {
               </ol>
             )}
             {blurb && <p className="tc-spot-desc">{blurb}</p>}
-          </div>
+          </details>
         )}
-
-        <p className="tc-spot-where">
-          {run.venue
-            ? <><MapPin size={14} /> {run.venue}</>
-            : <><Lock size={14} /> Exact meet point unlocks once you are approved</>}
-        </p>
 
         {fill !== null && (
           <div className="tc-spots">
@@ -122,7 +116,6 @@ export default function NextRunSpotlight({ run, action }) {
         )}
         {fill === null && run.full && <p className="tc-spots tc-spots-text">This run is full</p>}
 
-        {action && <div className="tc-spot-action">{action}</div>}
       </div>
     </article>
   );

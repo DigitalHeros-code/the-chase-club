@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ArrowDown } from 'lucide-react';
 import Navbar, { INSTAGRAM_URL, WHATSAPP_URL } from '../components/Navbar';
 import Footer from '../components/Footer';
 import LoginPortal from '../components/LoginPortal';
@@ -13,7 +14,7 @@ import NextRunSpotlight from '../components/NextRunSpotlight';
 import PastRunsStrip from '../components/PastRunsStrip';
 import Gallery from '../components/Gallery';
 import InstagramFeed from '../components/InstagramFeed';
-import ProofStrip from '../components/ProofStrip';
+import ProofStrip, { proofItems } from '../components/ProofStrip';
 import Testimonials from '../components/Testimonials';
 import GroundRules from '../components/GroundRules';
 import { useEvents } from '../context/EventContext';
@@ -22,20 +23,18 @@ import { useSiteData } from '../context/SiteDataContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
 import { GAMES } from '../lib/clubGames';
 import { buildFaq } from '../lib/faq';
-import { CONNECT_ENABLED, DATING_ENABLED } from '../lib/connect';
+import { CONNECT_ENABLED } from '../lib/connect';
 
 const STEPS = [
-  { title: 'Pick a run', body: 'Fill in a short form. No account or password needed.' },
-  { title: 'Get approved', body: 'Club Admin checks every registration.' },
-  { title: 'Show up', body: 'We email you the meet point, timings and map once you are approved.' }
+  { title: 'Pick a run', body: 'Fill a short form.' },
+  { title: 'Get approved', body: 'We check every sign-up.' },
+  { title: 'Show up', body: 'We email you the meet point.' }
 ];
 
-// Photos from past runs (public/assets/crew/). A tile with no `src` shows
-// a dawn gradient instead.
-const CREW = [
-  { caption: 'The treasure hunt crew', src: '/assets/crew/group.jpg', tone: 'a' },
-  { caption: 'Checkpoints set in the hunt app', src: '/assets/crew/hunt-app.jpg', tone: 'b' },
-  { caption: 'Briefing at the start line', src: '/assets/crew/hunt-briefing.jpg', tone: 'c' }
+const SUNDAY = [
+  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/gallery/warmup.jpg' },
+  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/crew/hunt-briefing.jpg' },
+  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/gallery/cafe.jpg' }
 ];
 
 export default function HomePage() {
@@ -116,13 +115,11 @@ export default function HomePage() {
   const nextHunt = upcomingRuns.find((e) => isTreasureHunt(e)) || null;
   const nextWhen = nextRun ? runWhen(nextRun) : null;
   const nextPrice = nextRun ? formatPrice(nextRun) || 'Free' : '';
-  const nextSpots = nextRun && !nextRun.full && nextRun.spotsLeft > 0 ? `${nextRun.spotsLeft} spots left` : '';
   const nextOpen = nextRun && !nextRun.full && !nextRun.request && nextRun.locked;
 
   const scrollToRun = (id) => document.getElementById(id ? `run-${id}` : 'upcoming')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-  // One primary call to action, repeated down the page: "Join the club ·
-  // Free". For a guest it signs them up and, when a run is open, goes
+  // One primary call to action, repeated down the page: "Join free". For a guest it signs them up and, when a run is open, goes
   // straight on to that run's registration.
   const joinClub = () => {
     if (nextOpen) setPendingRunId(nextRun.id);
@@ -130,7 +127,7 @@ export default function HomePage() {
   };
   const joinButton = (
     <button type="button" className="btn btn-accent tc-hero-btn" onClick={joinClub}>
-      Join the club · Free
+      Join free
     </button>
   );
 
@@ -174,18 +171,25 @@ export default function HomePage() {
 
   const huntEntry = site.huntEntry || (nextHunt ? formatPrice(nextHunt) : '');
   const runsHeld = proof?.runsHeld || pastRuns.length;
+  // The heading already says how many runs; one number alone is left out.
+  const numbers = proof ? { ...proof, runsHeld: 0 } : null;
+  // The next run's own row appears under the big card only when it has
+  // something the card does not say: pending, approved, run pass, full.
+  const nextHasState = nextRun && (nextRun.request || nextRun.full || !nextRun.locked);
+  const rows = upcomingRuns.filter((e) => e !== nextRun || nextHasState);
+  const huntLine = [site.huntPrize && `Win ${site.huntPrize}`, huntEntry && `Entry ${huntEntry}`].filter(Boolean).join(' · ');
 
   return (
     <>
       {showLoginPortal && (
-        <LoginPortal onComplete={handleLoginComplete} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
+        <LoginPortal start={showLoginPortal === 'login' ? 'login' : 'register'} onComplete={handleLoginComplete} onCancel={() => { setPendingRunId(null); setShowLoginPortal(false); }} />
       )}
 
       {registerRun && (
         <RunRegisterModal
           run={registerRun}
           onClose={() => setRegisterRunId(null)}
-          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal(true); }}
+          onSignIn={() => { setPendingRunId(registerRun.id); setRegisterRunId(null); setShowLoginPortal('login'); }}
         />
       )}
 
@@ -193,7 +197,7 @@ export default function HomePage() {
 
       {isAdmin && (
         <div className="container tc-admin-line">
-          <span>Signed in as Club Admin · edits sync live</span>
+          <span>Signed in as Club Admin</span>
           <span className="tc-admin-links">
             <Link href="/admin" className="tc-link">Admin panel</Link>
             <button type="button" className="tc-link tc-link-muted" onClick={logout}>Sign out</button>
@@ -202,78 +206,109 @@ export default function HomePage() {
       )}
 
       <main className="tc-home">
-        {/* ============ HERO ============ */}
+        {/* ============ WHAT THIS IS ============ */}
         <section className="tc-hero">
           <HeroVideo />
           <div className="container tc-hero-inner">
-            <span className="tc-label">Sunday mornings · {site.area || 'Delhi parks'}</span>
-            <h1 className="tc-hero-title">
-              Your Sunday crew<br /><em>in Delhi.</em>
-            </h1>
-            <p className="tc-hero-sub">
-              Walk, jog or run 3 to 6 km, then GPS chase games, a treasure hunt and coffee together. Come solo, leave with friends.
-            </p>
+            <span className="tc-label">Delhi · Sunday mornings</span>
+            <h1 className="tc-hero-title">Run. Play.<br /><em>Make friends.</em></h1>
+            <p className="tc-hero-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
             <div className="tc-hero-actions">
               {heroCta}
               {nextRun && (
-                <p className="tc-next">
-                  Next: {nextWhen.date} · {nextWhen.time} · {nextRun.venue || nextRun.area || nextRun.title} · {nextPrice}
-                  {nextSpots && <><br />{nextSpots}</>}
-                </p>
+                <button type="button" className="tc-link tc-hero-next" onClick={() => scrollToRun(nextRun.id)}>
+                  Next run: {nextWhen.date}, {nextWhen.time} <ArrowDown size={16} aria-hidden="true" />
+                </button>
               )}
-              <p className="tc-signoff">We chase pace, not perfection.</p>
             </div>
           </div>
         </section>
 
-        {/* ============ PROOF ============ */}
-        {proof && (
-          <section className="tc-section tc-section-tight" id="numbers">
-            <div className="container">
-              <ProofStrip proof={proof} />
-            </div>
-          </section>
-        )}
-
-        {/* ============ UPCOMING ============ */}
+        {/* ============ NEXT RUN + HOW TO JOIN ============ */}
         <section className="tc-section" id="upcoming">
           <div className="container">
-            <span className="tc-label">Next run</span>
-            <h2 className="tc-title">{nextRun ? <>{nextWhen.date}, <em>in full</em></> : 'Next run: announced here first'}</h2>
+            <h2 className="tc-title">Next <em>run</em></h2>
 
-            {nextRun && <NextRunSpotlight run={nextRun} action={spotAction} />}
-
-            {upcomingRuns.length === 0 ? (
-              <div className="tc-empty">
-                <p>The next run is announced here first.</p>
-                <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Follow on Instagram</a>
+            {nextRun ? (
+              <div id={nextHasState ? undefined : `run-${nextRun.id}`} className="tc-anchor">
+                <NextRunSpotlight run={nextRun} action={spotAction} />
               </div>
             ) : (
+              <div className="tc-empty">
+                <p><b>Date coming soon.</b> We post it here and on Instagram first.</p>
+                <div className="tc-empty-links">
+                  <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Instagram</a>
+                  <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">WhatsApp group</a>
+                </div>
+              </div>
+            )}
+
+            {rows.length > 0 && (
               <ul className="tc-rows">
-                {upcomingRuns.map((evt) => (
+                {rows.map((evt) => (
                   <RunRow key={evt.id} evt={evt} onRequest={isAdmin ? undefined : handleRequest} />
                 ))}
               </ul>
             )}
 
-            <Link href="/events" className="tc-link tc-more">Posters and full run details</Link>
+            <h3 className="tc-sub">How to join</h3>
+            <ol className="tc-steps">
+              {STEPS.map(({ title, body }, i) => (
+                <li key={title}>
+                  <span className="tc-step-num">{i + 1}</span>
+                  <div><h4>{title}</h4><p>{body}</p></div>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        {/* ============ GALLERY ============ */}
+        {/* ============ YOUR SUNDAY ============ */}
+        <section className="tc-section" id="sunday">
+          <div className="container">
+            <h2 className="tc-title">Your <em>Sunday</em></h2>
+            <ul className="tc-day">
+              {SUNDAY.map(({ title, body, src }) => (
+                <li key={title}>
+                  <img src={src} alt="" loading="lazy" decoding="async" />
+                  <div><h3>{title}</h3><p>{body}</p></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* ============ GAMES ============ */}
+        <section className="tc-section" id="games">
+          <div className="container">
+            <h2 className="tc-title">The <em>games</em></h2>
+            <p className="tc-body">Played on your phone, on a live map of the park.</p>
+            <ul className="tc-games">
+              {GAMES.map((game) => {
+                const link = gameLinks?.[game.id];
+                return (
+                  <li key={game.id} className="tc-game">
+                    <h3 className="tc-game-title">{game.title}</h3>
+                    <p className="tc-game-desc">{game.tagline}</p>
+                    {game.id === 'hunt' && huntLine && <p className="tc-game-prize">{huntLine}</p>}
+                    <div className="tc-game-actions">
+                      {link
+                        ? <a href={link.playUrl} className="tc-link" target="_blank" rel="noopener noreferrer" aria-label={`Play ${game.title}`}>Play</a>
+                        : <Link href="/games" className="tc-link" aria-label={`How to play ${game.title}`}>How to play</Link>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        {/* ============ PHOTOS + NUMBERS ============ */}
         <section className="tc-section" id="gallery">
           <div className="container">
-            <span className="tc-label">Gallery · real runs</span>
-            <h2 className="tc-title">{runsHeld > 1 ? <>{runsHeld} runs. <em>One crew.</em></> : <>Mornings with <em>the crew</em></>}</h2>
+            <h2 className="tc-title">{runsHeld > 1 ? <>{runsHeld} runs. <em>One crew.</em></> : <>The <em>crew</em></>}</h2>
+            {proofItems(numbers).length > 1 && <div id="numbers"><ProofStrip proof={numbers} compact /></div>}
             <Gallery />
-            <div className="tc-crew">
-              {CREW.map(({ caption, src, tone }) => (
-                <figure key={caption} className={`tc-crew-item tone-${tone}`}>
-                  {src && <img src={src} alt={caption} loading="lazy" decoding="async" />}
-                  <figcaption>{caption}</figcaption>
-                </figure>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -281,161 +316,63 @@ export default function HomePage() {
         {site.testimonials?.length > 0 && (
           <section className="tc-section" id="members">
             <div className="container">
-              <span className="tc-label">In their words</span>
-              <h2 className="tc-title">Why they <em>keep coming back</em></h2>
+              <h2 className="tc-title">What members <em>say</em></h2>
               <Testimonials items={site.testimonials} />
             </div>
           </section>
         )}
 
-        {/* ============ PREVIOUS RUNS ============ */}
+        {/* ============ PAST RUNS ============ */}
         {hasPastRuns && (
           <section className="tc-section" id="previous">
-            <div className="container">
-              <span className="tc-label">Run log</span>
-              <h2 className="tc-title">Where we've <em>been</em></h2>
-              <p className="tc-body">
-                {pastRuns.length} run{pastRuns.length === 1 ? '' : 's'} and counting
-                {proof?.places?.length ? `, at ${proof.places.join(', ')}` : ''}. Here's what the crew got up to.
-              </p>
+            <div className="container tc-head-row">
+              <h2 className="tc-title">Past <em>runs</em></h2>
+              <Link href="/events?view=past" className="tc-link">See all {pastRuns.length}</Link>
             </div>
             <PastRunsStrip runs={pastRuns} headcounts={proof?.headcounts} />
-            <div className="container">
-              <Link href="/events?view=past" className="tc-link tc-more">Full run log</Link>
-            </div>
           </section>
         )}
 
-        {/* ============ TREASURE HUNT ============ */}
-        <section className="tc-section">
-          <div className="container tc-hunt">
-            <div className="tc-hunt-text">
-              <span className="tc-label">Treasure hunt{huntEntry ? ` · entry ${huntEntry}` : ''}</span>
-              <h2 className="tc-title">
-                {site.huntPrize
-                  ? <>Win {site.huntPrize} solving clues <em>across the park</em></>
-                  : <>Solve clues across the park. <em>Win the cash.</em></>}
-              </h2>
-              <p className="tc-body">
-                Your team gets a clue at the start line. Run to each checkpoint, crack it on your phone, and be first to the finish to take the cash prize.
-              </p>
-              {nextHunt && !isAdmin ? (
-                <button type="button" className="tc-link" onClick={() => (nextHunt.locked && !nextHunt.request && !nextHunt.full ? handleRequest(nextHunt.id) : scrollToRun(nextHunt.id))}>
-                  See the next hunt
-                </button>
-              ) : (
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Hear about the next hunt on WhatsApp</a>
-              )}
-            </div>
-            <svg className="tc-route" viewBox="0 0 320 110" fill="none" aria-hidden="true">
-              <path d="M8 92 C 40 60, 70 52, 110 62 S 170 78, 196 60 S 250 14, 280 30 S 300 60, 306 76" stroke="var(--gold)" strokeWidth="1" strokeDasharray="3 5" strokeLinecap="round" />
-              <circle cx="8" cy="92" r="3.5" fill="var(--ivory)" />
-              <path d="M298 68 L 314 84 M 314 68 L 298 84" stroke="var(--gold)" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </div>
-        </section>
-
-        {/* ============ CLUB GAMES ============ */}
-        <section className="tc-section" id="games">
-          <div className="container">
-            <span className="tc-label">Club games · only here</span>
-            <h2 className="tc-title">Tag, zombies and <em>capture the flag</em></h2>
-            <p className="tc-body tc-games-intro">
-              Not another cool-down. After the run the whole park becomes the game board: everyone plays on their phone, live on a map, and the winners get the bragging rights. Built by the club, played at our runs.
-            </p>
-            <ul className="tc-games">
-              {GAMES.map((game) => {
-                const link = gameLinks?.[game.id];
-                return (
-                  <li key={game.id} className="tc-game">
-                    <span className="tc-label">{game.tag}</span>
-                    <h3 className="tc-game-title">{game.title}</h3>
-                    <p className="tc-game-tagline">{game.outcome}</p>
-                    <p className="tc-game-desc"><b>{game.tagline}</b></p>
-                    <p className="tc-game-desc">{game.description}</p>
-                    <ul className="tc-game-facts">
-                      {game.facts.map(({ text }) => <li key={text}>{text}</li>)}
-                    </ul>
-                    <div className="tc-game-actions">
-                      {link ? (
-                        <a href={link.playUrl} className="tc-link" target="_blank" rel="noopener noreferrer">Play now</a>
-                      ) : (
-                        <Link href="/games" className="tc-link">How to play</Link>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <Link href="/games" className="tc-link tc-more">All game details</Link>
-          </div>
-        </section>
-
-        {/* ============ GROUND RULES ============ */}
-        <section className="tc-section" id="rules">
-          <div className="container">
-            <GroundRules site={site} />
-          </div>
-        </section>
-
-        {/* ============ CHASE CLUB CONNECT ============ */}
-        {CONNECT_ENABLED && (
+        {/* ============ MORE THAN SUNDAYS ============ */}
         <section className="tc-section" id="connect">
           <div className="container">
-            <span className="tc-label">Chase Club Connect · optional</span>
-            <h2 className="tc-title">Run partners and friends <em>first</em></h2>
-            <p className="tc-body">
-              Want a regular running buddy? See who else is on Connect and say hello, or post a small open plan for a run, walk or coffee.
-              Everyone is 18+ and selfie-verified, and first meets are in public.
-              {DATING_ENABLED && ' Dating is a separate track: only people who pick it when they register for a run are matched, with up to three verified runners from that run.'}
-            </p>
-            <Link href="/connect" className="tc-link">See who&apos;s on Connect</Link>
+            <h2 className="tc-title">More <em>to do</em></h2>
+            <ul className="tc-more-cards">
+              <li>
+                <h3>Hybrid</h3>
+                <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
+                <Link href="/hybrid" className="tc-link">See races</Link>
+              </li>
+              {CONNECT_ENABLED && (
+                <li>
+                  <h3>Connect</h3>
+                  <p>Find a running buddy. Verified members, 18+.</p>
+                  <Link href="/connect" className="tc-link">Meet people</Link>
+                </li>
+              )}
+            </ul>
           </div>
         </section>
-        )}
 
         {/* ============ INSTAGRAM ============ */}
         <section className="tc-section" id="instagram">
-          <div className="container">
-            <span className="tc-label">On Instagram</span>
-            <h2 className="tc-title">See who turns up <em>on a Sunday</em></h2>
-            <p className="tc-body">Reels and photos from our runs, posted by the club on Instagram.</p>
+          <div className="container tc-head-row">
+            <h2 className="tc-title">On <em>Instagram</em></h2>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Follow us</a>
           </div>
           <InstagramFeed />
-          <div className="container">
-            <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link tc-more">Follow @thechaseeclub</a>
-          </div>
         </section>
 
-        {/* ============ HOW IT WORKS ============ */}
-        <section className="tc-section">
+        {/* ============ QUESTIONS + RULES ============ */}
+        <section className="tc-section" id="rules">
           <div className="container">
-            <span className="tc-label">How it works</span>
-            <ol className="tc-steps">
-              {STEPS.map(({ title, body }, i) => (
-                <li key={title}>
-                  <span className="tc-step-num">{String(i + 1).padStart(2, '0')}</span>
-                  <h3>{title}</h3>
-                  <p>{body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* ============ QUESTIONS ============ */}
-        <section className="tc-section">
-          <div className="container">
-            <span className="tc-label">Before your first run</span>
-            <h2 className="tc-title">What people <em>ask us</em></h2>
-            <dl className="tc-faq">
+            <h2 className="tc-title">Good to <em>know</em></h2>
+            <div className="tc-folds">
               {questions.map(({ q, a }) => (
-                <div key={q}>
-                  <dt>{q}</dt>
-                  <dd>{a}</dd>
-                </div>
+                <details key={q} className="tc-fold"><summary>{q}</summary><p>{a}</p></details>
               ))}
-            </dl>
+              <details className="tc-fold"><summary>What are the club rules?</summary><GroundRules site={site} heading={false} /></details>
+            </div>
           </div>
         </section>
 
@@ -443,24 +380,23 @@ export default function HomePage() {
         {site.founderStory && (
           <section className="tc-section" id="story">
             <div className="container">
-              <span className="tc-label">Why we started</span>
-              <h2 className="tc-title">In {site.founderName}&apos;s <em>words</em></h2>
+              <h2 className="tc-title">Why we <em>started</em></h2>
               <div className="tc-story">
                 {site.founderStory.split(/\n+/).map((para) => <p key={para}>{para}</p>)}
+                <p><b>{site.founderName}, founder</b></p>
               </div>
             </div>
           </section>
         )}
 
-        {/* ============ CLOSING CTA ============ */}
+        {/* ============ CLOSING ============ */}
         {!isAdmin && (
-          <section className="tc-section tc-closing">
+          <section className="tc-section">
             <div className="container">
-              <h2 className="tc-title">See you <em>on Sunday?</em></h2>
-              <p className="tc-body">{nextRun ? `Next run: ${nextWhen.date}, ${nextWhen.time}. ` : ''}Joining is free and takes a minute.</p>
-              <div className="tc-hero-actions">
-                {user ? heroCta : joinButton}
-                <p className="tc-signoff">We chase pace, not perfection.</p>
+              <div className="tc-closing-card">
+                <img src="/assets/crew/group.jpg" alt="" loading="lazy" decoding="async" />
+                <h2 className="tc-title">See you <em>Sunday?</em></h2>
+                {heroCta}
               </div>
             </div>
           </section>

@@ -138,7 +138,6 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
       <div className="ticket-body">
         <span className="ticket-tag">{evt.category || 'Club Run'}</span>
         <h3 className="ticket-title">{title}</h3>
-        {evt.description && <p className="ticket-desc">{evt.description}</p>}
 
         <div className="ticket-meta">
           {evt.time && <div><Clock size={14} /><span>{evt.time}</span></div>}
@@ -149,12 +148,12 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
               <Lock size={14} />
               <span>
                 {state === 'pending' && full
-                  ? "All spots are approved right now, so you're on the waitlist. If a spot opens up and Club Admin approves you, the details unlock here and we email you."
+                  ? "You're on the waitlist. We email you if a spot opens."
                   : state === 'pending'
-                  ? 'Meet point, map, timings and activity plan show here as soon as Club Admin approves you. No need to refresh.'
+                  ? 'Waiting for approval. The meet point will show here.'
                   : state === 'rejected'
-                    ? 'Club Admin could not approve this registration (often an unclear payment screenshot). You can register again.'
-                    : 'Meet point, map, timings and activity plan are shared once your registration is approved'}
+                    ? 'Not approved, often an unclear payment screenshot. You can register again.'
+                    : 'Meet point shared after approval'}
               </span>
             </div>
           ) : evt.location && (
@@ -173,10 +172,16 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
           )}
         </div>
 
-        {evt.pacers?.length > 0 && (
-          <div className="chip-list">
-            {evt.pacers.map((p, idx) => <span key={idx} className="chip-sm">{p}</span>)}
-          </div>
+        {(evt.description || evt.pacers?.length > 0) && (
+          <details className="tc-fold ticket-more">
+            <summary>{past ? 'What we did' : 'The plan'}</summary>
+            {evt.description && <p className="ticket-desc">{evt.description}</p>}
+            {evt.pacers?.length > 0 && (
+              <div className="chip-list">
+                {evt.pacers.map((p, idx) => <span key={idx} className="chip-sm">{p}</span>)}
+              </div>
+            )}
+          </details>
         )}
 
         {error && <p className="ticket-error" role="alert">{error}</p>}
