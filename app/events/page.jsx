@@ -21,7 +21,7 @@ export default function DiscoverEventsPage() {
   const { upcomingRuns, pastRuns } = useEvents();
   const { user, loading: authLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const [view, setView] = useState('upcoming');
+  const [view, setView] = useState(upcomingRuns.length || !pastRuns.length ? 'upcoming' : 'past');
   const [showLoginPortal, setShowLoginPortal] = useState(false);
   // A member who picks "Sign in" on the registration form: the form opens
   // again by itself once they are in.
@@ -36,7 +36,7 @@ export default function DiscoverEventsPage() {
   // /events?view=past deep-links straight to the run log.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('view') === 'past') setView('past');
+    if (['past', 'upcoming'].includes(params.get('view'))) setView(params.get('view'));
     if (params.get('q')) setSearchQuery(params.get('q'));
     const reg = params.get('register');
     if (reg) setLinkedRunId(reg);
@@ -104,11 +104,11 @@ export default function DiscoverEventsPage() {
 
       <Navbar onOpenLogin={() => setShowLoginPortal(true)} />
 
-      <main>
+      <main className="runs-page">
         <div className="container">
           <header className="page-head">
             <h1 className="page-title">Club <em>runs</em></h1>
-            <p className="page-sub">{view === 'past' ? 'Where we have been and what we did.' : 'Sunday mornings in Delhi parks. Pick one and register.'}</p>
+            <p className="page-sub">{view === 'past' ? (upcomingRuns.length ? 'Where we have been.' : 'Next date coming soon.') : 'Sunday mornings in Delhi parks. Pick one and register.'}</p>
           </header>
 
           <div className="toolbar-sticky glass-panel">
@@ -157,7 +157,7 @@ export default function DiscoverEventsPage() {
               past.length === 0
                 ? emptyState(searchQuery ? 'No matching runs' : 'No past runs yet', searchQuery ? `No past runs match "${searchQuery}".` : 'Runs appear here once they have happened.')
                 : (
-                  <SideScroll key={q} label="Past runs" className="past-rail">
+                  <SideScroll key={q} label="Past runs" className="past-rail" pages>
                     {past.map((evt) => <RunCard key={evt.id} evt={evt} past />)}
                   </SideScroll>
                 )

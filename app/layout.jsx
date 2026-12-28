@@ -2,6 +2,7 @@ import { Figtree, Passion_One } from 'next/font/google';
 import './globals.css';
 import './theme.css';
 import './type.css';
+import './runs.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { LiveSyncProvider } from '../context/LiveSyncContext';
 import { AuthProvider } from '../context/AuthContext';

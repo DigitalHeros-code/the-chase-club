@@ -76,7 +76,7 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
       <div className="poster-track" ref={trackRef} onScroll={posters.length > 1 ? onTrackScroll : undefined}>
         {posters.map((src, i) => (
           <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="poster-slide" aria-label={`Open poster ${i + 1} of ${posters.length} for ${title}`}>
-            <img src={src} alt={`Poster ${i + 1}: ${title}`} loading="lazy" decoding="async" />
+            <img src={src} alt={`Poster ${i + 1}: ${title}`} loading={past && i === 0 ? 'eager' : 'lazy'} decoding="async" />
           </a>
         ))}
       </div>
@@ -91,6 +91,9 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
         </>
       )}
     </div>
+  ) : past && !compact ? (
+    // No poster for this run: its date fills the space instead.
+    <div className="ticket-poster no-poster" aria-hidden="true"><b>{evt.dateDay}</b><span>{evt.dateMonth}</span></div>
   ) : null;
 
   let footAction = null;
@@ -186,16 +189,16 @@ export default function RunCard({ evt, past = false, onRequest, compact = false 
 
         {error && <p className="ticket-error" role="alert">{error}</p>}
 
-        <div className="ticket-foot">
+        {/* A past run is plainly over: this line is only for its partner. */}
+        {(!past || evt.partner) && <div className="ticket-foot">
           <span className="ticket-status">
             <span className={`dot ${past ? 'done' : ''}`} />
             <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {past ? 'Completed' : evt.status === 'ongoing' ? 'Ongoing series' : 'Upcoming'}
-              {evt.partner ? ` · with ${evt.partner}` : ''}
+              {past ? `With ${evt.partner}` : `${evt.status === 'ongoing' ? 'Ongoing series' : 'Upcoming'}${evt.partner ? ` · with ${evt.partner}` : ''}`}
             </span>
           </span>
           {footAction}
-        </div>
+        </div>}
       </div>
     </article>
     </>

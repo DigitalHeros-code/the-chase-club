@@ -1,0 +1,69 @@
+/* =====================================================================
+   RUNS PAGE: past runs. Only whole cards show, posters are never cropped,
+   and a card fits on the first screen without scrolling down.
+   ===================================================================== */
+:root:root .runs-page .page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 14px 0 10px; margin: 0; }
+:root:root .runs-page .page-sub { margin: 0; font-size: 15px; line-height: 1.3; max-width: none; }
+:root:root .runs-page .toolbar-sticky { padding-block: 0; margin: 0 0 8px; gap: 2px; }
+
+.side-pages .side-arrows { display: flex; align-items: center; gap: 8px; padding: 0; margin: 0 0 8px; }
+.side-count { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.side-pages .side-arrow { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--text-main); cursor: pointer; }
+.side-pages .side-arrow:disabled { opacity: 0.35; cursor: default; }
+
+.past-rail { --each: 100%; display: flex; align-items: flex-start; gap: 20px; margin: 0; padding: 0; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0; scrollbar-width: none; }
+.past-rail::-webkit-scrollbar { display: none; }
+:root:root .past-rail > .ticket { --poster-w: 168px; flex: 0 0 var(--each); min-width: 0; margin: 0; scroll-snap-align: start; display: grid; grid-template-columns: min(var(--poster-w), 46%) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; padding: 12px; overflow: hidden; border: 1px solid var(--line); }
+:root:root .past-rail .ticket-body { display: contents; }
+:root:root .past-rail .ticket-tag { display: none; }
+:root:root .past-rail .ticket-poster { grid-column: 1; grid-row: 1 / 4; align-self: start; width: 100%; aspect-ratio: 4 / 5; margin: 0; border: 0; border-radius: var(--r-photo); overflow: hidden; background: none; }
+:root:root .past-rail .poster-track { height: 100%; overflow-x: hidden; }
+:root:root .past-rail .poster-slide { height: 100%; }
+:root:root .past-rail .ticket-poster img { display: block; width: 100%; height: 100%; max-height: none; margin: 0; object-fit: contain; }
+:root:root .past-rail .poster-nav { width: 32px; height: 32px; }
+:root:root .past-rail .poster-nav.prev { left: 6px; } :root:root .past-rail .poster-nav.next { right: 6px; }
+:root:root .past-rail .no-poster { background: var(--clip-bg); }
+.no-poster { display: grid; place-content: center; justify-items: center; color: var(--text-main); }
+.no-poster b { font: 400 72px/0.9 var(--font-title); letter-spacing: -0.05em; }
+.no-poster span { font-weight: 600; }
+:root:root .past-rail .ticket-stub { grid-column: 2; grid-row: 1; display: flex; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 5px; width: auto; padding: 0; border: 0; color: var(--gold); }
+:root:root .past-rail :is(.stub-day, .stub-mon, .stub-yr) { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; letter-spacing: 0; color: inherit; }
+:root:root .past-rail .stub-num { display: none; }
+:root:root .past-rail .ticket-title { grid-column: 2; grid-row: 2; margin: 3px 0 8px; font-size: 19px; line-height: 1.2; overflow-wrap: anywhere; }
+:root:root .past-rail .ticket-meta { grid-column: 2; grid-row: 3; margin: 0; gap: 5px; font-size: 15px; }
+:root:root .past-rail .ticket-meta svg { margin-top: 3px; }
+:root:root .past-rail .ticket-more { grid-column: 1 / -1; margin: 10px 0 0; }
+:root:root .past-rail .ticket-more > summary { min-height: 44px; padding-block: 8px; }
+:root:root .past-rail .ticket-foot { grid-column: 1 / -1; margin: 0; padding: 8px 0 0; }
+
+@media (min-width: 760px) {
+  :root:root .runs-page .page-head { gap: 6px 24px; padding: 26px 0 18px; }
+  :root:root .runs-page .page-sub { font-size: 16px; }
+  :root:root .past-rail > .ticket { --poster-w: calc((clamp(230px, 100svh - 370px, 420px)) * 0.8); grid-template-rows: auto auto auto 1fr auto; column-gap: 22px; padding: 16px; }
+  :root:root .past-rail .ticket-poster { grid-row: 1 / 6; }
+  :root:root .past-rail .ticket-title { margin-bottom: 10px; font-size: 20px; }
+  :root:root .past-rail .ticket-meta { font-size: 16px; }
+  :root:root .past-rail .ticket-more { grid-column: 2; grid-row: 4; align-self: start; }
+  :root:root .past-rail .ticket-foot { grid-column: 2; grid-row: 5; }
+}
+@media (min-width: 1000px) { .past-rail { --each: calc((100% - 20px) / 2); } }
+:root:root .past-rail .poster-dots { display: none; }
+/* short phones: a little less of everything, so the whole card still shows */
+@media (max-width: 759px) and (max-height: 740px) {
+  :root:root .runs-page .page-head { padding: 8px 0 6px; }
+  :root:root .runs-page .input-field { min-height: 44px; height: 44px; }
+  :root:root .runs-page .segmented button { min-height: 44px; }
+  :root:root .runs-page .toolbar-sticky, .side-pages .side-arrows { margin-bottom: 4px; }
+  :root:root .past-rail > .ticket { --poster-w: 138px; padding: 8px 10px; column-gap: 12px; }
+  :root:root .past-rail .ticket-title { margin: 1px 0 4px; font-size: 17px; }
+  :root:root .past-rail .ticket-meta { gap: 2px; font-size: 14px; }
+  :root:root .past-rail .ticket-more { margin-top: 6px; }
+  :root:root .past-rail .ticket-more > summary { padding-block: 4px; }
+  :root:root .past-rail .ticket-foot { padding-top: 4px; }
+}
+@media (min-width: 1200px) { :root:root .past-rail > .ticket { grid-template-columns: min(var(--poster-w), 54%) minmax(0, 1fr); } }
+/* very short laptop windows */
+@media (min-width: 760px) and (max-height: 640px) {
+  :root:root .runs-page .page-head { padding: 12px 0 8px; }
+  :root:root .past-rail > .ticket { padding: 12px 14px; }
+}
