@@ -7,7 +7,6 @@ import { ArrowDown } from 'lucide-react';
 import Navbar, { INSTAGRAM_URL, WHATSAPP_URL } from '../components/Navbar';
 import Footer from '../components/Footer';
 import LoginPortal from '../components/LoginPortal';
-import HeroVideo from '../components/HeroVideo';
 import RunRow from '../components/RunRow';
 import RunRegisterModal from '../components/RunRegisterModal';
 import NextRunSpotlight from '../components/NextRunSpotlight';
@@ -208,7 +207,6 @@ export default function HomePage() {
       <main className="tc-home">
         {/* ============ WHAT THIS IS ============ */}
         <section className="tc-hero">
-          <HeroVideo />
           <div className="container tc-hero-inner">
             <span className="tc-label">Delhi · Sunday mornings</span>
             <h1 className="tc-hero-title">Run. Play.<br /><em>Make friends.</em></h1>
