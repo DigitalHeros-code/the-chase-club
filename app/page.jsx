@@ -33,6 +33,13 @@ const STEPS = [
 // Said once under the hero, in motion.
 const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee after', 'Come alone, leave with friends'];
 
+// Real club photos, one for each word of the headline.
+const BANNER = [
+  { src: '/assets/photo/wave-854.webp', alt: 'A Chase Club runner on a morning run' },
+  { src: '/assets/photo/pushups-854.webp', alt: 'A push-up challenge after the run' },
+  { src: '/assets/photo/crew-854.webp', alt: 'The Chase Club crew together in the park' }
+];
+
 const SUNDAY = [
   { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/photo/park-854.webp' },
   { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/photo/play-854.webp' },
@@ -195,9 +202,7 @@ export default function HomePage() {
             <div className="banner-go">{heroCta}</div>
           </div>
           <div className="banner-photo">
-            <div data-parallax="-3">
-              <img src="/assets/photo/run-1376.webp" srcSet="/assets/photo/run-760.webp 760w, /assets/photo/run-1376.webp 1376w" sizes="(min-width: 700px) 100vw, 178vw" alt="Nine runners jogging together through a Delhi park at sunrise" fetchpriority="high" />
-            </div>
+            {BANNER.map(({ src, alt }) => <div key={src} className="zoom"><img src={src} alt={alt} fetchpriority="high" /></div>)}
             {nextRun && (
               <button type="button" className="banner-next" onClick={() => scrollToRun(nextRun.id)}>
                 <small>Next run</small> <b>{nextWhen.date}, {nextWhen.time}</b> <ArrowDown size={18} aria-hidden="true" />
@@ -377,7 +382,7 @@ export default function HomePage() {
         {/* ============ CLOSING ============ */}
         {!isAdmin && (
           <section className="tc-closing-card">
-            <img src="/assets/photo/crew-854.webp" alt="The crew after a Sunday run" loading="lazy" decoding="async" />
+            <img src="/assets/photo/warmup-854.webp" alt="The club warming up in a circle under the trees" loading="lazy" decoding="async" />
             <div>
             <h2 className="tc-title" data-rise>See you <em>Sunday?</em></h2>
             {heroCta}
