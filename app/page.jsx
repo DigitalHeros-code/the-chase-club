@@ -34,9 +34,9 @@ const STEPS = [
 const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee after', 'Come alone, leave with friends'];
 
 const SUNDAY = [
-  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/gallery/warmup.jpg' },
-  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/crew/hunt-briefing.jpg' },
-  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/gallery/cafe.jpg' }
+  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/photo/park-854.webp' },
+  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/photo/play-854.webp' },
+  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/photo/cups-640.webp' }
 ];
 
 export default function HomePage() {
@@ -186,25 +186,23 @@ export default function HomePage() {
 
       <main className="tc-home">
         {/* ============ WHAT THIS IS ============ */}
-        <section className={`tc-hero on-photo ${isAdmin ? '' : 'under-header dark-photo'}`}>
-          <div className="hero-photo" data-parallax="-7">
-            <img src="/assets/photo/run-1376.webp" srcSet="/assets/photo/run-760.webp 760w, /assets/photo/run-1376.webp 1376w" sizes="100vw" alt="" fetchpriority="high" />
-          </div>
-          <div className="container tc-hero-inner">
-            <h1 className="tc-hero-title">
+        <section className="banner">
+          <div className="container banner-top">
+            <h1 className="banner-title">
               <span><i>Run.</i></span> <span><i>Play.</i></span> <span><em>Make friends.</em></span>
             </h1>
-            <div className="tc-hero-side">
-              <p className="tc-hero-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
-              <div className="tc-hero-actions">
-                {heroCta}
-                {nextRun && (
-                  <button type="button" className="tc-link tc-hero-next" onClick={() => scrollToRun(nextRun.id)}>
-                    Next: {nextWhen.date}, {nextWhen.time} <ArrowDown size={16} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+            <p className="banner-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
+            <div className="banner-go">{heroCta}</div>
+          </div>
+          <div className="banner-photo">
+            <div data-parallax="-3">
+              <img src="/assets/photo/run-1376.webp" srcSet="/assets/photo/run-760.webp 760w, /assets/photo/run-1376.webp 1376w" sizes="(min-width: 700px) 100vw, 178vw" alt="Nine runners jogging together through a Delhi park at sunrise" fetchpriority="high" />
             </div>
+            {nextRun && (
+              <button type="button" className="banner-next" onClick={() => scrollToRun(nextRun.id)}>
+                <small>Next run</small> <b>{nextWhen.date}, {nextWhen.time}</b> <ArrowDown size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </section>
         <div className="band">
@@ -259,8 +257,8 @@ export default function HomePage() {
             <h2 className="tc-title" data-rise>Your <em>Sunday</em></h2>
             <ul className="tc-day">
               {SUNDAY.map(({ title, body, src }, i) => (
-                <li key={title} className="zoom" data-rise style={{ '--wait': `${i * 90}ms` }}>
-                  <img src={src} alt="" loading="lazy" decoding="async" />
+                <li key={title} data-rise style={{ '--wait': `${i * 90}ms` }}>
+                  <span className="zoom"><img src={src} alt="" loading="lazy" decoding="async" /></span>
                   <div><h3>{title}</h3><p>{body}</p></div>
                 </li>
               ))}
@@ -326,17 +324,17 @@ export default function HomePage() {
         {/* ============ THE OTHER TWO WORLDS ============ */}
         <section className="doors" id="connect" aria-label="Hybrid and Connect">
           <div className="door door-hybrid">
-            <img src="/assets/photo/track-1376.webp" srcSet="/assets/photo/track-760.webp 760w, /assets/photo/track-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" />
-            <h2>Hybrid</h2>
+            <div className="door-pic"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+            <div className="door-words"><h2>Hybrid</h2>
             <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
-            <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link>
+            <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
           </div>
           {CONNECT_ENABLED && (
             <div className="door door-connect">
-              <img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" />
-              <h2>Connect</h2>
+              <div className="door-pic"><img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+              <div className="door-words"><h2>Connect</h2>
               <p>Find a running buddy. Verified members, 18+.</p>
-              <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link>
+              <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
             </div>
           )}
         </section>
@@ -378,10 +376,12 @@ export default function HomePage() {
 
         {/* ============ CLOSING ============ */}
         {!isAdmin && (
-          <section className="tc-closing-card on-photo">
-            <img src="/assets/gallery/group.jpg" alt="" loading="lazy" decoding="async" />
+          <section className="tc-closing-card">
+            <img src="/assets/photo/crew-854.webp" alt="The crew after a Sunday run" loading="lazy" decoding="async" />
+            <div>
             <h2 className="tc-title" data-rise>See you <em>Sunday?</em></h2>
             {heroCta}
+            </div>
           </section>
         )}
       </main>

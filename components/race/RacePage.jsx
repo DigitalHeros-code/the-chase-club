@@ -36,8 +36,8 @@ function Wall({ calendar, id, start, signIn, guest }) {
   if (id) return <div className="in sec stack"><h1>Pick your race</h1>{wall}</div>;
   return (
     <>
-      <section className="gate under-header dark-photo">
-        <div className="shot" data-parallax="-5"><img src="/assets/photo/track-1376.webp" srcSet="/assets/photo/track-760.webp 760w, /assets/photo/track-1376.webp 1200w" sizes="100vw" alt="" fetchpriority="high" /></div>
+      <section className="gate">
+        <div className="shot"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 56vw, 100vw" alt="A runner tying bright orange race shoes" fetchpriority="high" /></div>
         <div className="in stack">
           <h1>Hybrid</h1>
           <p className="big" style={{ maxWidth: '34ch' }}>Find your partner for HYROX, Yoddha and Devils Circuit.</p>
