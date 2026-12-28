@@ -4,6 +4,7 @@
 // The race calendar arrives with the page; people and plans are fetched as
 // whoever is signed in, and the server decides what each person may see.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Burst, SledPush } from '../PosterArt';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '../Navbar';
@@ -37,7 +38,7 @@ function Wall({ calendar, id, start, signIn, guest }) {
   return (
     <>
       <section className="gate">
-        <div className="shot"><img src="/assets/photo/sled-1600.webp" srcSet="/assets/photo/sled-900.webp 900w, /assets/photo/sled-1600.webp 1600w" sizes="(min-width: 900px) 56vw, 100vw" alt="An athlete pushing a weighted sled" fetchpriority="high" /></div>
+        <div className="shot"><Burst color="#4d170f" /><SledPush /></div>
         <div className="in stack">
           <h1>Hybrid</h1>
           <p className="big" style={{ maxWidth: '34ch' }}>Find your partner for HYROX, Yoddha and Devils Circuit.</p>

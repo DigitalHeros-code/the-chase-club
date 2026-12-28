@@ -6,6 +6,7 @@ import { ArrowRight, BadgeCheck, Phone, Trash2 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
+import { Burst, Pair } from '../../components/PosterArt';
 import ChaseId from '../../components/ChaseId';
 import GroundRules from '../../components/GroundRules';
 import { useSiteData } from '../../context/SiteDataContext';
@@ -161,7 +162,7 @@ export default function ConnectPage() {
                   <button type="button" className="btn btn-accent" data-magnetic disabled={loading} onClick={() => setShowLogin(true)}>Join free <ArrowRight size={18} className="go" aria-hidden="true" /></button>
                 </div>
                 <div className="cx-photo">
-                  <div className="zoom"><img src="/assets/photo/friends-1800.webp" srcSet="/assets/photo/friends-1000.webp 1000w, /assets/photo/friends-1800.webp 1800w" sizes="(min-width: 900px) 46vw, 100vw" alt="" /></div>
+                  <div className="cx-poster"><Burst color="#cdb8ff" /><Pair /></div>
                   <ChaseId />
                 </div>
               </header>
