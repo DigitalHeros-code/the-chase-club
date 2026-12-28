@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import { useAuth } from '../../context/AuthContext';
+import GameIcon from '../../components/GameIcon';
 import { GAMES } from '../../lib/clubGames';
 import styles from './games.module.css';
 
@@ -49,11 +50,11 @@ export default function GamesPage() {
           </header>
 
           <ul className={styles.icons}>
-            {GAMES.map(({ id, icon: Icon, title, tagline }) => {
+            {GAMES.map(({ id, title, tagline }) => {
               const link = links?.[id]?.playUrl;
               const inside = (
                 <>
-                  <span className={`${styles.icon} ${styles[id]}`} aria-hidden="true"><Icon strokeWidth={1.6} /></span>
+                  <GameIcon id={id} className={styles.icon} />
                   <b className={styles.name}>{title}</b>
                   <span className={styles.line}>{tagline}</span>
                 </>

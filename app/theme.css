@@ -1,7 +1,7 @@
 /* =====================================================================
    THE CHASE CLUB: three worlds, one club
    ---------------------------------------------------------------------
-   RUNS     cool white, ink, cobalt, sunrise yellow. Space Grotesk. Flowing movement.
+   RUNS     cool white, ink, cobalt, sunrise yellow. Archivo. Flowing movement.
    HYBRID   black, white, race red. Bebas Neue, sharp and quick.
    CONNECT  lavender, blush, violet. Manrope with a serif accent. Soft.
 
@@ -16,11 +16,11 @@
 :root {
   --font-body: var(--f-inter), system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-body);
-  --font-display: var(--f-grotesk), var(--f-inter), system-ui, sans-serif;
+  --font-display: var(--f-archivo), var(--f-inter), system-ui, sans-serif;
   --font-accent: var(--font-display);
   --head-case: none;
-  --head-weight: 600;
-  --head-track: -0.045em;
+  --head-weight: 750;
+  --head-track: -0.035em;
 
   /* type scale */
   --t-hero: clamp(3.25rem, 1.9rem + 6.1vw, 6.25rem);
@@ -248,6 +248,9 @@
 /* =====================================================================
    TYPE
    ===================================================================== */
+/* Archivo a touch wider than normal; the other fonts have no width setting */
+html { font-stretch: 105%; }
+:root:not(:has(.hy)) :is(h1, h2, h3) { word-spacing: 0.05em; }
 body { font-size: 16px; line-height: 1.55; }
 h1, h2, h3, h4, .tc-title, .tc-hero-title, .page-title, .section-title, .ticket-title, .sheet-title, .reg-title, .brand-title, .tc-game-title, .tc-footer-title, .menu-name, .tc-past-title, .tc-spot-title, .tc-row-when {
   font-family: var(--font-display); font-weight: var(--head-weight); letter-spacing: var(--head-track); text-transform: var(--head-case); text-wrap: balance;
@@ -308,7 +311,7 @@ main.cx .tc-link, .sheet .tc-link { background: none; text-decoration: underline
    HEADER: transparent over a photo, solid once the page moves
    ===================================================================== */
 .tc-header { background: var(--header-bg); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); transition: background-color var(--base) linear, border-color var(--base) linear; }
-.tc-wordmark { display: inline-flex; align-items: center; gap: 11px; font-family: var(--f-grotesk), sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.035em; text-transform: none; color: var(--ivory); }
+.tc-wordmark { display: inline-flex; align-items: center; gap: 11px; font-family: var(--f-archivo), sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.035em; text-transform: none; color: var(--ivory); }
 .tc-mark { flex: none; width: 38px; height: 23px; background: currentColor; -webkit-mask: url(/assets/brand/mark.png) center / contain no-repeat; mask: url(/assets/brand/mark.png) center / contain no-repeat; transition: transform var(--base) var(--move); }
 @media (hover: hover) { .tc-wordmark:hover .tc-mark { transform: translateX(4px); } }
 .tc-header .tc-link { background: none; }
@@ -382,7 +385,7 @@ main { animation: page-in 420ms var(--move); }
 /* The banner: big words on plain ground, then the photo, whole and untouched. */
 .banner { display: grid; }
 .banner-top { display: grid; gap: 18px; padding-block: 30px 26px; }
-.banner-title { font-size: clamp(2.5rem, 14.2vw, 5.5rem); line-height: 0.95; margin: 0; }
+.banner-title { font-size: clamp(2.25rem, 12.6vw, 5.25rem); line-height: 0.95; margin: 0; }
 .banner-title span { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
 .banner-title span > * { display: inline-block; font-style: normal; animation: line-up 700ms var(--move) both; }
 .banner-title span:nth-child(2) > * { animation-delay: 90ms; }
@@ -669,7 +672,7 @@ main.cx.flush { padding-bottom: var(--section-gap); }
 @media (min-width: 640px) { .cx-photo .cid { left: 24px; } .cx-photo .zoom { aspect-ratio: 16 / 10; } .sheet { border-radius: calc(var(--r-card) + 8px); } }
 @media (min-width: 900px) {
   .banner-top { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 40px; padding-block: 30px 28px; }
-  .banner-title { grid-column: 1 / -1; font-size: clamp(4rem, 7.5vw, 7.25rem); white-space: nowrap; }
+  .banner-title { grid-column: 1 / -1; font-size: clamp(3.75rem, 7vw, 6.875rem); white-space: nowrap; }
   .banner-title span { display: inline-block; vertical-align: top; }
   .banner-sub { max-width: 60ch; }
   .banner-photo { grid-template-columns: 1fr 1fr 1.55fr; height: clamp(360px, calc(100svh - var(--appbar-h) - 250px), 600px); }

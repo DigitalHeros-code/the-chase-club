@@ -22,28 +22,20 @@
 }
 
 .icon {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
+  display: block;
+  width: 100%;
+  height: auto;
   margin-bottom: 14px;
   border-radius: 24%;
   transition: transform var(--base) var(--move);
 }
-.icon svg { width: 46%; height: 46%; transition: transform var(--base) var(--move); }
-
-.thechase { background: #1f4fe0; color: #fff; }
-.infection { background: #ff6a3d; color: #2a0f05; }
-.hunt { background: #ffc857; color: #10182b; }
-.flag { background: #10182b; color: #ff6b5e; }
-:global([data-theme="dark"]) .flag { background: #26314f; }
 
 .name { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: var(--head-weight); line-height: 1.15; letter-spacing: -0.02em; }
 .line { display: block; margin-top: 6px; font-size: 0.9375rem; line-height: 1.4; color: var(--text-muted); }
 
 .game:active .icon { transform: scale(.96); }
 @media (hover: hover) {
-  .game:hover .icon { transform: translateY(-6px); }
-  .game:hover .icon svg { transform: scale(1.1) rotate(-6deg); }
+  .game:hover .icon { transform: translateY(-6px) rotate(-2deg); }
 }
 
 .how { padding: clamp(56px, 8vw, 110px) 0 20px; }
@@ -59,5 +51,5 @@
   .facts { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .icon, .icon svg { transition: none; }
+  .icon { transition: none; }
 }
