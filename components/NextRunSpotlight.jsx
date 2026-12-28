@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Runner } from './PosterArt';
 import { formatPrice, formatClock, runWhen, runStartMs, runPosters, isTreasureHunt, planFromDescription } from '../lib/runs';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -58,15 +57,7 @@ export default function NextRunSpotlight({ run, action }) {
 
   return (
     <article className={`tc-spot ${poster ? 'has-poster' : ''}`}>
-      {poster
-        ? <div className="tc-spot-photo zoom"><img src={poster} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>
-        : (
-          <div className="tc-spot-photo date-poster" aria-hidden="true">
-            <Runner top="#23485a" shoes="#f5efd6" />
-            <b>{date.split(' ')[0]}</b>
-            {run.dateDay && <p><span>{String(run.dateDay).padStart(2, '0')}</span><span>{run.dateMonth}</span></p>}
-          </div>
-        )}
+      <div className="tc-spot-photo zoom"><img src={poster || '/assets/photo/start-720.webp'} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>
       <div className="tc-spot-inner">
         <div className="tc-spot-top">
           <span className="tc-spot-badge"><span className="tc-spot-dot" />{live ? 'Happening now' : kind}</span>

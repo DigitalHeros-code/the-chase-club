@@ -1,4 +1,4 @@
-import { Anton, Inter } from 'next/font/google';
+import { Bebas_Neue, DM_Serif_Display, Inter, Manrope, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import './theme.css';
 import { ThemeProvider } from '../context/ThemeContext';
@@ -19,10 +19,14 @@ import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 // Admin changes a run, an approval or the site facts. (Static pages can't
 // be used here: the Redis client's no-store requests are not allowed in a
 // statically built page.)
-// Fonts are served from this site, not from Google: Anton for headings, Inter for text.
+// Fonts are served from this site, not from Google. Only Inter and Space
+// Grotesk are fetched early; the other worlds' fonts load when a page uses them.
 const inter = Inter({ subsets: ['latin'], variable: '--f-inter', display: 'swap' });
-const anton = Anton({ subsets: ['latin'], weight: '400', variable: '--f-anton', display: 'swap' });
-const fonts = `${inter.variable} ${anton.variable}`;
+const grotesk = Space_Grotesk({ subsets: ['latin'], variable: '--f-grotesk', display: 'swap' });
+const bebas = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--f-bebas', display: 'swap', preload: false });
+const manrope = Manrope({ subsets: ['latin'], variable: '--f-manrope', display: 'swap', preload: false });
+const serif = DM_Serif_Display({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--f-serif', display: 'swap', preload: false });
+const fonts = [inter, grotesk, bebas, manrope, serif].map((f) => f.variable).join(' ');
 
 export const dynamic = 'force-dynamic';
 

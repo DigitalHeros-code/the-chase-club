@@ -5,7 +5,6 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import { useAuth } from '../../context/AuthContext';
-import GameTiles from '../../components/GameTiles';
 import { GAMES } from '../../lib/clubGames';
 import styles from './games.module.css';
 
@@ -49,7 +48,25 @@ export default function GamesPage() {
             <p className="page-sub">Free. Tap a game to open it, then join with the code we share at the run.</p>
           </header>
 
-          <GameTiles links={links} onRetry={loadLinks} />
+          <ul className={styles.icons}>
+            {GAMES.map(({ id, icon: Icon, title, tagline }) => {
+              const link = links?.[id]?.playUrl;
+              const inside = (
+                <>
+                  <span className={`${styles.icon} ${styles[id]}`} aria-hidden="true"><Icon strokeWidth={1.6} /></span>
+                  <b className={styles.name}>{title}</b>
+                  <span className={styles.line}>{tagline}</span>
+                </>
+              );
+              return (
+                <li key={id}>
+                  {link
+                    ? <a href={link} className={styles.game} target="_blank" rel="noopener noreferrer">{inside}</a>
+                    : <button type="button" className={styles.game} onClick={loadLinks} aria-busy="true">{inside}</button>}
+                </li>
+              );
+            })}
+          </ul>
 
           <section className={styles.how}>
             <h2 className="tc-title">How to <em>play</em></h2>

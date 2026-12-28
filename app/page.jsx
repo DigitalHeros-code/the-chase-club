@@ -15,13 +15,12 @@ import Gallery from '../components/Gallery';
 import InstagramFeed from '../components/InstagramFeed';
 import ProofStrip, { proofItems } from '../components/ProofStrip';
 import Testimonials from '../components/Testimonials';
-import GameTiles from '../components/GameTiles';
-import { Burst, Cup, Pair, Runner, SledPush } from '../components/PosterArt';
 import GroundRules from '../components/GroundRules';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import { useSiteData } from '../context/SiteDataContext';
 import { formatPrice, runWhen, isTreasureHunt } from '../lib/runs';
+import { GAMES } from '../lib/clubGames';
 import { buildFaq } from '../lib/faq';
 import { CONNECT_ENABLED } from '../lib/connect';
 
@@ -34,11 +33,17 @@ const STEPS = [
 // Said once under the hero, in motion.
 const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee after', 'Come alone, leave with friends'];
 
-// Poster tiles: a colour, a drawing, a word.
+// Real club photos, one for each word of the headline.
+const BANNER = [
+  { src: '/assets/photo/group-run.webp', alt: 'Chase Club members running together on a tree-lined road' },
+  { src: '/assets/photo/highfive.webp', alt: 'Two members clasping hands on the games court' },
+  { src: '/assets/photo/crew-854.webp', alt: 'The Chase Club crew together in the park' }
+];
+
 const SUNDAY = [
-  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', tone: 'clay', art: <Runner top="#23485a" /> },
-  { title: 'Play', body: 'Chase games and treasure hunts.', tone: 'court', art: <Runner flag="#ff7a3d" top="#f7f1d9" shoes="#ff7a3d" /> },
-  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', tone: 'petrol', art: <Cup /> }
+  { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/photo/park-854.webp' },
+  { title: 'Play', body: 'Chase games and treasure hunts.', src: '/assets/photo/play-854.webp' },
+  { title: 'Coffee', body: 'Hang out. Done by about 10 AM.', src: '/assets/photo/cups-640.webp' }
 ];
 
 export default function HomePage() {
@@ -188,27 +193,21 @@ export default function HomePage() {
 
       <main className="tc-home">
         {/* ============ WHAT THIS IS ============ */}
-        <section className="poster">
-          <div className="container poster-in">
-            <p className="poster-line"><span>Delhi</span><span>Every Sunday</span><span>All paces</span></p>
-            <div className="poster-mid">
-              <div className="poster-art" data-parallax="-3"><Burst color="#f5efd6" /><Runner long /></div>
-              <h1 className="poster-title">
-                <span><i>Run.</i></span> <span><i>Play.</i></span> <span><i>Make friends.</i></span>
-              </h1>
-            </div>
-            <div className="poster-foot">
-              <p>Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
-              {heroCta}
-              <div className="poster-facts">
-                {runsHeld > 1 && <div><b>{runsHeld}</b><small>runs so far</small></div>}
-                {nextRun && (
-                  <button type="button" onClick={() => scrollToRun(nextRun.id)}>
-                    <b>{nextWhen.date}</b><small>Next run, {nextWhen.time} <ArrowDown size={14} aria-hidden="true" /></small>
-                  </button>
-                )}
-              </div>
-            </div>
+        <section className="banner">
+          <div className="container banner-top">
+            <h1 className="banner-title">
+              <span><i>Run.</i></span> <span><i>Play.</i></span> <span><em>Make friends.</em></span>
+            </h1>
+            <p className="banner-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
+            <div className="banner-go">{heroCta}</div>
+          </div>
+          <div className="banner-photo">
+            {BANNER.map(({ src, alt }) => <div key={src} className="zoom"><img src={src} alt={alt} fetchpriority="high" /></div>)}
+            {nextRun && (
+              <button type="button" className="banner-next" onClick={() => scrollToRun(nextRun.id)}>
+                <small>Next run</small> <b>{nextWhen.date}, {nextWhen.time}</b> <ArrowDown size={18} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </section>
         <div className="band">
@@ -262,10 +261,10 @@ export default function HomePage() {
           <div className="container">
             <h2 className="tc-title" data-rise>Your <em>Sunday</em></h2>
             <ul className="tc-day">
-              {SUNDAY.map(({ title, body, tone, art }, i) => (
+              {SUNDAY.map(({ title, body, src }, i) => (
                 <li key={title} data-rise style={{ '--wait': `${i * 90}ms` }}>
-                  <div className={`tile tile-${tone}`}><h3>{title}</h3>{art}</div>
-                  <p>{body}</p>
+                  <span className="zoom"><img src={src} alt="" loading="lazy" decoding="async" /></span>
+                  <div><h3>{title}</h3><p>{body}</p></div>
                 </li>
               ))}
             </ul>
@@ -277,7 +276,23 @@ export default function HomePage() {
           <div className="container">
             <h2 className="tc-title" data-rise>The <em>games</em></h2>
             <p className="tc-body">Played on your phone, on a live map of the park.</p>
-            <GameTiles links={gameLinks} onRetry={loadGameLinks} huntLine={huntLine} />
+            <ul className="tc-games">
+              {GAMES.map((game) => {
+                const link = gameLinks?.[game.id];
+                return (
+                  <li key={game.id} className="tc-game">
+                    <h3 className="tc-game-title">{game.title}</h3>
+                    <p className="tc-game-desc">{game.tagline}</p>
+                    {game.id === 'hunt' && huntLine && <p className="tc-game-prize">{huntLine}</p>}
+                    <div className="tc-game-actions">
+                      {link
+                        ? <a href={link.playUrl} className="tc-link" target="_blank" rel="noopener noreferrer" aria-label={`Play ${game.title}`}>Play</a>
+                        : <Link href="/games" className="tc-link" aria-label={`How to play ${game.title}`}>How to play</Link>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </section>
 
@@ -314,14 +329,14 @@ export default function HomePage() {
         {/* ============ THE OTHER TWO WORLDS ============ */}
         <section className="doors" id="connect" aria-label="Hybrid and Connect">
           <div className="door door-hybrid">
-            <div className="door-pic"><Burst color="#4d170f" /><SledPush /></div>
+            <div className="door-pic"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
             <div className="door-words"><h2>Hybrid</h2>
             <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
             <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
           </div>
           {CONNECT_ENABLED && (
             <div className="door door-connect">
-              <div className="door-pic"><Burst color="#cdb8ff" /><Pair /></div>
+              <div className="door-pic"><img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
               <div className="door-words"><h2>Connect</h2>
               <p>Find a running buddy. Verified members, 18+.</p>
               <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
@@ -367,7 +382,7 @@ export default function HomePage() {
         {/* ============ CLOSING ============ */}
         {!isAdmin && (
           <section className="tc-closing-card">
-            <div className="closing-art" aria-hidden="true"><Burst color="#f5efd6" /><Runner top="#23485a" shoes="#23485a" long /></div>
+            <img src="/assets/photo/warmup-854.webp" alt="The club warming up in a circle under the trees" loading="lazy" decoding="async" />
             <div>
             <h2 className="tc-title" data-rise>See you <em>Sunday?</em></h2>
             {heroCta}
