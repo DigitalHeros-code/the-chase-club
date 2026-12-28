@@ -329,14 +329,14 @@ export default function HomePage() {
         {/* ============ THE OTHER TWO WORLDS ============ */}
         <section className="doors" id="connect" aria-label="Hybrid and Connect">
           <div className="door door-hybrid">
-            <div className="door-pic"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+            <div className="door-pic"><img src="/assets/photo/sled-1600.webp" srcSet="/assets/photo/sled-900.webp 900w, /assets/photo/sled-1600.webp 1600w" sizes="(min-width: 900px) 50vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
             <div className="door-words"><h2>Hybrid</h2>
             <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
             <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>
           </div>
           {CONNECT_ENABLED && (
             <div className="door door-connect">
-              <div className="door-pic"><img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
+              <div className="door-pic"><img src="/assets/photo/friends-1800.webp" srcSet="/assets/photo/friends-1000.webp 1000w, /assets/photo/friends-1800.webp 1800w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" /></div>
               <div className="door-words"><h2>Connect</h2>
               <p>Find a running buddy. Verified members, 18+.</p>
               <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link></div>

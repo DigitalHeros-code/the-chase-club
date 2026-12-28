@@ -37,7 +37,7 @@ function Wall({ calendar, id, start, signIn, guest }) {
   return (
     <>
       <section className="gate">
-        <div className="shot"><img src="/assets/photo/laces-1200.webp" srcSet="/assets/photo/laces-760.webp 760w, /assets/photo/laces-1200.webp 1200w" sizes="(min-width: 900px) 56vw, 100vw" alt="A runner tying bright orange race shoes" fetchpriority="high" /></div>
+        <div className="shot"><img src="/assets/photo/sled-1600.webp" srcSet="/assets/photo/sled-900.webp 900w, /assets/photo/sled-1600.webp 1600w" sizes="(min-width: 900px) 56vw, 100vw" alt="An athlete pushing a weighted sled" fetchpriority="high" /></div>
         <div className="in stack">
           <h1>Hybrid</h1>
           <p className="big" style={{ maxWidth: '34ch' }}>Find your partner for HYROX, Yoddha and Devils Circuit.</p>
