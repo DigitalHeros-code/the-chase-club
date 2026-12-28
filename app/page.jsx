@@ -35,8 +35,8 @@ const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee afte
 
 // Real club photos, one for each word of the headline.
 const BANNER = [
-  { src: '/assets/photo/wave-854.webp', alt: 'A Chase Club runner on a morning run' },
-  { src: '/assets/photo/pushups-854.webp', alt: 'A push-up challenge after the run' },
+  { src: '/assets/photo/group-run.webp', alt: 'Chase Club members running together on a tree-lined road' },
+  { src: '/assets/photo/highfive.webp', alt: 'Two members clasping hands on the games court' },
   { src: '/assets/photo/crew-854.webp', alt: 'The Chase Club crew together in the park' }
 ];
 
