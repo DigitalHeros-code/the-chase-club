@@ -5,35 +5,12 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import { useAuth } from '../../context/AuthContext';
-import { ArrowRight } from 'lucide-react';
 import { GAMES } from '../../lib/clubGames';
 import styles from './games.module.css';
 
 // The games run as their own web app and are open to everyone: /api/games
 // hands every visitor play links with a signed, expiring pass. Hosting a
 // game is done only from the admin portal (/admin → Games), not from here.
-
-/** Treasure hunt art: hidden checkpoints light up gold as they're found. */
-const HUNT_CHESTS = [
-  { left: '70%', top: '28%', delay: '0s' },
-  { left: '26%', top: '40%', delay: '1.5s' },
-  { left: '62%', top: '72%', delay: '3s' },
-  { left: '34%', top: '70%', delay: '4.5s' }
-];
-
-/** Infection art: humans on the radar turn orange one by one as the outbreak spreads. */
-const INFECTION_BLIPS = [
-  { left: '68%', top: '30%', delay: '0s' },
-  { left: '30%', top: '62%', delay: '1.2s' },
-  { left: '58%', top: '74%', delay: '2.4s' },
-  { left: '36%', top: '28%', delay: '3.6s' }
-];
-
-/** Capture the flag art: a Red and a Blue flag either side of the line, a carrier crossing over. */
-const FLAG_PINS = [
-  { left: '30%', top: '30%', team: 'red' },
-  { left: '70%', top: '70%', team: 'blue' }
-];
 
 export default function GamesPage() {
   const { token, loading } = useAuth();
@@ -67,89 +44,44 @@ export default function GamesPage() {
       <main>
         <div className="container">
           <header className="page-head">
-            <h1 className={`page-title ${styles.headTitle}`}>Park <em>games</em></h1>
-            <p className="page-sub">
-              Free. Played on your phone, on a live map. Join with the code we share at the run.
-            </p>
+            <h1 className="page-title">Park <em>games</em></h1>
+            <p className="page-sub">Free. Tap a game to open it, then join with the code we share at the run.</p>
           </header>
 
-          <div className={styles.strip} aria-hidden="true"><span /><span /><span /></div>
+          <ul className={styles.icons}>
+            {GAMES.map(({ id, icon: Icon, title, tagline }) => {
+              const link = links?.[id]?.playUrl;
+              const inside = (
+                <>
+                  <span className={`${styles.icon} ${styles[id]}`} aria-hidden="true"><Icon strokeWidth={1.6} /></span>
+                  <b className={styles.name}>{title}</b>
+                  <span className={styles.line}>{tagline}</span>
+                </>
+              );
+              return (
+                <li key={id}>
+                  {link
+                    ? <a href={link} className={styles.game} target="_blank" rel="noopener noreferrer">{inside}</a>
+                    : <button type="button" className={styles.game} onClick={loadLinks} aria-busy="true">{inside}</button>}
+                </li>
+              );
+            })}
+          </ul>
 
-          <div className={styles.grid}>
-            {GAMES.map((game) => (
-              <article key={game.id} className={`${styles.card} ${styles[`tone_${game.id}`]} neu-card`} data-rise>
-                <div className={`${styles.art} ${game.art !== 'radar' ? styles[game.art] || '' : ''}`} aria-hidden="true">
-                  <div className={styles.radar}>
-                    <span className={styles.sweep} />
-                    <span className={styles.wave} />
-                    <span className={`${styles.wave} ${styles.wave2}`} />
-                    {game.art === 'infection' ? (
-                      INFECTION_BLIPS.map((b) => (
-                        <span key={b.left + b.top} className={styles.human} style={{ left: b.left, top: b.top, animationDelay: b.delay }} />
-                      ))
-                    ) : game.art === 'flag' ? (
-                      <>
-                        <span className={styles.flagLine} />
-                        {FLAG_PINS.map((f) => (
-                          <span key={f.team} className={`${styles.flagPin} ${styles[`flag_${f.team}`]}`} style={{ left: f.left, top: f.top }} />
-                        ))}
-                        <span className={styles.carrier} />
-                      </>
-                    ) : game.art === 'hunt' ? (
-                      HUNT_CHESTS.map((c) => (
-                        <span key={c.left + c.top} className={styles.chest} style={{ left: c.left, top: c.top, animationDelay: c.delay }} />
-                      ))
-                    ) : (
-                      <>
-                        <span className={styles.blip} style={{ left: '68%', top: '30%' }} />
-                        <span className={styles.blip} style={{ left: '30%', top: '62%', animationDelay: '1.6s' }} />
-                        <span className={styles.blip} style={{ left: '58%', top: '74%', animationDelay: '2.4s' }} />
-                      </>
-                    )}
-                    <span className={styles.me} />
-                  </div>
-                  <div className={styles.logo}>
-                    {game.logo[0]}<span>{game.logo[1]}</span>
-                  </div>
-                  <span className={styles.tag}>{game.tag}</span>
-                </div>
-
-                <div className={styles.body}>
-                  <h3 className={styles.title}>{game.title}</h3>
-                  <p className={styles.tagline}>{game.tagline}</p>
-
+          <section className={styles.how}>
+            <h2 className="tc-title">How to <em>play</em></h2>
+            <div>
+              {GAMES.map((game) => (
+                <details key={game.id} className="tc-fold">
+                  <summary>{game.title}</summary>
+                  <ol>{game.how.map((step) => <li key={step}>{step}</li>)}</ol>
                   <ul className={styles.facts}>
-                    {game.facts.map(({ icon: Icon, text }) => (
-                      <li key={text}>
-                        <span className={styles.factIcon}><Icon size={15} /></span>
-                        {text}
-                      </li>
-                    ))}
+                    {game.facts.map(({ icon: Icon, text }) => <li key={text}><Icon size={16} aria-hidden="true" /> {text}</li>)}
                   </ul>
-
-                  <details className={`tc-fold ${styles.how}`}>
-                    <summary>How to play</summary>
-                    <ol>{game.how.map((step) => <li key={step}>{step}</li>)}</ol>
-                  </details>
-
-                  {links?.[game.id] ? (
-                    <div className={styles.actions}>
-                      <a href={links[game.id].playUrl} className={`btn btn-accent ${styles.play}`} target="_blank" rel="noopener noreferrer">
-                        <span>Play now</span> <ArrowRight size={16} />
-                      </a>
-                    </div>
-                  ) : (
-                    <div className={styles.actions}>
-                      <button type="button" className={`btn btn-accent ${styles.play}`} disabled>
-                        <span>Free to play</span>
-                      </button>
-                    </div>
-                  )}
-                  {game.hostNote && <p className={styles.note}>{game.hostNote}</p>}
-                </div>
-              </article>
-            ))}
-          </div>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
 

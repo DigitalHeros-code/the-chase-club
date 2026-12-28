@@ -5,6 +5,7 @@ import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
 import RunCard from '../../components/RunCard';
+import SideScroll from '../../components/SideScroll';
 import RunRegisterModal from '../../components/RunRegisterModal';
 import { useEvents } from '../../context/EventContext';
 import { useAuth } from '../../context/AuthContext';
@@ -156,9 +157,9 @@ export default function DiscoverEventsPage() {
               past.length === 0
                 ? emptyState(searchQuery ? 'No matching runs' : 'No past runs yet', searchQuery ? `No past runs match "${searchQuery}".` : 'Runs appear here once they have happened.')
                 : (
-                  <div className="run-list">
+                  <SideScroll key={q} label="Past runs" className="past-rail">
                     {past.map((evt) => <RunCard key={evt.id} evt={evt} past />)}
-                  </div>
+                  </SideScroll>
                 )
             ) : upcoming.length === 0 ? (
               emptyState(

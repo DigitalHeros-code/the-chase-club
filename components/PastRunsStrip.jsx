@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import SideScroll from './SideScroll';
 import { runWhen, runPosters } from '../lib/runs';
 
 // Runs that already happened, newest first, as a sideways-scrolling strip
@@ -8,7 +9,7 @@ import { runWhen, runPosters } from '../lib/runs';
 // `headcounts` (lib/proof.js) maps run id → how many came / were approved.
 export default function PastRunsStrip({ runs, headcounts = {} }) {
   return (
-    <ul className="tc-past">
+    <SideScroll as="ul" label="Past runs" className="tc-past">
       {runs.map((run, i) => {
         const { date } = runWhen(run);
         const poster = runPosters(run)[0];
@@ -29,6 +30,6 @@ export default function PastRunsStrip({ runs, headcounts = {} }) {
           </li>
         );
       })}
-    </ul>
+    </SideScroll>
   );
 }
