@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 // The "hy" class turns the whole page (header, tab bar and sheets included)
-// black and red; see "HYBRID" at the end of globals.css.
+// black and lime; see "HYBRID" in app/theme.css.
 export default function Layout({ children }) {
   return <div className="hy">{children}</div>;
 }

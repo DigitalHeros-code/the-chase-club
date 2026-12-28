@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, LogIn, Phone, Trash2 } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Phone, Trash2 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
+import ChaseId from '../../components/ChaseId';
 import GroundRules from '../../components/GroundRules';
 import { useSiteData } from '../../context/SiteDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -142,22 +143,35 @@ export default function ConnectPage() {
     <>
       {showLogin && <LoginPortal onComplete={() => setShowLogin(false)} onCancel={() => setShowLogin(false)} />}
       <Navbar onOpenLogin={() => setShowLogin(true)} />
-      <main>
+      <main className={`cx ${loading || !user ? 'flush' : ''}`}>
         <div className="container">
-          <header className="page-head">
-            <h1 className="page-title">Find a <em>running buddy</em></h1>
-            <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
-          </header>
+          {!loading && user && (
+            <header className="page-head">
+              <h1 className="page-title">Find a <em>running buddy</em></h1>
+              <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
+            </header>
+          )}
 
           {(loading || !user) && (
             <>
+              <header className="cx-hero">
+                <div>
+                  <h1 className="page-title">Find a <em>running buddy</em></h1>
+                  <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
+                  <button type="button" className="btn btn-accent" data-magnetic disabled={loading} onClick={() => setShowLogin(true)}>Join free <ArrowRight size={18} className="go" aria-hidden="true" /></button>
+                </div>
+                <div className="cx-photo">
+                  <div className="zoom"><img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 46vw, 100vw" alt="" /></div>
+                  <ChaseId />
+                </div>
+              </header>
+              <div className="cx-say" data-rise><p>Same pace, same park, someone to meet there.</p></div>
               <ol className="tc-steps">
                 {HOW_IT_WORKS.map(({ title, body }, i) => (
-                  <li key={title}><span className="tc-step-num">{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
+                  <li key={title} data-rise style={{ '--wait': `${i * 90}ms` }}><span className="tc-step-num">{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
                 ))}
               </ol>
-              {!loading && <button type="button" className={`btn btn-accent ${styles.join}`} onClick={() => setShowLogin(true)}><LogIn size={16} /><span>Join free</span></button>}
-              <div className="tc-folds">
+              <div className={`tc-folds ${styles.folds}`}>
                 <details className="tc-fold"><summary>How do you keep it safe?</summary><ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol></details>
                 <details className="tc-fold"><summary>What are the club rules?</summary><GroundRules site={site} heading={false} /></details>
               </div>

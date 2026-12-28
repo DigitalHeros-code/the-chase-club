@@ -57,7 +57,7 @@ export default function NextRunSpotlight({ run, action }) {
 
   return (
     <article className={`tc-spot ${poster ? 'has-poster' : ''}`}>
-      {poster && <img className="tc-spot-bg" src={poster} alt="" aria-hidden="true" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+      <div className="tc-spot-photo zoom"><img src={poster || '/assets/gallery/group.jpg'} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>
       <div className="tc-spot-inner">
         <div className="tc-spot-top">
           <span className="tc-spot-badge"><span className="tc-spot-dot" />{live ? 'Happening now' : kind}</span>

@@ -25,7 +25,7 @@ export default function ProofStrip({ proof, compact = false }) {
       <dl className="tc-proof-list">
         {items.map(({ n, label }) => (
           <div key={label}>
-            <dt>{n}</dt>
+            <dt data-count>{String(n)}</dt>
             <dd>{label}</dd>
           </div>
         ))}

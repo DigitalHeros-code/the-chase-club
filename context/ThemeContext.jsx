@@ -2,16 +2,16 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { THEME_KEY, THEME_COLORS } from '../lib/theme';
+import { THEME_KEY, THEME_COLORS, CONNECT_COLORS, HYBRID_COLOR } from '../lib/theme';
 
-// Dark (default) or light, picked with the button in the header and
+// Light (default) or dark, picked with the button in the header and
 // remembered on this device. The inline script in app/layout.jsx applies the
 // saved choice before the first paint; this keeps React in step with it.
-const ThemeContext = createContext({ theme: 'dark', toggleTheme: () => {} });
+const ThemeContext = createContext({ theme: 'light', toggleTheme: () => {} });
 
 export function ThemeProvider({ children }) {
-  // Starts as dark so the server and first client render match.
-  const [theme, setTheme] = useState('dark');
+  // Starts as light so the server and first client render match.
+  const [theme, setTheme] = useState('light');
   const pathname = usePathname();
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function ThemeProvider({ children }) {
   // Phone browser bar colour. Next can rewrite the tag on navigation.
   useEffect(() => {
     const applied = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pathname?.startsWith('/hybrid') ? '#0b0b0b' : THEME_COLORS[applied]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pathname?.startsWith('/hybrid') ? HYBRID_COLOR : (pathname?.startsWith('/connect') ? CONNECT_COLORS : THEME_COLORS)[applied]);
   }, [theme, pathname]);
 
   const toggleTheme = useCallback(() => {

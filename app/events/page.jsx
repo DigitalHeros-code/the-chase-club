@@ -36,6 +36,7 @@ export default function DiscoverEventsPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('view') === 'past') setView('past');
+    if (params.get('q')) setSearchQuery(params.get('q'));
     const reg = params.get('register');
     if (reg) setLinkedRunId(reg);
   }, []);

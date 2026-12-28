@@ -42,7 +42,7 @@ export function Cover({ series, bare = false }) {
 }
 
 const Nobody = () => (
-  <svg viewBox="0 0 300 330" aria-hidden="true"><rect width="300" height="330" fill="#2a2624" /><circle cx="150" cy="128" r="52" fill="#4a4440" /><path d="M40 330q6-110 110-114 104 4 110 114z" fill="#4a4440" /></svg>
+  <svg viewBox="0 0 300 330" aria-hidden="true"><rect width="300" height="330" fill="#1d201e" /><circle cx="150" cy="128" r="52" fill="#3a3f39" /><path d="M40 330q6-110 110-114 104 4 110 114z" fill="#3a3f39" /></svg>
 );
 export function Pic({ person, n = 0, src }) {
   const url = src || person?.photos?.[n];

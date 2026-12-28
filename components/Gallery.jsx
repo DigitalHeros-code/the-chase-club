@@ -86,7 +86,7 @@ export default function Gallery() {
       <ul className="tc-clips" ref={gridRef}>
         {CLIPS.map(({ id, caption, at }) => (
           <li key={id}>
-            <button type="button" className="tc-clip" onClick={() => setPlayingAt(at)} aria-label={`Play: ${caption}`}>
+            <button type="button" className="tc-clip zoom" onClick={() => setPlayingAt(at)} aria-label={`Play: ${caption}`}>
               <video
                 src={`/assets/gallery/${id}.mp4`}
                 poster={`/assets/gallery/${id}.jpg`}

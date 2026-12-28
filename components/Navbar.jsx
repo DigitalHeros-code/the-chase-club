@@ -7,10 +7,11 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { CONNECT_ENABLED } from '../lib/connect';
 import AdminLoginForm from './AdminLoginForm';
+import SearchSheet from './SearchSheet';
 import { ChristmasLights } from './ChristmasTheme';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
-  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun, Dumbbell, IdCard
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun, Dumbbell, IdCard, Search
 } from 'lucide-react';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
@@ -36,6 +37,7 @@ function initialsOf(name = '') {
 export default function Navbar({ onOpenLogin, nameNote }) {
   const { user, logout, isAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [finding, setFinding] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const pathname = usePathname();
@@ -49,7 +51,9 @@ export default function Navbar({ onOpenLogin, nameNote }) {
     { href: '/hybrid', label: 'Hybrid', icon: Dumbbell },
     ...(CONNECT_ENABLED ? [{ href: '/connect', label: 'Connect', icon: Heart }] : [])
   ];
-  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/connect' || href === '/hybrid' ? pathname?.startsWith(href) : false);
+  // The three worlds lead the header; everything else is quieter, beside them.
+  const worlds = pages.filter((p) => ['/events', '/hybrid', '/connect'].includes(p.href));
+  const isActive = (href) => (href === '/' ? pathname === '/' : href === '/events' ? pathname === '/events' : href === '/games' ? pathname === '/games' : href === '/connect' || href === '/hybrid' ? pathname?.startsWith(href) : false);
 
   // Bottom tabs. The Club Admin gets the admin portal (every run, every
   // request) in the place of Runs, labelled Control.
@@ -112,6 +116,8 @@ export default function Navbar({ onOpenLogin, nameNote }) {
       {showAdminLogin && (
         <AdminLoginForm onClose={() => setShowAdminLogin(false)} onSuccess={handleAdminLoginSuccess} />
       )}
+
+      {finding && <SearchSheet onClose={() => setFinding(false)} />}
 
       {accountOpen && (
         <div className="sheet-overlay" onClick={closeAccount}>
@@ -184,27 +190,27 @@ export default function Navbar({ onOpenLogin, nameNote }) {
 
       <header className="tc-header">
         <div className="container tc-header-inner">
-          <Link href="/" className="tc-wordmark" aria-label="The Chase Club home">The Chase Club</Link>
+          <Link href="/" className="tc-wordmark" aria-label="The Chase Club home"><span className="tc-mark" aria-hidden="true" />The Chase Club</Link>
 
-          <nav className="tc-header-nav" aria-label="Primary">
-            {pages.filter((p) => p.href !== '/').map(({ href, label }) => (
-              <Link key={href} href={href} className={`${href === '/hybrid' ? 'hybrid' : ''} ${isActive(href) ? 'active' : ''}`}>{label}</Link>
+          <nav className="tc-worlds" aria-label="Primary">
+            {worlds.map(({ href, label }) => (
+              <Link key={href} href={href} className={isActive(href) ? 'active' : ''} aria-current={isActive(href) ? 'page' : undefined}>{label}</Link>
             ))}
+          </nav>
+
+          <nav className="tc-header-nav" aria-label="More">
+            <Link href="/games" className={isActive('/games') ? 'active' : ''}>Games</Link>
             {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
           </nav>
 
           <div className="tc-header-right">
+            <button type="button" className="tc-icon-btn" onClick={() => setFinding(true)} aria-label="Search" aria-haspopup="dialog"><Search size={20} strokeWidth={1.8} /></button>
             {user ? (
-              <button type="button" className="tc-link tc-header-cta" onClick={() => setAccountOpen(true)} aria-haspopup="dialog">
-                {firstNameOf(user.name)}{nameNote ? ` · ${nameNote}` : ''}
+              <button type="button" className="tc-icon-btn" onClick={() => setAccountOpen(true)} aria-label={`${firstNameOf(user.name)}${nameNote ? `, ${nameNote}` : ''}: open profile`} title={nameNote || firstNameOf(user.name)} aria-haspopup="dialog">
+                <span className="tc-avatar">{initials}</span>
               </button>
             ) : (
-              <>
-                <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
-                <button type="button" className="tc-menu-btn" onClick={() => setAccountOpen(true)} aria-label="Open menu" aria-haspopup="dialog">
-                  <span /><span />
-                </button>
-              </>
+              <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
             )}
             {/* Both icons are in the HTML; CSS shows the one for the current theme. */}
             <button

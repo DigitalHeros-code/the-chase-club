@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import Navbar, { INSTAGRAM_URL, WHATSAPP_URL } from '../components/Navbar';
 import Footer from '../components/Footer';
 import LoginPortal from '../components/LoginPortal';
@@ -29,6 +29,9 @@ const STEPS = [
   { title: 'Get approved', body: 'We check every sign-up.' },
   { title: 'Show up', body: 'We email you the meet point.' }
 ];
+
+// Said once under the hero, in motion.
+const BAND = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee after', 'Come alone, leave with friends'];
 
 const SUNDAY = [
   { title: 'Run', body: '3 to 6 km. Walk, jog or run.', src: '/assets/gallery/warmup.jpg' },
@@ -67,29 +70,6 @@ export default function HomePage() {
     if (!authLoading) loadGameLinks();
   }, [authLoading, loadGameLinks]);
 
-  // Sections fade up as they scroll into view. The class on <html> is only
-  // added here, so without JavaScript everything simply shows.
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    const root = document.documentElement;
-    root.classList.add('js-reveal');
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in-view');
-          io.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    document.querySelectorAll('.tc-home .tc-section').forEach((el) => io.observe(el));
-    return () => {
-      io.disconnect();
-      root.classList.remove('js-reveal');
-    };
-    // The run log section only mounts once runs have loaded; re-run so it
-    // is observed too (sections already shown keep their in-view class).
-  }, [hasPastRuns]);
-
   const handleLoginComplete = (authenticatedUser) => {
     setShowLoginPortal(false);
     if (authenticatedUser?.role === 'admin') router.push('/admin');
@@ -125,8 +105,8 @@ export default function HomePage() {
     setShowLoginPortal(true);
   };
   const joinButton = (
-    <button type="button" className="btn btn-accent tc-hero-btn" onClick={joinClub}>
-      Join free
+    <button type="button" className="btn btn-accent tc-hero-btn" data-magnetic onClick={joinClub}>
+      Join free <ArrowRight size={18} className="go" aria-hidden="true" />
     </button>
   );
 
@@ -135,13 +115,13 @@ export default function HomePage() {
     heroCta = joinButton;
   } else if (nextOpen) {
     heroCta = (
-      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => handleRequest(nextRun.id)}>
+      <button type="button" className="btn btn-accent tc-hero-btn" data-magnetic onClick={() => handleRequest(nextRun.id)}>
         Join the next run · {nextPrice}
       </button>
     );
   } else if (nextRun) {
     heroCta = (
-      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => scrollToRun(nextRun.id)}>
+      <button type="button" className="btn btn-accent tc-hero-btn" data-magnetic onClick={() => scrollToRun(nextRun.id)}>
         See the next run · {nextPrice}
       </button>
     );
@@ -160,7 +140,7 @@ export default function HomePage() {
     spotAction = <Link href="/admin" className="btn btn-accent tc-hero-btn">Manage in Control</Link>;
   } else if (nextOpen) {
     spotAction = (
-      <button type="button" className="btn btn-accent tc-hero-btn" onClick={() => handleRequest(nextRun.id)}>
+      <button type="button" className="btn btn-accent tc-hero-btn" data-magnetic onClick={() => handleRequest(nextRun.id)}>
         Grab your spot · {nextPrice}
       </button>
     );
@@ -206,26 +186,38 @@ export default function HomePage() {
 
       <main className="tc-home">
         {/* ============ WHAT THIS IS ============ */}
-        <section className="tc-hero">
+        <section className={`tc-hero on-photo ${isAdmin ? '' : 'under-header dark-photo'}`}>
+          <div className="hero-photo" data-parallax="-7">
+            <img src="/assets/photo/run-1376.webp" srcSet="/assets/photo/run-760.webp 760w, /assets/photo/run-1376.webp 1376w" sizes="100vw" alt="" fetchpriority="high" />
+          </div>
           <div className="container tc-hero-inner">
-            <span className="tc-label">Delhi · Sunday mornings</span>
-            <h1 className="tc-hero-title">Run. Play.<br /><em>Make friends.</em></h1>
-            <p className="tc-hero-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
-            <div className="tc-hero-actions">
-              {heroCta}
-              {nextRun && (
-                <button type="button" className="tc-link tc-hero-next" onClick={() => scrollToRun(nextRun.id)}>
-                  Next run: {nextWhen.date}, {nextWhen.time} <ArrowDown size={16} aria-hidden="true" />
-                </button>
-              )}
+            <h1 className="tc-hero-title">
+              <span><i>Run.</i></span> <span><i>Play.</i></span> <span><em>Make friends.</em></span>
+            </h1>
+            <div className="tc-hero-side">
+              <p className="tc-hero-sub">Delhi&apos;s Sunday run club. 3 to 6 km at your pace, games in the park, then coffee.</p>
+              <div className="tc-hero-actions">
+                {heroCta}
+                {nextRun && (
+                  <button type="button" className="tc-link tc-hero-next" onClick={() => scrollToRun(nextRun.id)}>
+                    Next: {nextWhen.date}, {nextWhen.time} <ArrowDown size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </section>
+        <div className="band">
+          <p className="visually-hidden">{BAND.join('. ')}.</p>
+          <div className="band-run" aria-hidden="true">
+            {[0, 1, 2, 3].map((n) => <span key={n}>{BAND.map((t) => <React.Fragment key={t}>{t}<i /></React.Fragment>)}</span>)}
+          </div>
+        </div>
 
         {/* ============ NEXT RUN + HOW TO JOIN ============ */}
         <section className="tc-section" id="upcoming">
           <div className="container">
-            <h2 className="tc-title">Next <em>run</em></h2>
+            <h2 className="tc-title" data-rise>Next <em>run</em></h2>
 
             {nextRun ? (
               <div id={nextHasState ? undefined : `run-${nextRun.id}`} className="tc-anchor">
@@ -252,7 +244,7 @@ export default function HomePage() {
             <h3 className="tc-sub">How to join</h3>
             <ol className="tc-steps">
               {STEPS.map(({ title, body }, i) => (
-                <li key={title}>
+                <li key={title} data-rise style={{ '--wait': `${i * 80}ms` }}>
                   <span className="tc-step-num">{i + 1}</span>
                   <div><h4>{title}</h4><p>{body}</p></div>
                 </li>
@@ -264,10 +256,10 @@ export default function HomePage() {
         {/* ============ YOUR SUNDAY ============ */}
         <section className="tc-section" id="sunday">
           <div className="container">
-            <h2 className="tc-title">Your <em>Sunday</em></h2>
+            <h2 className="tc-title" data-rise>Your <em>Sunday</em></h2>
             <ul className="tc-day">
-              {SUNDAY.map(({ title, body, src }) => (
-                <li key={title}>
+              {SUNDAY.map(({ title, body, src }, i) => (
+                <li key={title} className="zoom" data-rise style={{ '--wait': `${i * 90}ms` }}>
                   <img src={src} alt="" loading="lazy" decoding="async" />
                   <div><h3>{title}</h3><p>{body}</p></div>
                 </li>
@@ -279,7 +271,7 @@ export default function HomePage() {
         {/* ============ GAMES ============ */}
         <section className="tc-section" id="games">
           <div className="container">
-            <h2 className="tc-title">The <em>games</em></h2>
+            <h2 className="tc-title" data-rise>The <em>games</em></h2>
             <p className="tc-body">Played on your phone, on a live map of the park.</p>
             <ul className="tc-games">
               {GAMES.map((game) => {
@@ -304,7 +296,7 @@ export default function HomePage() {
         {/* ============ PHOTOS + NUMBERS ============ */}
         <section className="tc-section" id="gallery">
           <div className="container">
-            <h2 className="tc-title">{runsHeld > 1 ? <>{runsHeld} runs. <em>One crew.</em></> : <>The <em>crew</em></>}</h2>
+            <h2 className="tc-title" data-rise>{runsHeld > 1 ? <>{runsHeld} runs. <em>One crew.</em></> : <>The <em>crew</em></>}</h2>
             {proofItems(numbers).length > 1 && <div id="numbers"><ProofStrip proof={numbers} compact /></div>}
             <Gallery />
           </div>
@@ -314,7 +306,7 @@ export default function HomePage() {
         {site.testimonials?.length > 0 && (
           <section className="tc-section" id="members">
             <div className="container">
-              <h2 className="tc-title">What members <em>say</em></h2>
+              <h2 className="tc-title" data-rise>What members <em>say</em></h2>
               <Testimonials items={site.testimonials} />
             </div>
           </section>
@@ -324,38 +316,35 @@ export default function HomePage() {
         {hasPastRuns && (
           <section className="tc-section" id="previous">
             <div className="container tc-head-row">
-              <h2 className="tc-title">Past <em>runs</em></h2>
+              <h2 className="tc-title" data-rise>Past <em>runs</em></h2>
               <Link href="/events?view=past" className="tc-link">See all {pastRuns.length}</Link>
             </div>
             <PastRunsStrip runs={pastRuns} headcounts={proof?.headcounts} />
           </section>
         )}
 
-        {/* ============ MORE THAN SUNDAYS ============ */}
-        <section className="tc-section" id="connect">
-          <div className="container">
-            <h2 className="tc-title">More <em>to do</em></h2>
-            <ul className="tc-more-cards">
-              <li>
-                <h3>Hybrid</h3>
-                <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
-                <Link href="/hybrid" className="tc-link">See races</Link>
-              </li>
-              {CONNECT_ENABLED && (
-                <li>
-                  <h3>Connect</h3>
-                  <p>Find a running buddy. Verified members, 18+.</p>
-                  <Link href="/connect" className="tc-link">Meet people</Link>
-                </li>
-              )}
-            </ul>
+        {/* ============ THE OTHER TWO WORLDS ============ */}
+        <section className="doors" id="connect" aria-label="Hybrid and Connect">
+          <div className="door door-hybrid">
+            <img src="/assets/photo/track-1376.webp" srcSet="/assets/photo/track-760.webp 760w, /assets/photo/track-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" />
+            <h2>Hybrid</h2>
+            <p>Find a partner for HYROX, Yoddha and Devils Circuit.</p>
+            <Link href="/hybrid" className="btn">See races <ArrowRight size={18} className="go" aria-hidden="true" /></Link>
           </div>
+          {CONNECT_ENABLED && (
+            <div className="door door-connect">
+              <img src="/assets/photo/coffee-1376.webp" srcSet="/assets/photo/coffee-760.webp 760w, /assets/photo/coffee-1376.webp 1200w" sizes="(min-width: 900px) 55vw, 100vw" alt="" loading="lazy" decoding="async" />
+              <h2>Connect</h2>
+              <p>Find a running buddy. Verified members, 18+.</p>
+              <Link href="/connect" className="btn">Meet people <ArrowRight size={18} className="go" aria-hidden="true" /></Link>
+            </div>
+          )}
         </section>
 
         {/* ============ INSTAGRAM ============ */}
         <section className="tc-section" id="instagram">
           <div className="container tc-head-row">
-            <h2 className="tc-title">On <em>Instagram</em></h2>
+            <h2 className="tc-title" data-rise>On <em>Instagram</em></h2>
             <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link">Follow us</a>
           </div>
           <InstagramFeed />
@@ -363,8 +352,8 @@ export default function HomePage() {
 
         {/* ============ QUESTIONS + RULES ============ */}
         <section className="tc-section" id="rules">
-          <div className="container">
-            <h2 className="tc-title">Good to <em>know</em></h2>
+          <div className="container tc-know">
+            <h2 className="tc-title" data-rise>Good to <em>know</em></h2>
             <div className="tc-folds">
               {questions.map(({ q, a }) => (
                 <details key={q} className="tc-fold"><summary>{q}</summary><p>{a}</p></details>
@@ -378,7 +367,7 @@ export default function HomePage() {
         {site.founderStory && (
           <section className="tc-section" id="story">
             <div className="container">
-              <h2 className="tc-title">Why we <em>started</em></h2>
+              <h2 className="tc-title" data-rise>Why we <em>started</em></h2>
               <div className="tc-story">
                 {site.founderStory.split(/\n+/).map((para) => <p key={para}>{para}</p>)}
                 <p><b>{site.founderName}, founder</b></p>
@@ -389,14 +378,10 @@ export default function HomePage() {
 
         {/* ============ CLOSING ============ */}
         {!isAdmin && (
-          <section className="tc-section">
-            <div className="container">
-              <div className="tc-closing-card">
-                <img src="/assets/crew/group.jpg" alt="" loading="lazy" decoding="async" />
-                <h2 className="tc-title">See you <em>Sunday?</em></h2>
-                {heroCta}
-              </div>
-            </div>
+          <section className="tc-closing-card on-photo">
+            <img src="/assets/gallery/group.jpg" alt="" loading="lazy" decoding="async" />
+            <h2 className="tc-title" data-rise>See you <em>Sunday?</em></h2>
+            {heroCta}
           </section>
         )}
       </main>

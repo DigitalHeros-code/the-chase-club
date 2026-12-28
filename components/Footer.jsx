@@ -18,7 +18,7 @@ export default function Footer() {
     <footer className="tc-footer">
       <div className="container tc-footer-inner">
         <div>
-          <h2 className="tc-footer-title">The Chase Club</h2>
+          <h2 className="tc-footer-title"><span className="tc-mark" aria-hidden="true" />The Chase Club</h2>
           <p className="tc-footer-sub">
             Sunday runs in {site.area || 'Delhi parks'}. Started by {site.founderName}.
           </p>

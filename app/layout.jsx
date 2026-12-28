@@ -1,4 +1,6 @@
+import { Bebas_Neue, DM_Serif_Display, Inter, Manrope, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import './theme.css';
 import { ThemeProvider } from '../context/ThemeContext';
 import { LiveSyncProvider } from '../context/LiveSyncContext';
 import { AuthProvider } from '../context/AuthContext';
@@ -6,6 +8,7 @@ import { EventProvider } from '../context/EventContext';
 import { SiteDataProvider } from '../context/SiteDataContext';
 import ContentGuard from '../components/ContentGuard';
 import ChristmasTheme from '../components/ChristmasTheme';
+import Motion from '../components/Motion';
 import HybridWipe from '../components/hybrid/HybridWipe';
 import { loadPublicSnapshot } from '../lib/publicData';
 import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
@@ -16,8 +19,14 @@ import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 // Admin changes a run, an approval or the site facts. (Static pages can't
 // be used here: the Redis client's no-store requests are not allowed in a
 // statically built page.)
-// Saira Condensed Italic (headings) and Host Grotesk (text): the site. Anton and Archivo: Hybrid.
-const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700&family=Host+Grotesk:wght@400..700&family=Saira:ital,wdth,wght@1,50,700&display=swap';
+// Fonts are served from this site, not from Google. Only Inter and Space
+// Grotesk are fetched early; the other worlds' fonts load when a page uses them.
+const inter = Inter({ subsets: ['latin'], variable: '--f-inter', display: 'swap' });
+const grotesk = Space_Grotesk({ subsets: ['latin'], variable: '--f-grotesk', display: 'swap' });
+const bebas = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--f-bebas', display: 'swap', preload: false });
+const manrope = Manrope({ subsets: ['latin'], variable: '--f-manrope', display: 'swap', preload: false });
+const serif = DM_Serif_Display({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--f-serif', display: 'swap', preload: false });
+const fonts = [inter, grotesk, bebas, manrope, serif].map((f) => f.variable).join(' ');
 
 export const dynamic = 'force-dynamic';
 
@@ -60,18 +69,15 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'dark light',
-  themeColor: THEME_COLORS.dark
+  colorScheme: 'light dark',
+  themeColor: THEME_COLORS.light
 };
 
 export default async function RootLayout({ children }) {
   const { events, proof, site } = await loadPublicSnapshot();
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" className={fonts} suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href={FONTS} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
@@ -88,6 +94,7 @@ export default async function RootLayout({ children }) {
           </LiveSyncProvider>
         </ThemeProvider>
         <ChristmasTheme />
+        <Motion />
         <HybridWipe />
       </body>
     </html>

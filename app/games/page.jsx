@@ -77,7 +77,7 @@ export default function GamesPage() {
 
           <div className={styles.grid}>
             {GAMES.map((game) => (
-              <article key={game.id} className={`${styles.card} ${styles[`tone_${game.id}`]} neu-card`}>
+              <article key={game.id} className={`${styles.card} ${styles[`tone_${game.id}`]} neu-card`} data-rise>
                 <div className={`${styles.art} ${game.art !== 'radar' ? styles[game.art] || '' : ''}`} aria-hidden="true">
                   <div className={styles.radar}>
                     <span className={styles.sweep} />

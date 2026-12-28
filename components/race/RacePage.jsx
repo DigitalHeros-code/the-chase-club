@@ -36,8 +36,8 @@ function Wall({ calendar, id, start, signIn, guest }) {
   if (id) return <div className="in sec stack"><h1>Pick your race</h1>{wall}</div>;
   return (
     <>
-      <section className="gate">
-        <Cover series={calendar.series[0]} bare />
+      <section className="gate under-header dark-photo">
+        <div className="shot" data-parallax="-5"><img src="/assets/photo/track-1376.webp" srcSet="/assets/photo/track-760.webp 760w, /assets/photo/track-1376.webp 1200w" sizes="100vw" alt="" fetchpriority="high" /></div>
         <div className="in stack">
           <h1>Hybrid</h1>
           <p className="big" style={{ maxWidth: '34ch' }}>Find your partner for HYROX, Yoddha and Devils Circuit.</p>
@@ -47,9 +47,9 @@ function Wall({ calendar, id, start, signIn, guest }) {
           </div>
         </div>
       </section>
-      <div className="in sec stack"><h2 style={{ fontSize: 'clamp(36px, 8vw, 52px)' }}>Pick your race</h2>{wall}</div>
+      <div className="in sec stack"><h2 data-rise>Pick your race</h2>{wall}</div>
       <div className="in sec stack">
-        <div className="steps">
+        <div className="steps" data-rise>
           <div><h3>Look around</h3><p className="mut">Races, dates and plans are open to everyone.</p></div>
           <div><h3>Make your ID</h3><p className="mut">Two photos and a selfie. One ID works for Hybrid and Connect.</p></div>
           <div><h3>Club says yes</h3><p className="mut">Every ID is checked by the club. Usually within an hour.</p></div>
