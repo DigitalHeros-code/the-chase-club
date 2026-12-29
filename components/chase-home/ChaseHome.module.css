@@ -127,7 +127,7 @@
   color: var(--bg);
 }
 .root {
-  /* opening words */
+  /* opening words: THE, CHASE, CLUB one at a time, then the full name, then the page */
 }
 .root .opening {
   position: fixed;
@@ -136,9 +136,11 @@
   background: var(--bg);
   display: grid;
   place-items: center;
-  font-size: 32px;
+  font-size: clamp(34px, 6vw, 72px);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
   pointer-events: none;
-  animation: lift 0.6s 1.35s var(--ease) forwards;
+  animation: lift 0.9s 4.5s var(--ease) forwards;
 }
 .root .opening p {
   display: grid;
@@ -148,13 +150,16 @@
 .root .opening span {
   grid-area: 1/1;
   opacity: 0;
-  animation: flip 0.45s both;
+  animation: flip 1s both;
 }
 .root .opening span:nth-child(2) {
-  animation-delay: 0.42s;
+  animation-delay: 0.9s;
 }
 .root .opening span:nth-child(3) {
-  animation: flipIn 0.45s 0.84s both;
+  animation-delay: 1.8s;
+}
+.root .opening span:nth-child(4) {
+  animation: flipIn 1.4s 2.7s both;
 }
 .root {
   /* video banner */
@@ -202,6 +207,13 @@
 }
 .root .line + .line > span {
   animation-delay: 0.22s;
+}
+/* on the first visit the headline waits for the opening to lift */
+:global(html:not([data-chase-seen])) .root .line > span {
+  animation-delay: 4.7s;
+}
+:global(html:not([data-chase-seen])) .root .line + .line > span {
+  animation-delay: 4.85s;
 }
 .root .heroBottom {
   display: flex;
