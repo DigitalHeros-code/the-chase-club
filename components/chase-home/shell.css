@@ -1,0 +1,26 @@
+/* Changes to the site's own header, tab bar and footer, on the new homepage only.
+   Nothing here applies to other pages, because every rule needs [data-chase-home]. */
+html:root:has([data-chase-home]) {
+  --ivory: #fff; --text-main: #fff; --text-muted: #a3a1a1; --line: #ffffff26;
+  --header-bg: transparent; --bar-bg: #0e0d0de6; --pop: #c75d5f; --gold: #c75d5f;
+  color-scheme: dark; background: #0e0d0d;
+}
+html:root:has([data-chase-home]) body { background: #0e0d0d; }
+html:root:has([data-chase-home]) :is(.tc-footer, .tc-theme-btn) { display: none; }
+html:root:has([data-chase-home]) .tc-header {
+  position: fixed; inset: 0 0 auto; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(#000000a6, #0000); transition: translate .5s cubic-bezier(.2, .8, .2, 1);
+}
+html:root[data-chase-header-up]:has([data-chase-home]) .tc-header:not(:focus-within) { translate: 0 -120%; }
+html:root:has([data-chase-home]) .tc-header-inner { width: 100%; max-width: none; height: auto; padding: 14px 20px; gap: 24px; align-items: flex-start; justify-content: flex-start; }
+html:root:has([data-chase-home]) :is(.tc-worlds, .tc-header-nav, .tc-header-right) { margin: 0; }
+html:root:has([data-chase-home]) .tc-header-nav a { color: #fff; }
+html:root:has([data-chase-home]) .tc-header-cta { color: #fff; }
+/* Logo, top right */
+html:root:has([data-chase-home]) .tc-header .tc-wordmark {
+  order: 9; margin-left: auto; flex: none; width: clamp(84px, 8vw, 124px); min-height: 0; aspect-ratio: 688 / 492;
+  overflow: hidden; font-size: 0 !important; background: url(/assets/home/logo-white.png) center / contain no-repeat;
+}
+html:root:has([data-chase-home]) .tc-header .tc-mark { display: none; }
+/* Opening words show once per visit */
+html[data-chase-seen] .chase-opening { display: none !important; }
