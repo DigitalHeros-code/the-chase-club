@@ -127,7 +127,8 @@
   color: var(--bg);
 }
 .root {
-  /* opening words: THE, CHASE, CLUB one at a time, then the full name, then the page */
+  /* opening words: THE, CHASE, CLUB one at a time, then the full name with
+     "presents" written under it, then the page */
 }
 .root .opening {
   position: fixed;
@@ -140,7 +141,7 @@
   letter-spacing: -0.02em;
   white-space: nowrap;
   pointer-events: none;
-  animation: lift 0.9s 4.5s var(--ease) forwards;
+  animation: lift 0.9s 5.4s var(--ease) forwards;
 }
 .root .opening p {
   display: grid;
@@ -160,6 +161,14 @@
 }
 .root .opening span:nth-child(4) {
   animation: flipIn 1.4s 2.7s both;
+}
+/* sits below the name without moving it off centre */
+.root .opening .presents {
+  position: absolute;
+  top: calc(50% + clamp(20px, 3.4vw, 42px));
+  left: 50%;
+  translate: -50% 0;
+  animation: write 1.1s 3.5s ease-in-out both;
 }
 .root {
   /* video banner */
@@ -210,10 +219,10 @@
 }
 /* on the first visit the headline waits for the opening to lift */
 :global(html:not([data-chase-seen])) .root .line > span {
-  animation-delay: 4.7s;
+  animation-delay: 5.6s;
 }
 :global(html:not([data-chase-seen])) .root .line + .line > span {
-  animation-delay: 4.85s;
+  animation-delay: 5.75s;
 }
 .root .heroBottom {
   display: flex;
@@ -1055,6 +1064,14 @@
   40%, 100% {
     opacity: 1;
     translate: 0;
+  }
+}
+@keyframes write {
+  from {
+    clip-path: inset(-20% 105% -20% -5%);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
   }
 }
 @keyframes lift {

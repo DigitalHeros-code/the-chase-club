@@ -45,6 +45,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
       <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.chaseSeen)document.documentElement.dataset.chaseSeen='1'}catch(e){}" }} />
       <div className={cx(s.opening, 'chase-opening')} aria-hidden="true">
         <p><span>THE</span><span>CHASE</span><span>CLUB</span><span>THE CHASE CLUB</span></p>
+        <b className={cx(s.script, s.presents)}>presents</b>
       </div>
 
       <main>
