@@ -1,14 +1,13 @@
 /* =====================================================================
-   TYPE: one scale for every page, matched to weknd.in (28 Dec 2026).
-   Big titles: Passion One (free stand-in for Futura Condensed ExtraBold;
-   56px here looks like their 48px). Everything else: Figtree.
-   Colours and layout stay in theme.css. Selectors start with `:root:root` so they
-   also win over page styles that load later (race.css, module files).
+   TYPE: one scale for every page, the homepage's: Figtree, one weight,
+   nothing in capitals. The sizes --z1, --z2 and --z4 are in home-look.css.
+   Selectors start with `:root:root` so they also win over page styles that
+   load later (race.css, module files).
    ===================================================================== */
 :root {
-  --font-title: var(--f-title), var(--f-figtree), system-ui, sans-serif;
-  --t-hero: clamp(33px, 25px + 2.15vw, 56px);
-  --t-section: clamp(35px, 27.4px + 2vw, 56px);
+  --font-title: var(--f-figtree), system-ui, sans-serif;
+  --t-hero: var(--z1);
+  --t-section: var(--z2);
   --t-card: 24px;
   --t-body: 16px;
   --t-label: 14px;
@@ -18,8 +17,8 @@ html { font-synthesis: none; }
 :root:root body { line-height: 1.3; letter-spacing: 0; }
 
 /* big titles */
-:root:root body :is(.tc-title, .page-title, .section-title, .tc-hero-title, .banner-title, .door h2, .cx-say p, .tc-footer-title, .tc-wordmark):not(.admin-head *) { font-family: var(--font-title); font-weight: 400; font-style: normal; text-transform: uppercase; letter-spacing: -0.05em; line-height: 0.94; }
-:root:root body .rh:not(.adm) :is(h1, h2), :root:root body .rh-dlg h2 { font-family: var(--font-title); font-weight: 400; text-transform: uppercase; letter-spacing: -0.05em; line-height: 0.94; overflow-wrap: normal; }
+:root:root body :is(.tc-title, .page-title, .section-title, .tc-hero-title, .banner-title, .door h2, .cx-say p, .tc-footer-title, .tc-wordmark):not(.admin-head *) { font-family: var(--font-title); font-weight: 500; font-style: normal; text-transform: none; letter-spacing: -0.03em; line-height: 0.94; }
+:root:root body .rh:not(.adm) :is(h1, h2), :root:root body .rh-dlg h2 { font-family: var(--font-title); font-weight: 500; text-transform: none; letter-spacing: -0.03em; line-height: 0.94; overflow-wrap: normal; }
 :root:root body :is(.tc-title, .page-title) em { font: inherit; letter-spacing: inherit; }
 :root:root body :is(.tc-title, .section-title, .door h2, .cx-say p) { font-size: var(--t-section); }
 :root:root body .rh:not(.adm) h2 { font-size: var(--t-section); }
@@ -28,15 +27,15 @@ html { font-synthesis: none; }
 :root:root body .tc-wordmark { font-size: 23px; line-height: 1; }
 
 /* small headings, numbers */
-:root:root body :is(.tc-day h3, .tc-steps h4, .tc-sub, .tc-game-title, .tc-spot-title, .tc-row-when, .menu-name, .sheet-title, .reg-title, .empty-card h3, .tc-partner-title) { font-family: var(--font-body); font-weight: 700; font-size: 24px; line-height: 1.3; letter-spacing: -0.03em; text-transform: none; }
-:root:root body :is(.ticket-title, .tc-past-title, .reg-section h3), :root:root body .rh :is(h3, .nm h3), :root:root body .rh-dlg h3 { font-family: var(--font-body); font-weight: 700; font-size: 20px; line-height: 1.3; letter-spacing: -0.03em; text-transform: none; }
-:root:root body .rh .tile .cap b { font: 700 24px/1.2 var(--font-body); letter-spacing: -0.03em; text-transform: none; }
-:root:root body .rh .tile:nth-child(1) .cap b { font: 400 var(--t-section)/0.94 var(--font-title); letter-spacing: -0.05em; text-transform: uppercase; }
-:root:root body .rh .ev .d { font: 700 20px/1.2 var(--font-body); letter-spacing: -0.03em; }
-:root:root body .tc-proof-list dt { font: 700 56px/0.9 var(--font-body); letter-spacing: -0.03em; }
+:root:root body :is(.tc-day h3, .tc-steps h4, .tc-sub, .tc-game-title, .tc-spot-title, .tc-row-when, .menu-name, .sheet-title, .reg-title, .empty-card h3, .tc-partner-title) { font-family: var(--font-body); font-weight: 500; font-size: 24px; line-height: 1.3; letter-spacing: -0.03em; text-transform: none; }
+:root:root body :is(.ticket-title, .tc-past-title, .reg-section h3), :root:root body .rh :is(h3, .nm h3), :root:root body .rh-dlg h3 { font-family: var(--font-body); font-weight: 500; font-size: 20px; line-height: 1.3; letter-spacing: -0.03em; text-transform: none; }
+:root:root body .rh .tile .cap b { font: 500 24px/1.2 var(--font-body); letter-spacing: -0.03em; text-transform: none; }
+:root:root body .rh .tile:nth-child(1) .cap b { font: 500 var(--t-section)/0.94 var(--font-title); letter-spacing: -0.03em; text-transform: none; }
+:root:root body .rh .ev .d { font: 500 20px/1.2 var(--font-body); letter-spacing: -0.03em; }
+:root:root body .tc-proof-list dt { font: 500 56px/0.9 var(--font-body); letter-spacing: -0.03em; }
 :root:root body .tc-proof-list dd { margin-top: 12px; font-size: 18px; font-weight: 500; line-height: 1.2; letter-spacing: -0.03em; }
-:root:root body :is(.stub-day, .tc-countdown-num, .tc-step-num, .tc-past-num) { font-family: var(--font-body); font-weight: 700; letter-spacing: -0.03em; }
-:root:root body .cid b { font: 700 30px/1.1 var(--font-body); letter-spacing: -0.03em; text-transform: none; }
+:root:root body :is(.stub-day, .tc-countdown-num, .tc-step-num, .tc-past-num) { font-family: var(--font-body); font-weight: 500; letter-spacing: -0.03em; }
+:root:root body .cid b { font: 500 30px/1.1 var(--font-body); letter-spacing: -0.03em; text-transform: none; }
 
 /* text */
 :root:root body :is(.banner-sub, .page-sub, .tc-body, .door p, .rh .gate .big, .rh .big) { font-size: clamp(16px, 15.3px + 0.19vw, 18px); line-height: 1.4; letter-spacing: -0.02em; }
@@ -52,11 +51,6 @@ html { font-synthesis: none; }
 :root:root body :is(.tc-worlds a, .tc-header-nav a) { font-size: 15px; font-weight: 500; letter-spacing: 0; }
 :root:root body .band-run span { font: 600 18px/1.35 var(--font-body); letter-spacing: -0.02em; }
 
-/* the club name closes the page edge to edge */
-:root:root body .tc-footer-title { display: block; font-size: min((100vw - 2 * var(--gutter)) / 5.3, 229px); line-height: 0.86; white-space: nowrap; }
-:root:root body .tc-footer-title .tc-mark { display: none; }
 
 @media (max-width: 899px) { :root:root body .btn { font-size: 16px; } :root:root body .tc-wordmark { font-size: 21px; } }
-:root:root body .tc-footer-inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
-:root:root body .tc-footer-links { justify-content: flex-start; }
 :root:root body .hy .rh .gate h1 { margin-left: 0; }

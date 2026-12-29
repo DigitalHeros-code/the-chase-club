@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Navbar, { INSTAGRAM_URL } from '../../components/Navbar';
 import Footer from '../../components/Footer';
 import LoginPortal from '../../components/LoginPortal';
+import PageTop from '../../components/PageTop';
+import home from '../../components/chase-home/ChaseHome.module.css';
 import ProofStrip from '../../components/ProofStrip';
 import { useEvents } from '../../context/EventContext';
 import { useSiteData } from '../../context/SiteDataContext';
@@ -52,28 +54,39 @@ export default function PartnerPage() {
   // A partner should reach Club Admin directly, not post in the members'
   // WhatsApp group: the club's own number when set, otherwise Instagram DM.
   const contactHref = site.whatsappLink || INSTAGRAM_URL;
+  const contactLabel = site.whatsappLink ? 'Message us on WhatsApp' : 'DM us on Instagram';
   const since = proof?.firstRunISO ? runWhen({ dateISO: proof.firstRunISO }).date.replace(/^\w+ /, '') : '';
 
   return (
     <>
       {showLogin && <LoginPortal onComplete={() => setShowLogin(false)} onCancel={() => setShowLogin(false)} />}
       <Navbar onOpenLogin={() => setShowLogin(true)} />
-      <main className="tc-partner">
-        <div className="container">
-          <header className="page-head">
-            <h1 className="page-title">Partner <em>with us</em></h1>
-            <p className="page-sub">
-              For gyms, venues, cafés and brands. We bring runners out on Sunday mornings in Delhi.
-            </p>
-          </header>
+      <main className="tc-partner flush">
+        <PageTop
+          title={<>Partner<br />with us</>}
+          sub="For gyms, venues, cafés and brands. We bring runners out on Sunday mornings in Delhi."
+          note="Let’s run it"
+          photo="/assets/home/huddle-bw.jpg"
+          focus="50% 42%"
+        >
+          <a href={contactHref} target="_blank" rel="noopener noreferrer" className="btn btn-accent">{contactLabel}</a>
+        </PageTop>
+        {proof && <ProofStrip proof={proof} />}
 
-          {proof && <ProofStrip proof={proof} />}
+        <div className={home.root}>
+          <section className={home.pad}>
+            <h2 className={home.h1} data-rise>Work together</h2>
+            <ul className="tc-ideas">
+              {IDEAS.map(({ title, body }) => <li key={title}><h3 className={home.h4}>{title}</h3><p>{body}</p></li>)}
+            </ul>
+          </section>
 
-          <section className="tc-section tc-section-tight">
-            <span className="tc-label">Track record{since ? ` · since ${since}` : ''}</span>
-            {proof?.partners?.length > 0 && (
-              <p className="tc-body">Partners so far: {proof.partners.join(', ')}.</p>
-            )}
+          <section className={`${home.pad} ${home.know}`}>
+            <div>
+              <h2 className={home.h1} data-rise>Track<br />record</h2>
+              {since && <p className={home.grey}>Since {since}</p>}
+              {proof?.partners?.length > 0 && <p className="tc-with">Partners so far: {proof.partners.join(', ')}.</p>}
+            </div>
             <ul className="tc-partner-runs">
               {pastRuns.map((run) => {
                 const { date } = runWhen(run);
@@ -90,8 +103,9 @@ export default function PartnerPage() {
           </section>
 
           {proof?.audience && (
-            <section className="tc-section tc-section-tight">
-              <span className="tc-label">Who signs up · {proof.audience.answered} members answered</span>
+            <section className={home.pad}>
+              <h2 className={home.h1} data-rise>Who signs up</h2>
+              <p className={home.grey}>{proof.audience.answered} members answered</p>
               <div className="tc-splits">
                 <Split title="Age" rows={proof.audience.age} />
                 <Split title="Gender" rows={proof.audience.gender} />
@@ -100,37 +114,21 @@ export default function PartnerPage() {
             </section>
           )}
 
-          <section className="tc-section tc-section-tight">
-            <span className="tc-label">Ways to work together</span>
-            <ul className="tc-steps plain">
-              {IDEAS.map(({ title, body }) => (
-                <li key={title}>
-                  <div><h4>{title}</h4><p>{body}</p></div>
-                </li>
-              ))}
-            </ul>
+          <section className={`${home.pad} ${home.know}`}>
+            <h2 className={home.h1} data-rise>How we<br />run it</h2>
+            <ul className="tc-how">{HOW.map((line) => <li key={line}>{line}</li>)}</ul>
           </section>
 
-          <section className="tc-section tc-section-tight">
-            <span className="tc-label">How we run it</span>
-            <ul className="tc-rules-list plain">
-              {HOW.map((line) => <li key={line}><p>{line}</p></li>)}
-            </ul>
-          </section>
-
-          <section className="tc-section tc-closing">
-            <h2 className="tc-title">Let’s <em>talk</em></h2>
-            <p className="tc-body">Tell us what you have in mind. We’ll reply with dates and numbers.</p>
-            <div className="tc-hero-actions">
-              <a href={contactHref} target="_blank" rel="noopener noreferrer" className="btn btn-accent tc-hero-btn">
-                {site.whatsappLink ? 'Message us on WhatsApp' : 'DM us on Instagram'}
-              </a>
-              <p className="tc-next">
-                {site.email && <><a href={`mailto:${site.email}`} className="tc-link">{site.email}</a> · </>}
-                {site.whatsappLink && <><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="tc-link">DM @thechaseeclub</a>{' · '}</>}
-                <Link href="/events?view=past" className="tc-link">Full run log</Link>
-              </p>
-            </div>
+          <section className={home.closing}>
+            <img src="/assets/home/red-fountain-night.jpg" alt="" loading="lazy" />
+            <h2 className={home.display}>Let’s talk</h2>
+            <p className="tc-talk">Tell us what you have in mind. We’ll reply with dates and numbers.</p>
+            <a href={contactHref} target="_blank" rel="noopener noreferrer" className={home.btn}>{contactLabel}</a>
+            <p className="tc-talk-links">
+              {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+              {site.whatsappLink && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">DM @thechaseeclub</a>}
+              <Link href="/events?view=past">Full run log</Link>
+            </p>
           </section>
         </div>
       </main>

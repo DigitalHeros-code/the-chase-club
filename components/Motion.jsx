@@ -31,10 +31,15 @@ export default function Motion() {
     const root = document.documentElement;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
+    let last = window.scrollY;
 
     const onFrame = () => {
       raf = 0;
-      root.toggleAttribute('data-top', window.scrollY < 24);
+      const y = window.scrollY;
+      root.toggleAttribute('data-top', y < 24);
+      // the header steps aside on the way down and returns on the way up
+      if (y !== last) root.toggleAttribute('data-chase-header-up', y > last && y > window.innerHeight * 0.4);
+      last = y;
       if (still) return;
       document.querySelectorAll('[data-parallax]').forEach((el) => {
         const box = el.parentElement.getBoundingClientRect();
@@ -95,6 +100,7 @@ export default function Motion() {
       io?.disconnect();
       mo?.disconnect();
       root.classList.remove('js-rise');
+      root.removeAttribute('data-chase-header-up');
     };
   }, []);
   return null;

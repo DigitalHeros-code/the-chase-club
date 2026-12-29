@@ -11,15 +11,15 @@ const Plate = ({ x, h }) => (
 export function Sled() {
   return (
     <g>
-      <path d="M18 206q-14-2-16-20l10-1q2 9 12 9h214q10 0 12-9l10 1q-2 18-16 20z" fill="#ff4d36" />
-      <path d="M12 206h232l-6 6H20z" fill="#9c2415" />
+      <path d="M18 206q-14-2-16-20l10-1q2 9 12 9h214q10 0 12-9l10 1q-2 18-16 20z" fill="#c75d5f" />
+      <path d="M12 206h232l-6 6H20z" fill="#7d3537" />
       <rect x="26" y="176" width="204" height="12" fill="#c9c2b6" />
       <rect x="26" y="184" width="204" height="4" fill="#7c766d" />
       {[40, 203].map((x) => (
         <React.Fragment key={x}>
           <rect x={x} y="30" width="13" height="148" fill="#c9c2b6" />
           <rect x={x + 9} y="30" width="4" height="148" fill="#7c766d" />
-          <rect x={x - 3} y="26" width="19" height="42" rx="4" fill="#ff4d36" />
+          <rect x={x - 3} y="26" width="19" height="42" rx="4" fill="#c75d5f" />
         </React.Fragment>
       ))}
       <rect x="74" y="120" width="110" height="9" fill="#c9c2b6" />

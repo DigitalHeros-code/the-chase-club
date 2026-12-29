@@ -227,3 +227,15 @@
 .reviewCard { background: var(--panel-bg); }
 .block h3 small { font: 500 0.8125rem var(--font-body); letter-spacing: 0; color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .person, .personPhoto img, .tabs button::after { transition: none; } }
+
+/* ---------- the homepage's look (Dec 2026) ---------- */
+.person, .plan, .empty, .reviewCard, .notice, .flash, .intent, .persona, .photoSlot, .checkList > li, .goodNote, .pose, .safety, .liveCam, .selfiePreview img, .verifiedBox, .pendingBox { border-radius: 3px; box-shadow: none; }
+.person:not(.personCompact):hover { transform: none; box-shadow: none; }
+.personName, .planTitle, .persona b, .sheetTitle, .empty h3, .intro h2 { font-weight: 500; letter-spacing: -0.025em; }
+.tagPicker button, .tags li, .activity, .badge, .mainTag, .checkBadges span { border-radius: 3px; }
+.msg, .mine { border-radius: 3px; }
+.noPhoto { font-style: normal; font-weight: 500; }
+
+.pitch { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 40px; }
+.pitch > p { flex: 1 1 520px; max-width: 14em !important; }
+.landingRules { padding-bottom: 26px !important; max-width: 60ch; }

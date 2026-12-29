@@ -4,14 +4,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { CONNECT_ENABLED } from '../lib/connect';
 import AdminLoginForm from './AdminLoginForm';
 import SearchSheet from './SearchSheet';
 import { ChristmasLights } from './ChristmasTheme';
 import {
   Shield, LogOut, ChevronRight, X, LogIn, Home, CalendarDays, Gamepad2,
-  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Moon, Sun, Dumbbell, IdCard, Search
+  User, History, AtSign, MessageCircle, LayoutDashboard, SlidersHorizontal, Heart, Dumbbell, IdCard, Search
 } from 'lucide-react';
 
 export const INSTAGRAM_URL = 'https://www.instagram.com/thechaseeclub/';
@@ -31,12 +30,10 @@ function initialsOf(name = '') {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
 }
 
-// Site header (Design Brief): the wordmark on the left; one gold text link and
-// the light/dark button on the right. On phones a bottom tab bar holds Home, Runs (Control for
+// Site header: links on the left, the white logo on the right (app/home-look.css). On phones a bottom tab bar holds Home, Runs (Control for
 // the Club Admin), Games, Hybrid and Profile; Profile opens the account sheet.
 export default function Navbar({ onOpenLogin, nameNote }) {
   const { user, logout, isAdmin } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const [finding, setFinding] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
@@ -212,17 +209,6 @@ export default function Navbar({ onOpenLogin, nameNote }) {
             ) : (
               <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
             )}
-            {/* Both icons are in the HTML; CSS shows the one for the current theme. */}
-            <button
-              type="button"
-              className="tc-theme-btn"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
-            >
-              <Moon size={19} strokeWidth={1.7} className="theme-moon" aria-hidden="true" />
-              <Sun size={19} strokeWidth={1.7} className="theme-sun" aria-hidden="true" />
-            </button>
           </div>
         </div>
         <ChristmasLights />

@@ -5,12 +5,10 @@ import { useEffect, useRef } from 'react';
 import { faqs, games, IMG, INSTAGRAM, posts, races, rules, steps, strip, wall, WHATSAPP } from './content';
 import type { NextRun, PastRun, Stats } from './content';
 import { startEffects } from './effects';
-import { mono, script } from './fonts';
 import { GameMap } from './GameMap';
 import { JoinButton } from './JoinButton';
 import type { Join } from './JoinButton';
 import s from './ChaseHome.module.css';
-import './shell.css';
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
 
@@ -41,7 +39,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
   ));
 
   return (
-    <div ref={root} className={cx(s.root, script.variable, mono.variable)} data-chase-home>
+    <div ref={root} className={s.root} data-chase-home>
       <script dangerouslySetInnerHTML={{ __html: "try{if(sessionStorage.chaseSeen)document.documentElement.dataset.chaseSeen='1'}catch(e){}" }} />
       <div className={cx(s.opening, 'chase-opening')} aria-hidden="true">
         <p><span>THE</span><span>CHASE</span><span>CLUB</span><span>THE CHASE CLUB</span></p>

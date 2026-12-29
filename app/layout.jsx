@@ -1,9 +1,10 @@
-import { Figtree, Passion_One } from 'next/font/google';
+import { Figtree } from 'next/font/google';
+import { mono, script } from '../components/chase-home/fonts';
 import './globals.css';
 import './theme.css';
 import './type.css';
 import './runs.css';
-import { ThemeProvider } from '../context/ThemeContext';
+import './home-look.css';
 import { LiveSyncProvider } from '../context/LiveSyncContext';
 import { AuthProvider } from '../context/AuthContext';
 import { EventProvider } from '../context/EventContext';
@@ -13,7 +14,7 @@ import ChristmasTheme from '../components/ChristmasTheme';
 import Motion from '../components/Motion';
 import HybridWipe from '../components/hybrid/HybridWipe';
 import { loadPublicSnapshot } from '../lib/publicData';
-import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
+import { SITE_COLOR, THEME_SCRIPT } from '../lib/theme';
 
 // Pages render on the server per request, so runs and club numbers are in
 // the HTML for search engines and link previews. The data behind them is
@@ -21,11 +22,10 @@ import { THEME_COLORS, THEME_SCRIPT } from '../lib/theme';
 // Admin changes a run, an approval or the site facts. (Static pages can't
 // be used here: the Redis client's no-store requests are not allowed in a
 // statically built page.)
-// Fonts are served from this site, not from Google: Passion One for big
-// titles, Figtree for everything else (sizes and spacing in app/type.css).
+// Fonts are served from this site, not from Google: Figtree for everything,
+// Square Peg for the red handwriting, DM Mono for small numbers.
 const figtree = Figtree({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--f-figtree', display: 'swap' });
-const passion = Passion_One({ subsets: ['latin'], weight: '400', variable: '--f-title', display: 'swap' });
-const fonts = `${figtree.variable} ${passion.variable}`;
+const fonts = `${figtree.variable} ${script.variable} ${mono.variable}`;
 
 export const dynamic = 'force-dynamic';
 
@@ -68,30 +68,28 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: 'cover',
-  colorScheme: 'light dark',
-  themeColor: THEME_COLORS.light
+  colorScheme: 'dark',
+  themeColor: SITE_COLOR
 };
 
 export default async function RootLayout({ children }) {
   const { events, proof, site } = await loadPublicSnapshot();
   return (
-    <html lang="en" data-theme="light" className={fonts} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={fonts} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
         <ContentGuard />
-        <ThemeProvider>
-          <LiveSyncProvider>
-            <AuthProvider>
-              <EventProvider initialEvents={events}>
-                <SiteDataProvider proof={proof} site={site}>
-                  {children}
-                </SiteDataProvider>
-              </EventProvider>
-            </AuthProvider>
-          </LiveSyncProvider>
-        </ThemeProvider>
+        <LiveSyncProvider>
+          <AuthProvider>
+            <EventProvider initialEvents={events}>
+              <SiteDataProvider proof={proof} site={site}>
+                {children}
+              </SiteDataProvider>
+            </EventProvider>
+          </AuthProvider>
+        </LiveSyncProvider>
         <ChristmasTheme />
         <Motion />
         <HybridWipe />

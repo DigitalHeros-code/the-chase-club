@@ -1,63 +1,22 @@
-/* /games: four app-style icons. Pressing one opens that game. */
-.icons {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px 18px;
-}
-
-.game {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-main);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.icon {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  margin-bottom: 14px;
-  border-radius: 24%;
-  transition: transform var(--base) var(--move);
-}
-.icon svg { width: 46%; height: 46%; transition: transform var(--base) var(--move); }
-
-.thechase { background: #1f4fe0; color: #fff; }
-.infection { background: #ff6a3d; color: #2a0f05; }
-.hunt { background: #ffc857; color: #10182b; }
-.flag { background: #10182b; color: #ff6b5e; }
-:global([data-theme="dark"]) .flag { background: #26314f; }
-
-.name { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: var(--head-weight); line-height: 1.15; letter-spacing: -0.02em; }
-.line { display: block; margin-top: 6px; font-size: 0.9375rem; line-height: 1.4; color: var(--text-muted); }
-
-.game:active .icon { transform: scale(.96); }
+/* /games: the homepage's game panels, each with its icon. Pressing anywhere on
+   a panel opens that game. */
+.game { transition: background-color 0.3s; }
+.icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 16px; border-radius: 3px; background: #c75d5f; color: #0e0d0d; }
+.icon svg { width: 30px; height: 30px; }
+.game .open { position: static; }
+.game .open::after { content: ''; position: absolute; inset: 0; }
+.game .open:focus-visible { outline: none; }
+.game:has(.open:focus-visible) { outline: 2px solid #fff; outline-offset: -2px; }
 @media (hover: hover) {
-  .game:hover .icon { transform: translateY(-6px); }
-  .game:hover .icon svg { transform: scale(1.1) rotate(-6deg); }
+  .game:hover { background: #1c1a1a; }
+  .game:hover .open { background: #c75d5f; }
 }
 
-.how { padding: clamp(56px, 8vw, 110px) 0 20px; }
-.how > div { margin-top: 24px; }
-.how ol { display: grid; gap: 8px; margin: 0; padding: 0 0 18px 20px; line-height: 1.45; color: var(--text-muted); }
-.facts { list-style: none; margin: 0; padding: 0 0 22px; display: grid; gap: 10px; font-size: 0.9375rem; }
+.facts { padding: 18px 0 26px !important; display: grid; gap: 10px; color: #a3a1a1; }
 .facts li { display: flex; align-items: center; gap: 10px; }
-.facts svg { flex: none; color: var(--gold); }
+.facts svg { flex: none; color: #c75d5f; }
+@media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr; } }
 
-@media (min-width: 760px) {
-  .icons { grid-template-columns: repeat(4, 1fr); gap: clamp(20px, 3vw, 44px); }
-  .name { font-size: 1.5rem; }
-  .facts { grid-template-columns: 1fr 1fr; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .icon, .icon svg { transition: none; }
-}
+/* the icon needs room above the map */
+.game > svg { inset: 36% 0 auto; height: 40%; }
+@media (max-width: 800px) { .game { min-height: 600px !important; } .game > svg { inset: 38% 0 auto; height: 38%; } }

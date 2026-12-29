@@ -45,6 +45,7 @@ function Wall({ calendar, id, start, signIn, guest }) {
             <button type="button" className="bt p" onClick={start}>Create my Chase ID</button>
             {guest && <button type="button" className="bt" onClick={() => signIn('login')}>I have an ID</button>}
           </div>
+          <p className="page-note">Find your pair</p>
         </div>
       </section>
       <div className="in sec stack"><h2 data-rise>Pick your race</h2>{wall}</div>

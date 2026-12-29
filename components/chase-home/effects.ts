@@ -74,12 +74,10 @@ export function startEffects(root: HTMLElement, s: Record<string, string>) {
     { signal },
   );
 
-  // Words light up, photos drift, and the header hides on the way down.
+  // Words light up and photos drift.
   const words = all<HTMLElement>('[data-fill] span');
   const fill = root.querySelector('[data-fill]')!;
   const drift = all<HTMLElement>('[data-drift]');
-  const html = document.documentElement;
-  let last = scrollY;
   let queued = 0;
   const update = () => {
     queued = 0;
@@ -92,8 +90,6 @@ export function startEffects(root: HTMLElement, s: Record<string, string>) {
         const k = Math.min(1, Math.max(0, box.bottom / (h + box.height)));
         img.style.translate = `0 ${-(1 - k) * 10}%`;
       });
-    html.toggleAttribute('data-chase-header-up', scrollY > last && scrollY > h * 0.6);
-    last = scrollY;
   };
   addEventListener('scroll', () => (queued ||= requestAnimationFrame(update)), { passive: true, signal });
   update();
@@ -103,6 +99,5 @@ export function startEffects(root: HTMLElement, s: Record<string, string>) {
     seen.disconnect();
     clips.disconnect();
     cancelAnimationFrame(queued);
-    html.removeAttribute('data-chase-header-up');
   };
 }

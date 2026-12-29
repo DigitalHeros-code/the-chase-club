@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, Phone, Trash2 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
+import PageTop from '../../components/PageTop';
+import home from '../../components/chase-home/ChaseHome.module.css';
 import LoginPortal from '../../components/LoginPortal';
 import ChaseId from '../../components/ChaseId';
 import GroundRules from '../../components/GroundRules';
@@ -144,38 +146,47 @@ export default function ConnectPage() {
       {showLogin && <LoginPortal onComplete={() => setShowLogin(false)} onCancel={() => setShowLogin(false)} />}
       <Navbar onOpenLogin={() => setShowLogin(true)} />
       <main className={`cx ${loading || !user ? 'flush' : ''}`}>
+        {(loading || !user) && (
+          <>
+            <PageTop
+              title={<>Find a<br />running buddy</>}
+              sub="Meet other runners in Delhi. 18+, every member is verified, first meets in public."
+              note="Run. Meet. Maybe more."
+              photo="/assets/home/two-runners-big.jpg"
+              srcSet="/assets/home/two-runners.jpg 900w, /assets/home/two-runners-big.jpg 1568w"
+              focus="50% 48%"
+            >
+              <button type="button" className="btn btn-accent" disabled={loading} onClick={() => setShowLogin(true)}>Join free</button>
+            </PageTop>
+            <div className={home.root}>
+              <section className={`${home.pad} ${styles.pitch}`}>
+                <p className={home.h2} data-rise>Same pace, same park, someone to meet there.</p>
+                <ChaseId />
+              </section>
+              <section className={home.pad}>
+                <h2 className={home.h1} data-rise>How it works</h2>
+                <ol className={home.steps}>
+                  {HOW_IT_WORKS.map(({ title, body }, i) => (
+                    <li key={title}><span className={home.display}>{i + 1}</span><h3 className={home.h4}>{title}</h3><p>{body}</p></li>
+                  ))}
+                </ol>
+              </section>
+              <section className={`${home.pad} ${home.know}`}>
+                <h2 className={home.h1} data-rise>Good<br />to know</h2>
+                <div>
+                  <details open><summary>How do you keep it safe?</summary><ol className={`${home.rules} ${styles.landingRules}`}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol></details>
+                  <details><summary>What are the club rules?</summary><div className={styles.landingRules}><GroundRules site={site} heading={false} /></div></details>
+                </div>
+              </section>
+            </div>
+          </>
+        )}
         <div className="container">
           {!loading && user && (
             <header className="page-head">
-              <h1 className="page-title">Find a <em>running buddy</em></h1>
+              <h1 className="page-title">Find a running buddy</h1>
               <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
             </header>
-          )}
-
-          {(loading || !user) && (
-            <>
-              <header className="cx-hero">
-                <div>
-                  <h1 className="page-title">Find a <em>running buddy</em></h1>
-                  <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
-                  <button type="button" className="btn btn-accent" data-magnetic disabled={loading} onClick={() => setShowLogin(true)}>Join free <ArrowRight size={18} className="go" aria-hidden="true" /></button>
-                </div>
-                <div className="cx-photo">
-                  <div className="zoom"><img src="/assets/photo/chat-760.webp" srcSet="/assets/photo/chat-760.webp 760w, /assets/photo/chat-1300.webp 1300w" sizes="(min-width: 900px) 46vw, 100vw" alt="" /></div>
-                  <ChaseId />
-                </div>
-              </header>
-              <div className="cx-say" data-rise><p>Same pace, same park, someone to meet there.</p></div>
-              <ol className="tc-steps">
-                {HOW_IT_WORKS.map(({ title, body }, i) => (
-                  <li key={title} data-rise style={{ '--wait': `${i * 90}ms` }}><span className="tc-step-num">{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
-                ))}
-              </ol>
-              <div className={`tc-folds ${styles.folds}`}>
-                <details className="tc-fold"><summary>How do you keep it safe?</summary><ol className={styles.rules}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol></details>
-                <details className="tc-fold"><summary>What are the club rules?</summary><GroundRules site={site} heading={false} /></details>
-              </div>
-            </>
           )}
 
           {loading || !user ? null : isAdmin ? (

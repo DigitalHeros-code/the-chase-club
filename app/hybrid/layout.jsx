@@ -9,8 +9,7 @@ export const metadata = {
   openGraph: { title: 'Hybrid · The Chase Club', description, url: 'https://thechaseclub.in/hybrid', siteName: 'The Chase Club', locale: 'en_IN', type: 'website' }
 };
 
-// The "hy" class turns the whole page (header, tab bar and sheets included)
-// black and red; see "HYBRID" in app/theme.css.
+// The "hy" class marks the Hybrid pages; their look is in app/home-look.css.
 export default function Layout({ children }) {
   return <div className="hy">{children}</div>;
 }
