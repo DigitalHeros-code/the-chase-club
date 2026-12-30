@@ -10,7 +10,7 @@ import { CONNECT_ENABLED } from '../lib/connect';
 
 const PAGES = [
   { href: '/events', title: 'Club runs', sub: 'Upcoming and past' },
-  { href: '/games', title: 'Park games', sub: 'How to play' },
+  { href: '/games', title: 'Club games', sub: 'How to play' },
   { href: '/hybrid', title: 'Hybrid', sub: 'HYROX, Yoddha and Devils Circuit partners' },
   ...(CONNECT_ENABLED ? [{ href: '/connect', title: 'Connect', sub: 'Find a running buddy' }] : []),
   { href: '/partner', title: 'Partner with us', sub: 'Gyms, venues, cafés and brands' }

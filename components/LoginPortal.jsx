@@ -38,8 +38,8 @@ function PasswordField({ id, label, name, value, onChange, placeholder, autoComp
 }
 
 const JOIN_FACTS = [
-  { key: 'when', icon: <CalendarDays size={20} />, title: 'Sundays', sub: 'Runs and park games' },
-  { key: 'where', icon: <MapPin size={20} />, title: 'Delhi parks', sub: 'Nehru Park, Lodhi Garden, Dwarka' },
+  { key: 'when', icon: <CalendarDays size={20} />, title: 'Sundays', sub: 'Runs and games' },
+  { key: 'where', icon: <MapPin size={20} />, title: 'All over Delhi', sub: 'Parks, roads, malls and more' },
   { key: 'price', icon: <Ticket size={20} />, title: 'Free to join', sub: 'Takes about a minute' }
 ];
 

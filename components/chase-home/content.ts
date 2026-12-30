@@ -16,7 +16,7 @@ export type PastRun = {
 };
 export type Stats = { runners: string; cameBack: string; women: string; venues: string };
 
-export const strip = ['Walk, jog or run', '3 to 6 km', 'Games in the park', 'Coffee after', 'Come alone, leave with friends'];
+export const strip = ['Walk, jog or run', '3 to 6 km', 'Games after the run', 'Coffee after', 'Come alone, leave with friends'];
 
 export const steps = [
   { title: 'Pick a run', text: 'Fill a short form.' },
@@ -70,7 +70,7 @@ export const faqs = [
   { q: 'Can I come alone?', a: 'Yes. We put solo runners into teams at the start.' },
   { q: 'How much does it cost?', a: 'Joining is free. Each run shows its price. So far: ₹99 to ₹399.' },
   { q: 'What time is it?', a: 'We meet between 6:30 and 7:30 AM and finish around 10 AM.' },
-  { q: 'Where do you run?', a: 'Delhi parks and venues: The Toss Club, Lodhi Garden, Nehru Park. You get the exact spot once you are approved.' },
+  { q: 'Where do you run?', a: 'All over Delhi: parks, roads, malls and other places. So far that includes The Toss Club, Lodhi Garden and Nehru Park. You get the exact spot once you are approved.' },
   { q: 'Is it safe?', a: 'We approve every runner before sharing the meet point. Everyone accepts a safety waiver and gives an emergency contact.' },
   { q: 'Will there be other women?', a: 'Yes. 26% of the runners approved for recent runs are women.' },
   { q: 'Is it a singles event?', a: 'No. Friends, couples and solo runners all come. Nobody is matched with anyone.' },

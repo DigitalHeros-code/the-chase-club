@@ -10,7 +10,7 @@ export function proofItems(proof) {
   if (proof.runnersTotal) items.push({ n: proof.runnersTotal, label: 'runners at our runs' });
   if (proof.repeatRunners) items.push({ n: proof.repeatRunners, label: 'came back for more' });
   if (proof.womenShare) items.push({ n: `${proof.womenShare}%`, label: 'of runners are women' });
-  if (proof.places?.length) items.push({ n: proof.places.length, label: proof.places.length === 1 ? 'park so far' : 'parks & venues' });
+  if (proof.places?.length) items.push({ n: proof.places.length, label: proof.places.length === 1 ? 'place so far' : 'places so far' });
   return items.slice(0, 4);
 }
 

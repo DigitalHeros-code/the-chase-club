@@ -108,7 +108,7 @@ export default function DiscoverEventsPage() {
         <div className="container">
           <header className="page-head">
             <h1 className="page-title">Club runs</h1>
-            <p className="page-sub">{view === 'past' ? (upcomingRuns.length ? 'Where we have been.' : 'Next date coming soon.') : 'Sunday mornings in Delhi parks. Pick one and register.'}</p>
+            <p className="page-sub">{view === 'past' ? (upcomingRuns.length ? 'Where we have been.' : 'Next date coming soon.') : 'Sundays across Delhi: parks, roads, malls and more. Pick one and register.'}</p>
           </header>
 
           <div className="toolbar-sticky glass-panel">

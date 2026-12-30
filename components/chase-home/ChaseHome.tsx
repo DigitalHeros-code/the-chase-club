@@ -32,7 +32,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
     [stats.runners, 'runners at our runs'],
     [stats.cameBack, 'came back for more'],
     [stats.women, 'of runners are women'],
-    [stats.venues, 'parks & venues'],
+    [stats.venues, 'places so far'],
   ];
   const stripItems = strip.map((text) => (
     <span key={text}>{text}</span>
@@ -69,7 +69,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
         <section className={s.pad}>
           <h2 className={cx(s.h1, s.rise)}>Delhi’s Sunday<br />run club.</h2>
           <div className={s.intro}>
-            <p className={cx(s.h3, s.rise)}>3 to 6 km at your pace, games in the park, then coffee.</p>
+            <p className={cx(s.h3, s.rise)}>3 to 6 km at your pace, then games, then coffee.</p>
             <p className={cx(s.script, s.rise)}>Run. Meet. Maybe more.</p>
           </div>
         </section>
@@ -91,7 +91,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
               <Link className={s.btn} href="/games" aria-label={`How to play ${game.title}`}>How to play</Link>
             </article>
           ))}
-          <p className={s.note}>Played on your phone, on a live map of the park.</p>
+          <p className={s.note}>Played on your phone, on a live map.</p>
         </section>
 
         <section className={s.past} id="previous">
@@ -100,7 +100,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
             <h2 className={cx(s.display, s.rise)}>Past runs</h2>
             <hr />
             <div className={s.pastRow}>
-              <p className={s.h4}>Sunday mornings in Delhi parks.<br /><Link href="/events?view=past">See all {pastRuns.length}</Link></p>
+              <p className={s.h4}>Parks, roads, malls and more, all over Delhi.<br /><Link href="/events?view=past">See all {pastRuns.length}</Link></p>
               <div className={s.arrows}>
                 <button type="button" data-step="-1" aria-label="Previous runs">←</button>
                 <button type="button" data-step="1" aria-label="More runs">→</button>
@@ -210,7 +210,7 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
           <JoinButton className={s.btn} join={join} />
         </div>
         <div className={s.footRow}>
-          <p>Sunday runs in Delhi parks. Started by Ankit.</p>
+          <p>Sunday runs across Delhi. Started by Ankit.</p>
           <nav aria-label="Footer">
             <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram @thechaseeclub</a>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp group</a>

@@ -160,7 +160,7 @@ export default function ConnectPage() {
             </PageTop>
             <div className={home.root}>
               <section className={`${home.pad} ${styles.pitch}`}>
-                <p className={home.h2} data-rise>Same pace, same park, someone to meet there.</p>
+                <p className={home.h2} data-rise>Same pace, same run, someone to meet there.</p>
                 <ChaseId />
               </section>
               <section className={home.pad}>

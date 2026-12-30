@@ -32,12 +32,12 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   metadataBase: new URL('https://thechaseclub.in'),
   title: {
-    default: 'The Chase Club: Sunday runs and park games in Delhi (Nehru Park, Lodhi Garden, Dwarka)',
+    default: 'The Chase Club: Sunday runs and games across Delhi (Nehru Park, Lodhi Garden, Dwarka)',
     template: '%s · The Chase Club'
   },
   description: 'A Sunday-morning crew in Delhi: walk, jog or run 3 to 6 km, then GPS chase games, a treasure hunt and coffee after. Come solo, leave with friends. Joining is free.',
   openGraph: {
-    title: 'The Chase Club: Sunday runs and park games in Delhi',
+    title: 'The Chase Club: Sunday runs and games across Delhi',
     description: 'Walk, jog or run 3 to 6 km, then chase games, a treasure hunt and coffee. Come solo, leave with friends.',
     url: 'https://thechaseclub.in',
     siteName: 'The Chase Club',

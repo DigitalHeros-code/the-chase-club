@@ -17,7 +17,7 @@ import { placeName } from '../../lib/proof';
 // and run history (lib/proof.js), what a partnership can look like, and
 // how to get in touch. Every figure is counted, none is typed in.
 const IDEAS = [
-  { title: 'Host a run', body: 'Your gym, turf, rooftop or park as start or finish.' },
+  { title: 'Host a run', body: 'Your gym, mall, turf, rooftop or café as start or finish.' },
   { title: 'Sponsor a hunt', body: 'Put up the prize or the checkpoints.' },
   { title: 'Be the café', body: 'Our runners come in for coffee at 10 AM.' },
   { title: 'Create with us', body: 'Photographers, DJs and creators.' }

@@ -12,7 +12,7 @@ export default function Footer() {
   const { site } = useSiteData();
   return (
     <footer className="tc-footer">
-      <p>Sunday runs in {site.area || 'Delhi parks'}. Started by {site.founderName}.</p>
+      <p>Sunday runs {site.area ? `in ${site.area}` : 'across Delhi'}. Started by {site.founderName}.</p>
       <nav aria-label="Footer">
         {site.whatsappLink && <a href={site.whatsappLink} target="_blank" rel="noopener noreferrer">WhatsApp +91 {site.whatsappNumber.replace(/(\d{5})(\d{5})/, '$1 $2')}</a>}
         {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}

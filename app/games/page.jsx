@@ -49,7 +49,7 @@ export default function GamesPage() {
 
       <main className="flush">
         <PageTop
-          title="Park games"
+          title="Club games"
           sub="Free. Tap a game to open it, then join with the code we share at the run."
           note="Tag, you’re it"
           photo="/assets/home/women-running.jpg"
