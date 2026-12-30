@@ -259,3 +259,123 @@ html[data-chase-seen] .chase-opening { display: none !important; }
 
 /* a notice above a photo top must not sit behind the header */
 :root:root:root body main.rh:has(> .in > .note) { padding-top: var(--appbar-h); }
+
+/* =====================================================================
+   SIGN IN AND REGISTRATION (components/FormStage.jsx): a full screen over a
+   soft blurred picture. Sign in is one small card; registering has the
+   picture on the left and title, facts and form card on the right.
+   ===================================================================== */
+:root:root:root .stage { --sr: 12px; --fr: 8px; --glass: #ffffff14; --edge: #ffffff1f; --soft: #bdbbbb; display: block; background: #0e0d0d; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; text-align: left; }
+.stage-bg { position: absolute; inset: 0; overflow: hidden; }
+.stage-bg img { position: absolute; inset: -15%; width: 130%; height: 130%; max-width: none; object-fit: cover; filter: blur(60px) saturate(1.3) brightness(.36); }
+.stage-scroll { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: env(safe-area-inset-top) 0 calc(40px + env(safe-area-inset-bottom)); }
+.stage-bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
+.stage-logo { width: 74px; aspect-ratio: 688 / 492; background: url(/assets/home/logo-white.png) center / contain no-repeat; }
+.stage-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--glass); color: #fff; cursor: pointer; transition: background-color .3s, color .3s; }
+.stage-close:hover { background: #fff; color: #0e0d0d; }
+.stage-close:disabled { opacity: .4; }
+
+.stage-card { border: 1px solid var(--edge, #ffffff1f); border-radius: 12px; background: #1a1818d1; overflow: hidden; }
+.stage-small { width: min(400px, calc(100% - 32px)); margin: auto; padding: 20px; border-radius: 20px; animation: stageIn .5s var(--move); }
+.stage-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 16px; border-radius: 50%; background: #ffffff17; color: #dcdada; }
+:root:root:root body .stage-card-title { margin: 0; font-size: 24px; line-height: 1.15; letter-spacing: -.02em; }
+.stage-sub { margin: 6px 0 0; font-size: 16px; color: #dcdada; }
+.stage-small > :is(form, .form-error-banner, .form-notice-banner) { margin-top: 20px; }
+.stage-more { display: grid; gap: 8px; margin: 20px -20px 0; padding: 20px 20px 0; border-top: 1px solid #ffffff1f; }
+@keyframes stageIn { from { opacity: 0; transform: translateY(14px); } }
+
+.stage-page { width: min(960px, 100% - 40px); margin: clamp(8px, 4vh, 44px) auto auto; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 32px; align-items: start; animation: stageIn .5s var(--move); }
+.stage-side { position: sticky; top: 20px; }
+.stage-poster { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #ffffff14; box-shadow: 0 18px 60px #0009; }
+.stage-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (min-width: 801px) { .stage-poster.whole { aspect-ratio: auto; } .stage-poster.whole img { height: auto; max-height: calc(100svh - 220px); } }
+.stage-poster.whole img { object-position: 50% 0; }
+.stage-host { margin-top: 28px; }
+.stage-label { margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid #ffffff1f; font-size: 14px; color: #bdbbbb; }
+.stage-host a { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.stage-host img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.stage-host small { margin-left: auto; font-size: 14px; color: #bdbbbb; }
+:root:root:root body .stage-title { margin: 0; font-size: clamp(34px, 4.4vw, 52px); line-height: 1.02; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.stage-facts { display: grid; gap: 14px; margin: 22px 0 26px; padding: 0; list-style: none; }
+.stage-facts li { display: flex; align-items: center; gap: 14px; }
+.stage-facts strong { display: block; font-weight: 500; font-size: 17px; line-height: 1.3; }
+.stage-facts small { display: block; font-size: 15px; line-height: 1.35; color: #bdbbbb; }
+.stage-tile { flex: none; display: grid; place-content: center; justify-items: center; width: 44px; height: 44px; border: 1px solid #ffffff29; border-radius: 8px; overflow: hidden; color: #dcdada; }
+.stage-tile:has(i) { grid-template-rows: 16px 1fr; place-content: stretch; }
+.stage-tile i { width: 100%; background: #ffffff24; font: 600 10px/16px var(--font-body); text-align: center; text-transform: uppercase; }
+.stage-tile b { align-self: center; font-weight: 500; font-size: 17px; line-height: 1; }
+:root:root:root body .stage-card-head { display: flex; justify-content: space-between; margin: 0; padding: 10px 18px; background: #ffffff14; font-size: 15px; line-height: 1.4; letter-spacing: -.01em; color: #dcdada; }
+.stage-card-body { padding: 18px; }
+.stage-lead { margin: 0 0 18px; font-size: 17px; line-height: 1.4; }
+
+/* fields inside */
+:root:root:root .stage-card .input-field { min-height: 46px; border: 1px solid #ffffff2e; border-radius: 8px; background-color: #0e0d0d8c; box-shadow: none; font-weight: 500; }
+:root:root:root .stage-card .input-field::placeholder { color: #9a9797; }
+:root:root:root .stage-card .input-field:focus { border-color: #fff; box-shadow: none; }
+:root:root:root .stage-card .input-field:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: inset 0 0 0 60px #1a1818; }
+:root:root:root .stage-card :is(.form-group label:not(.btn, .proof-drop), .group-label) { margin-bottom: 7px; font-size: 15px; font-weight: 500; color: #fff; }
+:root:root:root .stage-card .group-label em { font-weight: 500; color: #bdbbbb; }
+.stage-card .form-group { margin-bottom: 18px; }
+:root:root:root .stage-card select.input-field { padding-right: 40px; text-overflow: ellipsis; background: #0e0d0d8c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23bdbbbb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.stage-card select.input-field option { background: #1a1818; }
+.stage-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.stage-aside { margin: -12px 0; padding: 12px 0; border: 0; background: none; color: #bdbbbb; font: inherit; font-size: 15px; cursor: pointer; }
+.stage-aside:hover { color: #fff; }
+.stage-pass { position: relative; }
+.stage-pass .input-field { padding-right: 50px; }
+.stage-pass button { position: absolute; inset: 0 0 0 auto; width: 46px; display: grid; place-items: center; border: 0; background: none; color: #bdbbbb; cursor: pointer; }
+.stage-pass button:hover { color: #fff; }
+:root:root:root .stage-card .phone-field > span { left: 14px; font-weight: 500; color: #bdbbbb; }
+:root:root:root body .stage-card .btn { min-height: 46px; border-radius: 8px; }
+:root:root:root body .stage-card .btn.stage-grey { border: 0; background: #ffffff1c; color: #fff; }
+@media (hover: hover) { :root:root:root body .stage-card .btn.stage-grey:hover:not(:disabled) { background: #ffffff33; } }
+.stage-two { display: grid; grid-template-columns: 56px 1fr; gap: 8px; }
+:root:root:root body .stage-two .btn { width: 100%; padding: 0 10px; }
+:root:root:root .stage-card .choice { min-height: 44px; border: 1px solid transparent; border-radius: 8px; background: #ffffff1c; color: #fff; font-weight: 500; }
+:root:root:root .stage-card .choice.on { background: #fff; color: #0e0d0d; }
+:root:root:root .stage-card .choice-row.wrap .choice { flex: 0 1 auto; }
+:root:root:root .stage-card [data-invalid="true"] :is(.choice:not(.on), .input-field, .proof-drop) { border-color: var(--pop); box-shadow: none; }
+:root:root:root .stage-card .field-error { font-size: 14px; font-weight: 500; color: #eb9597; }
+:root:root:root .stage-card .field-hint { font-size: 14px; color: #bdbbbb; }
+.stage-card :is(.text-link, .stage-fine a) { padding: 6px 0; color: #fff; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.stage-foot { margin: 18px 0 0; text-align: center; font-size: 15px; color: #bdbbbb; }
+.stage-fine { margin: 14px 0 0; text-align: center; font-size: 14px; line-height: 1.45; color: #bdbbbb; }
+:root:root:root .stage-card :is(.form-error-banner, .form-notice-banner) { margin-bottom: 18px; border-radius: 8px; }
+:root:root:root .stage-card .reg-section { margin: 22px -18px 0; padding: 18px 18px 0; border-top: 1px solid #ffffff1f; }
+:root:root:root .stage-card .stage-lead + .reg-section { margin: 0; padding: 0; border: 0; }
+:root:root:root body .stage-card .reg-section h3 { margin: 0 0 14px; font-size: 17px; }
+:root:root:root .stage-card :is(.pay-card, .waiver-box, .pay-upi, .proof-drop, .pay-qr, .form-subhead) { border-radius: 8px; }
+:root:root:root .stage-card .pay-card { padding: 0; border: 0; background: none; box-shadow: none; }
+:root:root:root .stage-card .pay-upi { background: #ffffff14; }
+:root:root:root .stage-card :is(.pay-amount strong, .pay-upi strong) { font-family: var(--font-body); font-weight: 500; }
+:root:root:root .stage-card .pay-amount strong { font-size: 34px; letter-spacing: -.03em; }
+:root:root:root .stage-card :is(.pay-amount span, .pay-upi span, .pay-note, .pay-upi small, .proof-drop small) { font-size: 14px; font-weight: 500; color: #bdbbbb; }
+:root:root:root .stage-card .waiver-box { padding: 0; border: 0; background: none; box-shadow: none; }
+:root:root:root .stage-card [data-invalid="true"] .check-row input { outline: 1px solid var(--pop); outline-offset: 2px; }
+:root:root:root .stage-card .waiver-box ul { font-size: 14px; line-height: 1.45; color: #bdbbbb; }
+:root:root:root .stage-card .check-row { min-height: 44px; font-size: 16px; font-weight: 500; }
+:root:root:root .stage-card .check-row input { accent-color: #fff; }
+:root:root:root .stage-card .reg-section + .btn, :root:root:root .stage-card form > .btn[type="submit"] { margin-top: 20px; }
+:root:root:root .stage-card .reg-done { justify-items: start; padding: 4px 0 0; text-align: left; }
+:root:root:root .stage-card .reg-done p { margin: 0; font-size: 16px; color: #d2d0d0; }
+:root:root:root .stage-card .reg-done .badge-ink { border-radius: 50%; }
+:root:root:root body .stage-card .reg-done h4 { margin: 0; font-size: 24px; }
+
+/* admin's own page keeps the header, so the card sits on the plain page */
+.stage-inline { display: grid; place-items: center; min-height: 70svh; padding-bottom: 40px; }
+
+@media (max-width: 800px) {
+  .stage-bar { padding: 8px 16px; }
+  .stage-page { width: calc(100% - 32px); margin-top: 4px; display: block; }
+  .stage-side { position: static; float: left; width: 96px; margin: 0 16px 18px 0; }
+  .stage-host { display: none; }
+  .stage-poster { border-radius: 8px; }
+  .stage-main { display: contents; }
+  :root:root:root body .stage-title { display: flex; align-items: center; min-height: 96px; font-size: clamp(26px, 8vw, 34px); overflow-wrap: break-word; }
+  .stage-facts { clear: both; gap: 10px; margin: 0 0 20px; }
+  .stage-tile { width: 40px; height: 40px; }
+  .stage-facts strong { font-size: 16px; } .stage-facts small { font-size: 14px; }
+  .stage-card-body { padding: 16px; }
+  :root:root:root .stage-card .reg-section { margin-inline: -16px; padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .stage-small, .stage-page { animation: none; } }

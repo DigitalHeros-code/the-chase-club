@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Shield, Lock, ArrowRight, AlertCircle, X, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Shield, AlertCircle, CheckCircle2 } from 'lucide-react';
+import FormStage, { StageCard } from './FormStage';
 
 // Used two ways: as a bottom sheet (pass onClose) launched from the account
 // sheet, and as the inline gate shown on /admin when not signed in as admin.
@@ -90,19 +91,13 @@ export default function AdminLoginForm({ onClose, onSuccess }) {
   };
 
   const formContent = (
-    <>
-      <div className="sheet-header">
-        <div className="sheet-logo badge-ink">
-          <Shield size={26} />
-        </div>
-        <h2 className="sheet-title">{mode === 'forgot' ? 'Reset admin password' : 'Admin Access'}</h2>
-        <p className="sheet-sub">
-          {mode === 'forgot'
-            ? (step === 'email' ? 'We’ll email a 6-digit code to the admin recovery inbox.' : 'Enter the code from the email and pick a new admin password.')
-            : 'Private sign-in for Club Admin only. Runners use the regular Sign In.'}
-        </p>
-      </div>
-
+    <StageCard
+      icon={<Shield size={26} />}
+      title={mode === 'forgot' ? 'Reset admin password' : 'Admin access'}
+      sub={mode === 'forgot'
+        ? (step === 'email' ? 'We’ll email a 6-digit code to the admin inbox.' : 'Enter the code and pick a new password.')
+        : 'For Club Admin only.'}
+    >
       {error && (
         <div className="form-error-banner" role="alert">
           <AlertCircle size={16} />
@@ -184,8 +179,7 @@ export default function AdminLoginForm({ onClose, onSuccess }) {
             </>
           )}
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={busy} style={{ marginTop: 6 }}>
-            {step === 'email' ? <Mail size={16} /> : <KeyRound size={16} />}
+          <button type="submit" className="btn btn-accent btn-block" disabled={busy}>
             <span>
               {step === 'email'
                 ? (busy ? 'Sending code…' : 'Send code')
@@ -194,13 +188,13 @@ export default function AdminLoginForm({ onClose, onSuccess }) {
           </button>
 
           {step === 'code' && (
-            <p className="sheet-note">
+            <p className="stage-foot">
               {resendIn > 0
                 ? <span>Resend code in {resendIn}s</span>
                 : <button type="button" className="text-link" disabled={busy} onClick={sendCode}>Resend code</button>}
             </p>
           )}
-          <p className="sheet-note">
+          <p className="stage-foot">
             Remembered it? <button type="button" className="text-link" onClick={() => goMode('login')}>Back to admin sign in</button>
           </p>
         </form>
@@ -241,35 +235,14 @@ export default function AdminLoginForm({ onClose, onSuccess }) {
           </div>
         </div>
 
-        <button type="submit" className="btn btn-primary btn-block" disabled={busy} style={{ marginTop: 6 }}>
-          <Lock size={16} />
-          <span>{busy ? 'Signing in…' : 'Enter Control Centre'}</span>
-          <ArrowRight size={16} />
+        <button type="submit" className="btn btn-accent btn-block" disabled={busy}>
+          <span>{busy ? 'Signing in…' : 'Sign in'}</span>
         </button>
       </form>
       )}
-    </>
+    </StageCard>
   );
 
-  if (onClose) {
-    return (
-      <div className="sheet-overlay" onClick={onClose}>
-        <div className="sheet" role="dialog" aria-modal="true" aria-label="Admin login" onClick={(e) => e.stopPropagation()}>
-          <div className="sheet-grabber" />
-          <button type="button" className="icon-btn sheet-close" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
-          {formContent}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <main className="container" style={{ padding: '12px 16px 24px' }}>
-      <div className="sheet sheet-static">
-        {formContent}
-      </div>
-    </main>
-  );
+  if (onClose) return <FormStage label="Admin sign in" onClose={onClose}>{formContent}</FormStage>;
+  return <main className="stage-inline">{formContent}</main>;
 }

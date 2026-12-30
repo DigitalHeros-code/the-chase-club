@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Lock, ArrowRight, AlertCircle, X, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, Eye, EyeOff, KeyRound, LogIn, MapPin, Ticket } from 'lucide-react';
+import FormStage, { StageCard, StagePage } from './FormStage';
 import { AGE_RANGES, SIGNUP_GENDERS, AREAS, REASONS, validateSignupAnswers } from '../lib/siteFacts';
+import { toMobile } from '../lib/registration';
 
 // One tap per answer: a row of choice buttons.
 function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
@@ -20,6 +22,26 @@ function ChoiceRow({ id, label, options, value, onPick, wrap = true }) {
     </div>
   );
 }
+
+// Password box with a show/hide eye, so nobody has to type it twice blind.
+function PasswordField({ id, label, name, value, onChange, placeholder, autoComplete, children }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="form-group">
+      <div className="stage-label-row"><label htmlFor={id}>{label}</label>{children}</div>
+      <div className="stage-pass">
+        <input id={id} type={show ? 'text' : 'password'} name={name} required className="input-field" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+        <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+      </div>
+    </div>
+  );
+}
+
+const JOIN_FACTS = [
+  { key: 'when', icon: <CalendarDays size={20} />, title: 'Sundays', sub: 'Runs and park games' },
+  { key: 'where', icon: <MapPin size={20} />, title: 'Delhi parks', sub: 'Nehru Park, Lodhi Garden, Dwarka' },
+  { key: 'price', icon: <Ticket size={20} />, title: 'Free to join', sub: 'Takes about a minute' }
+];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,12 +61,13 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
   // Register-only
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  // Joining is two short steps: 1 = your details, 2 = four quick questions.
+  const [step, setStep] = useState(1);
   const [instagram, setInstagram] = useState('');
   // Four quick questions (age, gender, area, why). Club Admin sees them per
   // member; the site only ever shows totals.
   const [answers, setAnswers] = useState({ ageRange: '', gender: '', area: '', reason: '' });
-  const answer = (key) => (value) => setAnswers((a) => ({ ...a, [key]: value }));
+  const answer = (key) => (value) => { setAnswers((a) => ({ ...a, [key]: value })); setError(''); };
 
   // Forgot password: step 'email' sends a 6-digit code to that Gmail,
   // step 'code' takes the code plus a new password and signs in.
@@ -78,25 +101,29 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
     handleAuthResult(res);
   };
 
+  const detailsError = () => {
+    if (name.trim().length < 2) return 'Enter your name.';
+    if (!EMAIL_RE.test(email.trim())) return 'Enter a valid Gmail address.';
+    if (phone.replace(/\D/g, '').length !== 10) return 'Enter a valid 10-digit mobile number.';
+    if (password.length < 6) return 'Password must be at least 6 characters.';
+    return '';
+  };
+
+  const goStep = (n) => {
+    setStep(n);
+    document.querySelector('.stage-main .stage-card')?.scrollIntoView({ block: 'nearest' });
+  };
+
   const handleRegister = async (e) => {
     e.preventDefault();
-    setError('');
-
-    if (!EMAIL_RE.test(email.trim())) {
-      setError('Enter a valid Gmail address.');
+    const problem = detailsError();
+    setError(problem);
+    if (problem) {
+      setStep(1);
       return;
     }
-    const digits = phone.replace(/\D/g, '');
-    if (digits.length !== 10) {
-      setError('Enter a valid 10-digit mobile number.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+    if (step === 1) {
+      goStep(2);
       return;
     }
     const { error: answerError } = validateSignupAnswers(answers);
@@ -106,8 +133,10 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
     }
 
     setBusy(true);
-    const res = await register({ name, email: email.trim(), phone: digits, password, instagram, answers });
+    const res = await register({ name, email: email.trim(), phone: phone.replace(/\D/g, ''), password, instagram, answers });
     setBusy(false);
+    // An email or number that is already taken is fixed on the first step.
+    if (!res.success && /email|gmail|mobile|number|already/i.test(res.error || '')) goStep(1);
     handleAuthResult(res);
   };
 
@@ -143,10 +172,6 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
       setError('New password must be at least 6 characters.');
       return;
     }
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
-      return;
-    }
     setBusy(true);
     const res = await forgotPassword({ action: 'reset', email: email.trim(), code: code.replace(/\D/g, ''), password });
     setBusy(false);
@@ -155,137 +180,109 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
 
   const switchTab = (next) => {
     setTab(next);
+    setStep(1);
     setError('');
     setNotice('');
     if (next === 'forgot') {
       setForgotStep('email');
       setPassword('');
-      setConfirmPassword('');
       setCode('');
     }
   };
 
-  return (
-    <div className="sheet-overlay" onClick={onCancel}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="login-title" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grabber" />
-        <button type="button" className="icon-btn sheet-close" onClick={onCancel} aria-label="Close">
-          <X size={18} />
-        </button>
+  const messages = (
+    <>
+      {error && <div className="form-error-banner" role="alert"><AlertCircle size={16} /><span>{error}</span></div>}
+      {notice && !error && <div className="form-notice-banner" role="status"><CheckCircle2 size={16} /><span>{notice}</span></div>}
+    </>
+  );
 
-        <div className="sheet-header">
-          <div className="sheet-logo">
-            <img src="/assets/chase-club-logo.jpg" alt="" />
-          </div>
-          <h2 className="sheet-title" id="login-title">{tab === 'login' ? 'Welcome back' : tab === 'forgot' ? 'Reset your password' : 'Join the crew'}</h2>
-          <p className="sheet-sub">
-            {tab === 'login'
-              ? 'Sign in to your account.'
-              : tab === 'forgot'
-                ? (forgotStep === 'email' ? 'We’ll email a 6-digit code to the Gmail you registered with.' : 'Enter the code from the email and pick a new password.')
-                : 'Free. Takes about a minute.'}
-          </p>
-        </div>
+  if (tab === 'register') {
+    return (
+      <FormStage label="Join The Chase Club" image="/assets/home/women-running.jpg" onClose={onCancel}>
+        <StagePage poster="/assets/home/women-running.jpg" title="Join The Chase Club" facts={JOIN_FACTS} cardTitle={<>Registration <span>{step} of 2</span></>}>
+          {messages}
+          <form onSubmit={handleRegister} noValidate>
+            {step === 1 ? (
+              <>
+                <p className="stage-lead">Welcome! To join the club, register below.</p>
+                <div className="form-group">
+                  <label htmlFor="reg-name">Name</label>
+                  <input id="reg-name" type="text" required className="input-field" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="reg-email">Email</label>
+                  <input id="reg-email" type="email" name="chase-register-email" required className="input-field" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="reg-phone">Mobile number</label>
+                  <div className="phone-field">
+                    <span>+91</span>
+                    <input id="reg-phone" type="tel" name="chase-register-phone" required inputMode="numeric" maxLength={14} className="input-field" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(toMobile(e.target.value))} autoComplete="tel-national" />
+                  </div>
+                </div>
+                <PasswordField id="reg-password" label="Password" name="chase-register-password" placeholder="At least 6 characters" value={password} onChange={setPassword} autoComplete="new-password" />
+                <button type="submit" className="btn btn-accent btn-block">Continue</button>
+              </>
+            ) : (
+              <>
+                <ChoiceRow id="reg-age" label="Your age group" options={AGE_RANGES} value={answers.ageRange} onPick={answer('ageRange')} />
+                <ChoiceRow id="reg-gender-q" label="Gender" options={SIGNUP_GENDERS} value={answers.gender} onPick={answer('gender')} />
+                <div className="form-group">
+                  <label htmlFor="reg-area">Where do you live?</label>
+                  <select id="reg-area" className="input-field" value={answers.area} onChange={(e) => answer('area')(e.target.value)} required>
+                    <option value="" disabled>Pick your area</option>
+                    {AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+                  </select>
+                </div>
+                <ChoiceRow id="reg-reason" label="What brings you here?" options={REASONS} value={answers.reason} onPick={answer('reason')} />
+                <div className="form-group">
+                  <label htmlFor="reg-ig">Instagram (optional)</label>
+                  <div className="phone-field">
+                    <span>@</span>
+                    <input id="reg-ig" type="text" className="input-field" placeholder="yourhandle" value={instagram} onChange={(e) => setInstagram(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                  </div>
+                </div>
+                <div className="stage-two">
+                  <button type="button" className="btn stage-grey" onClick={() => { setError(''); goStep(1); }} disabled={busy} aria-label="Back to your details"><ArrowLeft size={18} /></button>
+                  <button type="submit" className="btn btn-accent" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+                </div>
+                <p className="stage-fine">
+                  By creating an account you agree to our <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+                </p>
+              </>
+            )}
+          </form>
+          <p className="stage-foot">Already a member? <button type="button" className="text-link" onClick={() => switchTab('login')}>Sign in</button></p>
+        </StagePage>
+      </FormStage>
+    );
+  }
 
-        {tab !== 'forgot' && (
-        <div className="segmented" role="tablist" style={{ marginBottom: 18 }}>
-          <button type="button" role="tab" aria-selected={tab === 'login'} className={tab === 'login' ? 'active' : ''} onClick={() => switchTab('login')}>Sign In</button>
-          <button type="button" role="tab" aria-selected={tab === 'register'} className={tab === 'register' ? 'active' : ''} onClick={() => switchTab('register')}>Register</button>
-        </div>
-        )}
-
-        {error && (
-          <div className="form-error-banner" role="alert">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
-        )}
-        {notice && !error && (
-          <div className="form-notice-banner" role="status">
-            <CheckCircle2 size={16} />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        {tab === 'forgot' && (
+  if (tab === 'forgot') {
+    return (
+      <FormStage label="Reset your password" onClose={onCancel}>
+        <StageCard icon={<KeyRound size={26} />} title="Reset your password" sub={forgotStep === 'email' ? 'We’ll email you a 6-digit code.' : 'Enter the code and pick a new password.'}>
+          {messages}
           <form onSubmit={forgotStep === 'email' ? sendCode : handleReset}>
             <div className="form-group">
-              <label htmlFor="forgot-email">Gmail Address</label>
-              <input
-                id="forgot-email"
-                type="email"
-                name="chase-forgot-email"
-                required
-                className="input-field"
-                placeholder="aarav.runs@gmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                inputMode="email"
-                readOnly={forgotStep === 'code'}
-              />
+              <label htmlFor="forgot-email">Email</label>
+              <input id="forgot-email" type="email" name="chase-forgot-email" required className="input-field" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" readOnly={forgotStep === 'code'} />
             </div>
-
             {forgotStep === 'code' && (
               <>
                 <div className="form-group">
                   <label htmlFor="forgot-code">6-digit code</label>
-                  <input
-                    id="forgot-code"
-                    type="text"
-                    name="chase-forgot-code"
-                    required
-                    className="input-field otp-field"
-                    placeholder="••••••"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    autoComplete="one-time-code"
-                    inputMode="numeric"
-                    maxLength={6}
-                  />
+                  <input id="forgot-code" type="text" name="chase-forgot-code" required className="input-field otp-field" placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" inputMode="numeric" maxLength={6} />
                 </div>
-                <div className="form-group">
-                  <label htmlFor="forgot-password">New password</label>
-                  <input
-                    id="forgot-password"
-                    type="password"
-                    name="chase-forgot-password"
-                    required
-                    className="input-field"
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    autoComplete="new-password"
-                  />
-                </div>
-                <div className="form-group">
-                  <label htmlFor="forgot-confirm">Confirm new password</label>
-                  <input
-                    id="forgot-confirm"
-                    type="password"
-                    name="chase-forgot-confirm"
-                    required
-                    className="input-field"
-                    placeholder="Type it again"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    autoComplete="new-password"
-                  />
-                </div>
+                <PasswordField id="forgot-password" label="New password" name="chase-forgot-password" placeholder="At least 6 characters" value={password} onChange={setPassword} autoComplete="new-password" />
               </>
             )}
-
-            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
-              {forgotStep === 'email' ? <Mail size={16} /> : <KeyRound size={16} />}
-              <span>
-                {forgotStep === 'email'
-                  ? (busy ? 'Sending code…' : 'Send code')
-                  : (busy ? 'Saving…' : 'Set new password & sign in')}
-              </span>
+            <button type="submit" className="btn btn-accent btn-block" disabled={busy}>
+              {forgotStep === 'email' ? (busy ? 'Sending code…' : 'Send code') : (busy ? 'Saving…' : 'Save and sign in')}
             </button>
-
             {forgotStep === 'code' && (
-              <p className="sheet-note">
+              <p className="stage-foot">
                 {resendIn > 0
                   ? <span>Resend code in {resendIn}s</span>
                   : <button type="button" className="text-link" disabled={busy} onClick={sendCode}>Resend code</button>}
@@ -293,187 +290,34 @@ export default function LoginPortal({ onComplete, onCancel, start = 'register' }
                 <button type="button" className="text-link" onClick={() => { setForgotStep('email'); setNotice(''); setError(''); }}>Change email</button>
               </p>
             )}
-
-            <p className="sheet-note">
-              Remembered it? <button type="button" className="text-link" onClick={() => switchTab('login')}>Back to sign in</button>
-            </p>
           </form>
-        )}
+          <div className="stage-more">
+            <button type="button" className="btn btn-block stage-grey" onClick={() => switchTab('login')}>Back to sign in</button>
+          </div>
+        </StageCard>
+      </FormStage>
+    );
+  }
 
-        {tab === 'login' && (
-          <form onSubmit={handleLogin}>
-            <div className="form-group">
-              <label htmlFor="login-email">Gmail Address</label>
-              <input
-                id="login-email"
-                type="email"
-                name="chase-login-email"
-                required
-                className="input-field"
-                placeholder="aarav.runs@gmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                inputMode="email"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                type="password"
-                name="chase-login-password"
-                required
-                className="input-field"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-              <div className="forgot-row">
-                <button type="button" className="text-link subtle" onClick={() => switchTab('forgot')}>Forgot password?</button>
-              </div>
-            </div>
-
-            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
-              <Lock size={16} />
-              <span>{busy ? 'Signing in…' : 'Sign In'}</span>
-            </button>
-
-            <p className="sheet-note">
-              New here? <button type="button" className="text-link" onClick={() => switchTab('register')}>Create an account</button>
-            </p>
-          </form>
-        )}
-
-        {tab === 'register' && (
-          <form onSubmit={handleRegister}>
-            <div className="form-group">
-              <label htmlFor="reg-name">Your Name</label>
-              <input
-                id="reg-name"
-                type="text"
-                required
-                className="input-field"
-                placeholder="Aarav Sharma"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="reg-email">Gmail Address</label>
-              <input
-                id="reg-email"
-                type="email"
-                name="chase-register-email"
-                required
-                className="input-field"
-                placeholder="aarav.runs@gmail.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                inputMode="email"
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="reg-phone">Mobile Number</label>
-              <div className="phone-input-wrap">
-                <span className="phone-prefix">+91</span>
-                <input
-                  id="reg-phone"
-                  type="tel"
-                  name="chase-register-phone"
-                  required
-                  inputMode="numeric"
-                  maxLength={10}
-                  className="input-field phone-field"
-                  placeholder="98765 43210"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  autoComplete="tel-national"
-                />
-              </div>
-            </div>
-
-            <div className="form-grid-2">
-              <div className="form-group">
-                <label htmlFor="reg-password">Password</label>
-                <input
-                  id="reg-password"
-                  type="password"
-                  name="chase-register-password"
-                  required
-                  className="input-field"
-                  placeholder="Min 6 characters"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="reg-confirm">Confirm Password</label>
-                <input
-                  id="reg-confirm"
-                  type="password"
-                  name="chase-register-confirm-password"
-                  required
-                  className="input-field"
-                  placeholder="Re-enter password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  autoComplete="new-password"
-                />
-              </div>
-            </div>
-
-            <ChoiceRow id="reg-age" label="Your age group" options={AGE_RANGES} value={answers.ageRange} onPick={answer('ageRange')} />
-            <ChoiceRow id="reg-gender-q" label="Gender" options={SIGNUP_GENDERS} value={answers.gender} onPick={answer('gender')} />
-            <div className="form-group">
-              <label htmlFor="reg-area">Where do you live?</label>
-              <select id="reg-area" className="input-field" value={answers.area} onChange={(e) => answer('area')(e.target.value)} required>
-                <option value="" disabled>Pick your area</option>
-                {AREAS.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
-              </select>
-            </div>
-            <ChoiceRow id="reg-reason" label="What brings you here?" options={REASONS} value={answers.reason} onPick={answer('reason')} />
-
-            <div className="form-group">
-              <label htmlFor="reg-ig">Instagram Handle (optional)</label>
-              <input
-                id="reg-ig"
-                type="text"
-                className="input-field"
-                placeholder="@aarav_runs"
-                value={instagram}
-                onChange={(e) => setInstagram(e.target.value)}
-                autoCapitalize="none"
-                autoCorrect="off"
-              />
-            </div>
-
-            <button type="submit" className="btn btn-accent btn-block" disabled={busy} style={{ marginTop: 6 }}>
-              <span>{busy ? 'Creating account…' : 'Create Account'}</span>
-              <ArrowRight size={16} />
-            </button>
-            <p className="sheet-note">
-              By creating an account you agree to our <a href="/terms" className="text-link" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" className="text-link" target="_blank" rel="noopener">Privacy Policy</a>.
-            </p>
-
-            <p className="sheet-note">
-              Already registered? <button type="button" className="text-link" onClick={() => switchTab('login')}>Sign in instead</button>
-            </p>
-          </form>
-        )}
-
-        <div className="sheet-footer-link">
-          <button type="button" className="text-link subtle" onClick={onCancel}>
-            Browse as guest &rarr;
-          </button>
+  return (
+    <FormStage label="Sign in" onClose={onCancel}>
+      <StageCard icon={<LogIn size={26} />} title="Welcome to The Chase Club" sub="Please sign in or join below.">
+        {messages}
+        <form onSubmit={handleLogin}>
+          <div className="form-group">
+            <label htmlFor="login-email">Email</label>
+            <input id="login-email" type="email" name="chase-login-email" required className="input-field" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" autoCapitalize="none" />
+          </div>
+          <PasswordField id="login-password" label="Password" name="chase-login-password" placeholder="Your password" value={password} onChange={setPassword} autoComplete="current-password">
+            <button type="button" className="stage-aside" onClick={() => switchTab('forgot')}>Forgot password?</button>
+          </PasswordField>
+          <button type="submit" className="btn btn-accent btn-block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+        <div className="stage-more">
+          <button type="button" className="btn btn-block stage-grey" onClick={() => switchTab('register')}>New here? Join free</button>
+          <button type="button" className="btn btn-block stage-grey" onClick={onCancel}>Browse as guest</button>
         </div>
-      </div>
-    </div>
+      </StageCard>
+    </FormStage>
   );
 }

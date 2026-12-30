@@ -2,16 +2,17 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { X, Check, Copy, Upload, ShieldAlert, IndianRupee, Smartphone, CalendarDays, Users, Ticket, Heart } from 'lucide-react';
+import { Check, Copy, Upload, Smartphone, CalendarDays, MapPin, Ticket, Heart } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useEvents } from '../context/EventContext';
-import { formatPrice, slotsText } from '../lib/runs';
+import { formatPrice, slotsText, runPosters, runWhen } from '../lib/runs';
 import { shrinkImage } from '../lib/shrinkImage';
 import {
   GENDERS, SOURCES, WAIVER_POINTS, validateRegistration, toMobile, cleanInstagram
 } from '../lib/registration';
 import { TRACKS, validateTrackAnswers, DATING_ENABLED } from '../lib/connect';
 import { TrackQuestions } from './connect/shared';
+import FormStage, { StagePage } from './FormStage';
 
 // On-site run registration (replaces the Google Form). Opens from Register on
 // a run or from the link Club Admin shares. No sign-in needed: guests fill in
@@ -56,12 +57,6 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
   const [done, setDone] = useState(null); // { email, signedIn } once sent
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !sending) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, sending]);
-
   const set = (k, v) => {
     setForm((prev) => ({ ...prev, [k]: v }));
     setErrors((prev) => (prev[k] ? { ...prev, [k]: undefined } : prev));
@@ -104,7 +99,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
     if (Object.keys(clean).length) {
       setErrors(clean);
       requestAnimationFrame(() => {
-        document.querySelector('.reg-sheet [data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.querySelector('.stage [data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
       return;
     }
@@ -126,18 +121,22 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
   const fieldProps = (k) => ({ 'data-invalid': errors[k] ? 'true' : undefined });
   const err = (k) => (errors[k] ? <p className="field-error" role="alert">{errors[k]}</p> : null);
 
-  return (
-    <div className="sheet-overlay" onClick={() => !sending && onClose()}>
-      <div className="sheet reg-sheet" role="dialog" aria-modal="true" aria-labelledby="reg-title" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-grabber" />
-        <button type="button" className="icon-btn sheet-close" onClick={onClose} disabled={sending} aria-label="Close">
-          <X size={18} />
-        </button>
+  const poster = runPosters(run)[0] || '/assets/home/two-runners.jpg';
+  const when = runWhen(run);
+  const title = run.title || run.category || 'Club run';
+  const facts = [
+    when.date && { key: 'when', month: run.dateMonth, day: run.dateDay, icon: <CalendarDays size={20} />, title: when.date, sub: when.time || run.time },
+    { key: 'where', icon: <MapPin size={20} />, title: 'Delhi', sub: 'Meet point is emailed once you’re approved' },
+    priceText && { key: 'price', icon: <Ticket size={20} />, title: needsPayment ? priceText : 'Free run', sub: slotsText(run) }
+  ];
 
+  return (
+    <FormStage label={`Register for ${title}`} image={poster} onClose={onClose} closeDisabled={sending}>
+      <StagePage whole poster={poster} posterAlt={`Poster: ${title}`} title={title} facts={facts} cardTitle={done ? 'Registration sent' : 'Registration'}>
         {done ? (
           <div className="reg-done">
             <div className="badge-ink badge-accent"><Check size={24} /></div>
-            <h2>You&apos;re registered!</h2>
+            <h4>We’ve got your registration</h4>
             <p>
               Spots are limited, so Club Admin checks every registration{needsPayment ? ' and payment' : ''}. Once you are approved, we email
               your run pass (timings, meet point, map and the activity plan) to <strong className="reg-done-email">{done.email}</strong>.
@@ -152,36 +151,27 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
           </div>
         ) : (
           <form onSubmit={submit} noValidate>
-            <span className="eyebrow">Register for a run</span>
-            <h2 id="reg-title" className="reg-title">{run.title || run.category || 'Club Run'}</h2>
-            <div className="reg-run-meta">
-              {run.time && <span><CalendarDays size={14} />{run.dateDay} {run.dateMonth} · {run.time}</span>}
-              {priceText && <span>{needsPayment ? <IndianRupee size={14} /> : <Ticket size={14} />}{needsPayment ? priceText : 'Free run'}</span>}
-              {slotsText(run) && <span><Users size={14} />{slotsText(run)}</span>}
-            </div>
+            <p className="stage-lead">
+              Welcome! To join this run, register below.
+              {guest && <> No account or password needed.</>}
+              {guest && onSignIn && <> Already a member? <button type="button" className="text-link" onClick={onSignIn}>Sign in</button></>}
+            </p>
 
             <div className="reg-section">
-              <h3>Your details</h3>
-              {guest && (
-                <p className="field-hint reg-guest">
-                  No account or password needed.
-                  {onSignIn && <> Already a member? <button type="button" className="text-link" onClick={onSignIn}>Sign in</button></>}
-                </p>
-              )}
               <div className="form-group" {...fieldProps('name')}>
-                <label htmlFor="reg-name">Full name *</label>
+                <label htmlFor="reg-name">Full name</label>
                 <input id="reg-name" className="input-field" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} />
                 {err('name')}
               </div>
               {guest && (
                 <div className="form-group" {...fieldProps('email')}>
-                  <label htmlFor="reg-email">Email *</label>
+                  <label htmlFor="reg-email">Email</label>
                   <input id="reg-email" className="input-field" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="you@gmail.com" value={form.email} onChange={(e) => set('email', e.target.value)} />
                   {errors.email ? err('email') : <span className="field-hint">Your run pass is sent here once you are approved.</span>}
                 </div>
               )}
               <div className="form-group" {...fieldProps('whatsapp')}>
-                <label htmlFor="reg-wa">WhatsApp number *</label>
+                <label htmlFor="reg-wa">WhatsApp number</label>
                 <div className="phone-field">
                   <span>+91</span>
                   <input id="reg-wa" className="input-field" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={14} placeholder="98765 43210" value={form.whatsapp} onChange={(e) => set('whatsapp', e.target.value.replace(/[^\d ]/g, ''))} />
@@ -189,7 +179,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
                 {err('whatsapp')}
               </div>
               <div className="form-group" {...fieldProps('instagram')}>
-                <label htmlFor="reg-ig">Instagram ID *</label>
+                <label htmlFor="reg-ig">Instagram ID</label>
                 <div className="phone-field">
                   <span>@</span>
                   <input id="reg-ig" className="input-field" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="yourhandle" value={form.instagram} onChange={(e) => set('instagram', e.target.value)} />
@@ -197,7 +187,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
                 {err('instagram')}
               </div>
               <div className="form-group" {...fieldProps('emergencyPhone')}>
-                <label htmlFor="reg-em">Emergency contact number *</label>
+                <label htmlFor="reg-em">Emergency contact number</label>
                 <div className="phone-field">
                   <span>+91</span>
                   <input id="reg-em" className="input-field" type="tel" inputMode="numeric" maxLength={14} placeholder="A family member or friend" value={form.emergencyPhone} onChange={(e) => set('emergencyPhone', e.target.value.replace(/[^\d ]/g, ''))} />
@@ -205,7 +195,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
                 {err('emergencyPhone')}
               </div>
               <div className="form-group" {...fieldProps('gender')}>
-                <span className="group-label" id="reg-gender">Gender *</span>
+                <span className="group-label" id="reg-gender">Gender</span>
                 <div className="choice-row" role="radiogroup" aria-labelledby="reg-gender">
                   {GENDERS.map((g) => (
                     <button key={g.value} type="button" role="radio" aria-checked={form.gender === g.value} className={`choice ${form.gender === g.value ? 'on' : ''}`} onClick={() => set('gender', g.value)}>
@@ -295,7 +285,7 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
                 </div>
 
                 <div className="form-group" {...fieldProps('paymentProof')} style={{ marginTop: 14 }}>
-                  <span className="group-label">Payment screenshot *</span>
+                  <span className="group-label">Payment screenshot</span>
                   {form.paymentProof ? (
                     <div className="proof-preview">
                       <img src={form.paymentProof} alt="Your payment screenshot" />
@@ -315,15 +305,14 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
             )}
 
             <div className="reg-section">
-              <h3>Consent</h3>
+              <h3>Participation and liability waiver</h3>
               <div className="waiver-box" {...fieldProps('waiver')}>
-                <div className="waiver-head"><ShieldAlert size={16} /><span>Participation &amp; liability waiver</span></div>
                 <ul>
                   {WAIVER_POINTS.map((t) => <li key={t}>{t}</li>)}
                 </ul>
                 <label className="check-row">
                   <input type="checkbox" checked={form.waiver} onChange={(e) => set('waiver', e.target.checked)} />
-                  <span>I have read this and I agree. *</span>
+                  <span>I have read this and I agree.</span>
                 </label>
               </div>
               {err('waiver')}
@@ -332,12 +321,12 @@ export default function RunRegisterModal({ run, onClose, onSignIn }) {
             {formError && <p className="ticket-error" role="alert" style={{ marginBottom: 12 }}>{formError}</p>}
 
             <button type="submit" className="btn btn-accent btn-block" disabled={sending || proofBusy}>
-              {sending ? 'Sending…' : 'Submit registration'}
+              {sending ? 'Sending…' : 'Register'}
             </button>
-            <p className="reg-fineprint">* Required. Club Admin approves every registration.{guest && <> Registering also makes you a free club account, under our <a href="/terms" className="text-link" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" className="text-link" target="_blank" rel="noopener">Privacy Policy</a>.</>}</p>
+            <p className="stage-fine">Club Admin approves every registration.{guest && <> Registering also makes you a free club account, under our <a href="/terms" className="text-link" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" className="text-link" target="_blank" rel="noopener">Privacy Policy</a>.</>}</p>
           </form>
         )}
-      </div>
-    </div>
+      </StagePage>
+    </FormStage>
   );
 }
