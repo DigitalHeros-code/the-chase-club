@@ -543,7 +543,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  min-height: 142px;
+  min-height: 100px;
 }
 .root .date {
   display: block;
