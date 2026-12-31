@@ -569,7 +569,7 @@ export default function RacePage({ view, calendar }) {
   else if (!ready) body = <div className="in sec">{error ? <p role="alert">{error} <button type="button" className="bt" onClick={reload}>Try again</button></p> : <p className="mut">Loading…</p>}</div>;
   else if (isAdmin && view.page === 'chat') body = <Chat id={view.id} ctx={ctx} />;
   else if (isAdmin) body = <div className="in sec stack"><h1>Club admin</h1><p>IDs, reports, races and photos are in the admin portal.</p><div><Link className="bt p" href="/admin#hybrid">Open the admin portal</Link></div></div>;
-  else if (view.page === 'id' && (!id || ['draft', 'needs_photos', 'approved'].includes(id.st))) body = <IdWizard me={id} user={user} prefill={me.prefill} series={calendar.series} api={api} reload={reload} onSignIn={setLogin} />;
+  else if (view.page === 'id' && (!id || ['draft', 'needs_photos', 'approved'].includes(id.st))) body = <div className="in sec stack"><h1>Your Chase ID</h1>{!login && <IdWizard me={id} user={user} prefill={me.prefill} series={calendar.series} api={api} reload={reload} onSignIn={setLogin} onClose={() => go(id && id.st !== 'draft' ? '/hybrid/me' : '/hybrid')} />}</div>;
   else if (!id) body = <div className="in sec stack"><h1>Make your Chase ID</h1><p>Two photos and a selfie. One ID works for Hybrid and Connect.</p><div className="row"><button type="button" className="bt p" onClick={start}>Create my Chase ID</button>{!user && <button type="button" className="bt" onClick={() => setLogin('login')}>I have an ID</button>}</div></div>;
   else if (!inn) body = <Waiting id={id} ctx={ctx} />;
   else if (view.page === 'plans') body = <Plans ctx={ctx} />;

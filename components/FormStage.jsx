@@ -29,6 +29,13 @@ export default function FormStage({ label, image = '/assets/home/hero-p.jpg', on
   );
 }
 
+// After a form moves to its next step: bring the top of the card back if it
+// has been scrolled past.
+export function stepIntoView() {
+  const card = document.querySelector('.stage-main .stage-card');
+  if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' });
+}
+
 // Round icon, title, one line, then the form.
 export function StageCard({ icon, title, sub, children }) {
   return (

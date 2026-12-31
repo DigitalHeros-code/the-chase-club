@@ -361,6 +361,41 @@ html[data-chase-seen] .chase-opening { display: none !important; }
 :root:root:root .stage-card .reg-done .badge-ink { border-radius: 50%; }
 :root:root:root body .stage-card .reg-done h4 { margin: 0; font-size: 24px; }
 
+/* Chase ID and Connect profile */
+.stage-go { margin-top: 20px; }
+:root:root:root body .stage-go .btn { width: 100%; }
+.stage-card .check-row { align-items: flex-start; }
+.stage-card .check-row a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:root:root:root .stage-card .group-label em { margin-left: 6px; font-style: normal; font-size: 14px; }
+.stage-card .field-hint { display: block; margin-top: 7px; line-height: 1.45; }
+:root:root:root .stage-card .input-field:disabled { opacity: .6; }
+.stage-note { margin: 0 0 18px; padding: 12px 14px; border-radius: 8px; background: #ffffff14; font-size: 15px; line-height: 1.45; color: #dcdada; }
+.stage-note b { font-weight: 500; color: #fff; }
+.stage-list { display: grid; gap: 6px; }
+:root:root:root .stage-card .stage-list .choice { justify-content: flex-start; padding-block: 8px; line-height: 1.3; text-align: left; }
+.stage-intents { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+:root:root:root .stage-card .stage-intents .choice { display: grid; align-content: start; justify-items: start; gap: 3px; padding: 12px 14px; text-align: left; }
+.stage-intents b { font-weight: 500; font-size: 16px; }
+.stage-intents span { font-size: 14px; line-height: 1.35; color: #cfcdcd; }
+.stage-intents .on span { color: #4a4848; }
+:root:root:root .stage-card .choice.off { border-color: #ffffff66; text-decoration: line-through; }
+.stage-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stage-photo { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; border: 1px dashed #ffffff59; border-radius: 8px; overflow: hidden; background: #0e0d0d8c; text-align: center; font-size: 16px; font-weight: 500; cursor: pointer; }
+.stage-photo:hover { border-color: #fff; }
+.stage-photo.full { border: 0; }
+.stage-photo:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.stage-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage-photo.full span { position: absolute; inset: auto 0 0; padding: 10px; background: #0e0d0dd9; font-size: 15px; }
+.stage-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.stage-selfie { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.stage-selfie > i { flex: none; width: 36%; max-width: 170px; aspect-ratio: 1 / 1.1; border-radius: 8px; overflow: hidden; }
+.stage-selfie svg { display: block; }
+.stage-selfie > i svg { width: 100%; height: 100%; }
+.stage-selfie p { margin: 0; font-size: 16px; line-height: 1.45; }
+.stage-selfie .stage-tick { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.stage-tick b { font-weight: 500; }
+.stage-cam { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 14px; border-radius: 8px; background: #000; object-fit: cover; transform: scaleX(-1); }
+
 /* admin's own page keeps the header, so the card sits on the plain page */
 .stage-inline { display: grid; place-items: center; min-height: 70svh; padding-bottom: 40px; }
 
