@@ -3,7 +3,7 @@ export const INSTAGRAM = 'https://www.instagram.com/thechaseeclub/';
 export const WHATSAPP = 'https://chat.whatsapp.com/FragqSRzuKQIxEHsNAs9EQ';
 export const IMG = '/assets/home';
 
-export type NextRun = { title: string; dateLabel: string; href: string };
+export type NextRun = { title: string; dateLabel: string; href: string; time?: string; distance?: string; price?: string; poster?: string };
 export type PastRun = {
   id: string;
   number: number;
@@ -13,6 +13,8 @@ export type PastRun = {
   place: string;
   distance?: string;
   runners?: number;
+  /** The run's banner, uploaded in Control. */
+  poster?: string;
 };
 export type Stats = { runners: string; cameBack: string; women: string; venues: string };
 

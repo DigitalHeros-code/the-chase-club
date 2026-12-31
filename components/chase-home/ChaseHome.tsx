@@ -77,6 +77,21 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
           <div><p>{stripItems}</p><p aria-hidden="true">{stripItems}</p></div>
         </div>
 
+        {nextRun?.poster && (
+          <section className={s.next} id="next-run">
+            <Link className={s.banner} href={nextRun.href}><img src={nextRun.poster} alt={`Banner: ${nextRun.title}`} /></Link>
+            <div className={s.nextText}>
+              <p className={s.grey}>Next run</p>
+              <h2 className={s.h1}>{nextRun.title}</h2>
+              <dl className={s.facts}>
+                {([['Date', nextRun.dateLabel], ['Time', nextRun.time], ['Distance', nextRun.distance], ['Price', nextRun.price]] as const)
+                  .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}:</dt><dd>{value}</dd></div>)}
+              </dl>
+              <Link className={s.btn} href={nextRun.href}>See the run</Link>
+            </div>
+          </section>
+        )}
+
         <section className={s.games} id="games">
           <h2 className={s.hidden}>The games</h2>
           {games.map((game) => (
@@ -110,6 +125,9 @@ export function ChaseHome({ nextRun, pastRuns, stats, join }: Props) {
           <ol className={s.cards} data-cards tabIndex={0} aria-label="Past runs">
             {pastRuns.map((run) => (
               <li key={run.id} className={s.card}>
+                {run.poster
+                  ? <a className={s.banner} href={run.poster} target="_blank" rel="noopener noreferrer"><img src={run.poster} alt={`Banner: ${run.title}`} loading="lazy" decoding="async" /></a>
+                  : <div className={cx(s.banner, s.noBanner)} aria-hidden="true"><RunDate iso={run.date} /></div>}
                 <div className={s.cardTop}>
                   <div><h3>{run.title}</h3><RunDate iso={run.date} /></div>
                   <span className={s.number}>{String(run.number).padStart(2, '0')}</span>
