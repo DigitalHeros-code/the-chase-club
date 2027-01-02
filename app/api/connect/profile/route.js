@@ -78,7 +78,7 @@ export const PUT = locked(async (request) => {
   }
 
   // A changed birth date or new name after verification needs a fresh check.
-  const identityChanged = profile.verification?.status === 'verified' && (profile.dob !== values.dob || profile.name !== values.name);
+  const identityChanged = m.profile && profile.verification?.status === 'verified' && (profile.dob !== values.dob || profile.name !== values.name);
 
   Object.assign(profile, values, { personality: personalityOf(values.quiz), updatedAt: now });
   if (body.consent === true) profile.consent = { version: CONSENT_VERSION, at: now };

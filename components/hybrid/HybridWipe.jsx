@@ -30,6 +30,7 @@ export default function HybridWipe() {
       if (url.origin !== window.location.origin) return;
       const here = window.location.pathname;
       if (isHybrid(url.pathname) === isHybrid(here)) return;
+      if (url.pathname === HYBRID) return; // its own opening does this (components/race/Board.jsx)
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       e.preventDefault(); // next/link then leaves the navigation to us
       if (target.current) return;

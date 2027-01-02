@@ -30,9 +30,19 @@ function initialsOf(name = '') {
   return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'R';
 }
 
+// Hybrid and Connect wear the rounded header: [address, name, icon].
+const PILLS = [
+  ['/', 'Home', 'M4 20.500V11a8 8 0 0 1 16 0v9.500M2.500 20.500h19M9 20.500v-8a3 3 0 0 1 6 0v8'],
+  ['/events', 'Runs', 'M8 4.500h8a7.500 7.500 0 0 1 0 15H8a7.500 7.500 0 0 1 0-15zM8.500 9h7a3 3 0 0 1 0 6h-7a3 3 0 0 1 0-6z'],
+  ['/hybrid', 'Hybrid', 'M8 12h8M5.500 6.500v11M8 5v14M16 5v14M18.500 6.500v11M2.500 10v4M21.500 10v4'],
+  ['/connect', 'Connect', 'M9 17.500a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11zM15 17.500a5.500 5.500 0 1 0 0-11 5.500 5.500 0 0 0 0 11z'],
+  ['/games', 'Games', 'M12 12l6.400-6.400M20.300 9a9 9 0 1 1-3-4.300M15.900 11a4 4 0 1 1-1.600-2.300M7.500 7.500v.01']
+].filter(([href]) => CONNECT_ENABLED || href !== '/connect');
+const Line = ({ d, size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+
 // Site header: links on the left, the white logo on the right (app/home-look.css). On phones a bottom tab bar holds Home, Runs (Control for
 // the Club Admin), Games, Hybrid and Profile; Profile opens the account sheet.
-export default function Navbar({ onOpenLogin, nameNote }) {
+export default function Navbar({ onOpenLogin, nameNote, pill = false, onPost }) {
   const { user, logout, isAdmin } = useAuth();
   const [finding, setFinding] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -185,71 +195,93 @@ export default function Navbar({ onOpenLogin, nameNote }) {
         </div>
       )}
 
-      <header className="tc-header">
-        <div className="container tc-header-inner">
-          <Link href="/" className="tc-wordmark" aria-label="The Chase Club home"><span className="tc-mark" aria-hidden="true" />The Chase Club</Link>
-
-          <nav className="tc-worlds" aria-label="Primary">
-            {worlds.map(({ href, label }) => (
-              <Link key={href} href={href} className={isActive(href) ? 'active' : ''} aria-current={isActive(href) ? 'page' : undefined}>{label}</Link>
-            ))}
+      {pill ? (
+        <>
+          <header className="pl-head">
+            <div>
+              <div className="pl-left">
+                {onPost && <button type="button" className="pl-plus" aria-label="Post a run or race" onClick={onPost}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M11 3v16M3 11h16" /></svg></button>}
+                <Link href="/" className="pl-logo" aria-label="The Chase Club home"><img src="/assets/partner/logo.png" alt="" /></Link>
+              </div>
+              <nav className="pl-nav" aria-label="Primary">
+                {PILLS.map(([href, label, d]) => <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}><Line d={d} />{label}</Link>)}
+              </nav>
+              <button type="button" className="pl-me" onClick={() => (user ? setAccountOpen(true) : openLogin())} aria-label={user ? `${firstNameOf(user.name)}: open profile` : undefined} aria-haspopup="dialog"><Line size={20} d="M7 3.500h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM12 12.200a2.400 2.400 0 1 0 0-4.800 2.400 2.400 0 0 0 0 4.800zM8.400 17c.5-1.800 1.900-2.600 3.600-2.600s3.100.8 3.600 2.600" /><span>{user ? firstNameOf(user.name) : 'Join free'}</span></button>
+            </div>
+          </header>
+          <nav className="pl-tabs" aria-label="Main">
+            {PILLS.map(([href, label, d]) => <Link key={href} href={href} aria-current={isActive(href) ? 'page' : undefined}><Line size={24} d={d} />{label}</Link>)}
           </nav>
+        </>
+      ) : (
+        <>
+          <header className="tc-header">
+            <div className="container tc-header-inner">
+              <Link href="/" className="tc-wordmark" aria-label="The Chase Club home"><span className="tc-mark" aria-hidden="true" />The Chase Club</Link>
 
-          <nav className="tc-header-nav" aria-label="More">
-            <Link href="/games" className={isActive('/games') ? 'active' : ''}>Games</Link>
-            {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
-          </nav>
+              <nav className="tc-worlds" aria-label="Primary">
+                {worlds.map(({ href, label }) => (
+                  <Link key={href} href={href} className={isActive(href) ? 'active' : ''} aria-current={isActive(href) ? 'page' : undefined}>{label}</Link>
+                ))}
+              </nav>
 
-          <div className="tc-header-right">
-            <button type="button" className="tc-icon-btn" onClick={() => setFinding(true)} aria-label="Search" aria-haspopup="dialog"><Search size={20} strokeWidth={1.8} /></button>
-            {user ? (
-              <button type="button" className="tc-icon-btn" onClick={() => setAccountOpen(true)} aria-label={`${firstNameOf(user.name)}${nameNote ? `, ${nameNote}` : ''}: open profile`} title={nameNote || firstNameOf(user.name)} aria-haspopup="dialog">
-                <span className="tc-avatar">{initials}</span>
-              </button>
-            ) : (
-              <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
-            )}
-          </div>
-        </div>
-        <ChristmasLights />
-      </header>
+              <nav className="tc-header-nav" aria-label="More">
+                <Link href="/games" className={isActive('/games') ? 'active' : ''}>Games</Link>
+                {isAdmin && <Link href="/admin" className={pathname?.startsWith('/admin') ? 'active' : ''}>Admin</Link>}
+              </nav>
 
-      {/* Bottom tab bar (phones and tablets) */}
-      <nav className="tc-tabbar" aria-label="Main">
-        <div className={`tc-tabbar-inner ${tabs.length > 4 ? 'six' : ''}`} style={{ '--tab-count': tabs.length + 1 }}>
-          <span
-            ref={markerRef}
-            className={`tc-tab-marker ${markerIndex < 0 ? 'hidden' : ''}`}
-            style={{ '--tab-index': Math.max(markerIndex, 0) }}
-            aria-hidden="true"
-          />
-          {tabs.map(({ href, label, icon: Icon }, i) => {
-            const on = !accountOpen && i === pageIndex;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`tc-tab ${href === '/hybrid' ? 'hybrid' : ''} ${on ? 'on' : ''}`}
-                aria-current={i === pageIndex ? 'page' : undefined}
+              <div className="tc-header-right">
+                <button type="button" className="tc-icon-btn" onClick={() => setFinding(true)} aria-label="Search" aria-haspopup="dialog"><Search size={20} strokeWidth={1.8} /></button>
+                {user ? (
+                  <button type="button" className="tc-icon-btn" onClick={() => setAccountOpen(true)} aria-label={`${firstNameOf(user.name)}${nameNote ? `, ${nameNote}` : ''}: open profile`} title={nameNote || firstNameOf(user.name)} aria-haspopup="dialog">
+                    <span className="tc-avatar">{initials}</span>
+                  </button>
+                ) : (
+                  <button type="button" className="tc-link tc-header-cta" onClick={openLogin}>Join free</button>
+                )}
+              </div>
+            </div>
+            <ChristmasLights />
+          </header>
+
+          {/* Bottom tab bar (phones and tablets) */}
+          <nav className="tc-tabbar" aria-label="Main">
+            <div className={`tc-tabbar-inner ${tabs.length > 4 ? 'six' : ''}`} style={{ '--tab-count': tabs.length + 1 }}>
+              <span
+                ref={markerRef}
+                className={`tc-tab-marker ${markerIndex < 0 ? 'hidden' : ''}`}
+                style={{ '--tab-index': Math.max(markerIndex, 0) }}
+                aria-hidden="true"
+              />
+              {tabs.map(({ href, label, icon: Icon }, i) => {
+                const on = !accountOpen && i === pageIndex;
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`tc-tab ${href === '/hybrid' ? 'hybrid' : ''} ${on ? 'on' : ''}`}
+                    aria-current={i === pageIndex ? 'page' : undefined}
+                  >
+                    <span className="tc-tab-icon"><Icon size={21} strokeWidth={on ? 2 : 1.6} /></span>
+                    <span className="tc-tab-label">{label}</span>
+                  </Link>
+                );
+              })}
+              <button
+                type="button"
+                className={`tc-tab ${accountOpen ? 'on' : ''}`}
+                onClick={() => setAccountOpen(true)}
+                aria-haspopup="dialog"
               >
-                <span className="tc-tab-icon"><Icon size={21} strokeWidth={on ? 2 : 1.6} /></span>
-                <span className="tc-tab-label">{label}</span>
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            className={`tc-tab ${accountOpen ? 'on' : ''}`}
-            onClick={() => setAccountOpen(true)}
-            aria-haspopup="dialog"
-          >
-            <span className="tc-tab-icon">
-              {user ? <span className="tc-tab-avatar">{initials}</span> : <User size={21} strokeWidth={accountOpen ? 2 : 1.6} />}
-            </span>
-            <span className="tc-tab-label">Profile</span>
-          </button>
-        </div>
-      </nav>
+                <span className="tc-tab-icon">
+                  {user ? <span className="tc-tab-avatar">{initials}</span> : <User size={21} strokeWidth={accountOpen ? 2 : 1.6} />}
+                </span>
+                <span className="tc-tab-label">Profile</span>
+              </button>
+            </div>
+          </nav>
+        </>
+      )}
     </>
   );
 }

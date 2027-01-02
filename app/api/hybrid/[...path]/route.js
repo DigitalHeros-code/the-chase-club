@@ -18,7 +18,7 @@ import {
   canRace, placesFor, barFor, whoFor, whenText
 } from '../../../../lib/race';
 import {
-  hybridV2, CLUB, newId, loadRaces, changeRaces, calendar, plansOf, mine, adminView, chatFor, chatView, chatWritable, loadChat, addMessage,
+  hybridV2, CLUB, newId, loadRaces, changeRaces, calendar, plansOf, boardOf, mine, adminView, chatFor, chatView, chatWritable, loadChat, addMessage,
   findId, idByEmail, findRace, findSeries, allSeries, catOf, raceName, racePath, planLive, placesLeft, acceptedOf, membersOf, isBlocked,
   accept, leave, releaseWaiting, removeEverywhere, hasPartner, tell, tellAdmin, tellRace, log, selfieKey, dropSelfie, MOVED_ON
 } from '../../../../lib/raceStore';
@@ -255,7 +255,8 @@ function planInput(s, body, me) {
   if (!cat) return err('CATEGORY', 'Pick a category.');
   const note = cleanText(body.note, RULES.noteMax);
   const title = me ? '' : cleanText(body.title, 60);
-  if (me && hasContact(note)) return err('CONTACT_IN_NOTE', CONTACT_MESSAGE);
+  const need = cleanText(body.need, RULES.noteMax);
+  if (me && (hasContact(note) || hasContact(need))) return err('CONTACT_IN_NOTE', CONTACT_MESSAGE);
   const train = race.slug === TRAIN;
   const date = train && isDay(body.date) ? body.date : null;
   if (date && (daysUntil(date) < 0 || daysUntil(date) > 366)) return err('DATE', 'Pick a date in the next year.');
@@ -268,7 +269,7 @@ function planInput(s, body, me) {
     if (!canRace(cat, me.raceAs)) return err('WRONG_CATEGORY', `This is a ${whoFor(cat.name)}’s category.`);
     if (womenOnly && (me.raceAs !== 'women' || whoFor(cat.name) === 'mixed')) return err('WOMEN_ONLY', 'Women only is for plans posted by women, and not for mixed categories.');
   } else if (!title) return err('TITLE', 'Add a title.');
-  return { race, cat, values: { race: race.slug, cat: cat.slug, places, ticket: train ? '' : body.ticket, target: body.target, womenOnly, note, title, date } };
+  return { race, cat, values: { race: race.slug, cat: cat.slug, places, ticket: train ? '' : body.ticket, target: body.target, womenOnly, note, need, title, date } };
 }
 
 const postPlan = ({ v, body }) => {
@@ -294,7 +295,7 @@ const editPlan = ({ v, body, args }) =>
     const r = planInput(s, { ...p, date: p.date, ...body, race: p.race, cat: p.cat }, me);
     if (r.error) return r;
     if (r.values.places < acceptedOf(s, p.id).length) return err('PLACES', 'More people than that are already in.');
-    Object.assign(p, { places: r.values.places, ticket: r.values.ticket, target: r.values.target, note: r.values.note, womenOnly: acceptedOf(s, p.id).length ? p.womenOnly : r.values.womenOnly });
+    Object.assign(p, { places: r.values.places, ticket: r.values.ticket, target: r.values.target, note: r.values.note, need: r.values.need, womenOnly: acceptedOf(s, p.id).length ? p.womenOnly : r.values.womenOnly });
     p.st = placesLeft(s, p) < 1 ? 'full' : 'open';
     if (p.st === 'full') releaseWaiting(s, out, p);
     return {};
@@ -606,6 +607,10 @@ const reads = {
     if (!args.length) return calendar(s, me);
     if (args[1] !== 'plans' || !findRace(s, args[0])) return NOT_FOUND;
     return { plans: plansOf(s, args[0], me) };
+  },
+  board: async ({ v }) => {
+    const s = await loadRaces();
+    return { plans: boardOf(s, idByEmail(s, v.email)) };
   },
   me: async ({ v }) => {
     const s = await loadRaces();

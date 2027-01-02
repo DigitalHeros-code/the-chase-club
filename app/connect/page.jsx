@@ -1,14 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, BadgeCheck, Phone, Trash2 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
-import PageTop from '../../components/PageTop';
-import home from '../../components/chase-home/ChaseHome.module.css';
 import LoginPortal from '../../components/LoginPortal';
-import ChaseId from '../../components/ChaseId';
+import { Hero, KeptSafe, SamplePeople } from '../../components/connect/Landing';
 import GroundRules from '../../components/GroundRules';
 import { useSiteData } from '../../context/SiteDataContext';
 import { useAuth } from '../../context/AuthContext';
@@ -18,6 +17,7 @@ import PeopleTab from '../../components/connect/PeopleTab';
 import RunsTab from '../../components/connect/RunsTab';
 import PlansTab from '../../components/connect/PlansTab';
 import { DATING_ENABLED } from '../../lib/connect';
+import { RULES } from './rules';
 import styles from './connect.module.css';
 
 const TABS = [
@@ -28,24 +28,7 @@ const TABS = [
   { id: 'safety', label: 'Safety' }
 ];
 
-// How it works, step by step, for someone deciding whether to sign up.
-const HOW_IT_WORKS = [
-  { title: 'Make a profile', body: 'First name, age, area and photos. Your number and email stay hidden.' },
-  { title: 'Get verified', body: 'Take a live selfie. The club checks it.' },
-  { title: 'Say hello', body: 'You can chat once they accept.' },
-  ...(DATING_ENABLED ? [{ title: 'Dating is separate', body: 'Only if you pick it when you register for a run.' }] : [])
-];
-
-const RULES = [
-  'Everyone is 18+ and verified with a live selfie before they can see people or join plans.',
-  'First meets happen in public: at a club run, or at a busy place you choose.',
-  'The exact meet point of a plan is shown only to people the host accepts.',
-  'You can chat only after the other person accepts. Phone numbers, emails and payment IDs are hidden in chat.',
-  ...(DATING_ENABLED ? ['Match chats close 48 hours after the run.'] : []),
-  'Never send money, share OTPs, or move to another app because someone pushes you to.',
-  'Nobody is filtered or judged by religion, caste, community, income or looks. Plans that try to are removed.',
-  'Block is instant and silent. Reports go to Club Admin, who can pause a profile.'
-];
+const TITLES = { people: 'People near you', runs: 'Matches', plans: 'Plans', profile: 'Your profile', safety: 'Safety' };
 
 function SafetyTab({ profile, onDeleted }) {
   const api = useConnectApi();
@@ -108,6 +91,8 @@ export default function ConnectPage() {
   const [tab, setTab] = useState('people');
   const [error, setError] = useState('');
   const [chase, setChase] = useState(null);
+  const router = useRouter();
+  const body = useRef(null);
 
   const load = useCallback(async () => {
     const res = await api('/api/connect/profile');
@@ -122,7 +107,7 @@ export default function ConnectPage() {
 
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
-    if (TABS.some((x) => x.id === t)) setTab(t);
+    if (TABS.some((x) => x.id === t)) { setTab(t); body.current?.scrollIntoView(); }
   }, []);
 
   // One ID for Hybrid and Connect (chase is null when the old Hybrid is on).
@@ -135,6 +120,19 @@ export default function ConnectPage() {
   };
 
   const verified = profile?.verification?.status === 'verified';
+  const member = !loading && Boolean(user) && !isAdmin;
+  const inside = member && profile !== undefined && !needsId && !switchedOff;
+  const off = switchedOff || (needsId && chase.st === 'approved');
+  const pending = needsId && chase.st === 'pending';
+  const cta = isAdmin ? 'Open the admin portal' : off ? 'Turn on Connect' : pending ? 'ID being checked' : inside && profile ? 'See your ID' : inside ? 'Make your profile' : 'Make your ID';
+  const onCta = () => {
+    if (isAdmin) return router.push('/admin#connect');
+    if (!member) return setShowLogin(true);
+    if (profile === undefined) return load();
+    if (off) return turnOn();
+    if (inside && !profile) { setTab('profile'); return body.current.scrollIntoView({ behavior: 'smooth' }); }
+    return router.push(pending || profile ? '/hybrid/me' : '/hybrid/id');
+  };
   const steps = [
     { done: Boolean(profile), label: 'Profile' },
     { done: (profile?.photos?.length || 0) >= 2, label: 'Photos' },
@@ -144,77 +142,29 @@ export default function ConnectPage() {
   return (
     <>
       {showLogin && <LoginPortal onComplete={() => setShowLogin(false)} onCancel={() => setShowLogin(false)} />}
-      <Navbar onOpenLogin={() => setShowLogin(true)} />
-      <main className={`cx ${loading || !user ? 'flush' : ''}`}>
-        {(loading || !user) && (
-          <>
-            <PageTop
-              title={<>Find a<br />running buddy</>}
-              sub="Meet other runners in Delhi. 18+, every member is verified, first meets in public."
-              note="Run. Meet. Maybe more."
-              photo="/assets/home/two-runners-big.jpg"
-              srcSet="/assets/home/two-runners.jpg 900w, /assets/home/two-runners-big.jpg 1568w"
-              focus="50% 48%"
-            >
-              <button type="button" className="btn btn-accent" disabled={loading} onClick={() => setShowLogin(true)}>Join free</button>
-            </PageTop>
-            <div className={home.root}>
-              <section className={`${home.pad} ${styles.pitch}`}>
-                <p className={home.h2} data-rise>Same pace, same run, someone to meet there.</p>
-                <ChaseId />
-              </section>
-              <section className={home.pad}>
-                <h2 className={home.h1} data-rise>How it works</h2>
-                <ol className={home.steps}>
-                  {HOW_IT_WORKS.map(({ title, body }, i) => (
-                    <li key={title}><span className={home.display}>{i + 1}</span><h3 className={home.h4}>{title}</h3><p>{body}</p></li>
-                  ))}
-                </ol>
-              </section>
-              <section className={`${home.pad} ${home.know}`}>
-                <h2 className={home.h1} data-rise>Good<br />to know</h2>
-                <div>
-                  <details open><summary>How do you keep it safe?</summary><ol className={`${home.rules} ${styles.landingRules}`}>{RULES.map((r) => <li key={r}>{r}</li>)}</ol></details>
-                  <details><summary>What are the club rules?</summary><div className={styles.landingRules}><GroundRules site={site} heading={false} /></div></details>
-                </div>
-              </section>
-            </div>
-          </>
-        )}
-        <div className="container">
-          {!loading && user && (
-            <header className="page-head">
-              <h1 className="page-title">Find a running buddy</h1>
-              <p className="page-sub">Meet other runners in Delhi. 18+, every member is verified, first meets in public.</p>
-            </header>
-          )}
-
-          {loading || !user ? null : isAdmin ? (
+      <Navbar pill onOpenLogin={() => setShowLogin(true)} />
+      <main className="cx px">
+        <Hero cta={cta} onCta={onCta} busy={loading || (member && profile === undefined && !error)} />
+        <section className="cn-body" ref={body}><div>
+          <h2>{inside ? TITLES[tab] : 'People near you'}</h2>
+          {!inside && !isAdmin && !off && <p className="cn-note">Photos stay blurred until Club Admin has verified you. The same ID works for Hybrid and Connect.</p>}
+          {!member && !isAdmin ? <SamplePeople onHello={onCta} /> : isAdmin ? (
             <div className={styles.notice}>You are signed in as Club Admin. Verifications and reports are in the <Link href="/admin#connect" className="tc-link">admin portal</Link>.</div>
           ) : profile === undefined ? (
             error
               ? <div className={styles.notice} role="alert">{error} <button type="button" className="tc-link" onClick={load}>Try again</button></div>
               : <p className={styles.muted}>Loading…</p>
           ) : needsId || switchedOff ? (
-            <div className={styles.notice}>
-              {switchedOff || chase.st === 'approved' ? (
-                <>
-                  <p>Connect is off for your Chase ID. {switchedOff ? 'Nobody can see your profile.' : 'Turn it on to use the same ID here.'}</p>
-                  <button type="button" className="btn btn-accent" onClick={turnOn}>Turn on Connect</button>
-                </>
-              ) : (
-                <>
-                  <p>{chase.st === 'pending' ? 'The club is checking your Chase ID. You can use Connect as soon as it is approved.' : 'Connect and Hybrid use the same Chase ID: two photos and a live selfie, checked by the club.'}</p>
-                  <Link href="/hybrid/id" className="btn btn-accent">{chase.st === 'pending' ? 'See my ID' : 'Make my Chase ID'}</Link>
-                </>
-              )}
-              {error && <p role="alert">{error}</p>}
-            </div>
+            <>
+              {off && <p className="cn-note">Connect is off for your Chase ID. {switchedOff ? 'Nobody can see your profile.' : 'Turn it on to use the same ID here.'}</p>}
+              {error && <p className="ticket-error" role="alert">{error}</p>}
+              <SamplePeople onHello={onCta} label={cta} />
+            </>
           ) : (
             <>
-              <ol className={styles.steps} aria-label="Getting started">
+              {steps.some((x) => !x.done) && <ol className={styles.steps} aria-label="Getting started">
                 {steps.map((s, i) => <li key={s.label} className={s.done ? styles.stepDone : ''}><span>{s.done ? <BadgeCheck size={14} /> : i + 1}</span>{s.label}</li>)}
-              </ol>
+              </ol>}
               <nav className={styles.tabs} role="tablist" style={{ gridTemplateColumns: `repeat(${TABS.length}, 1fr)` }}>
                 {TABS.map((t) => (
                   <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? styles.tabOn : ''} onClick={() => setTab(t.id)} disabled={!profile && t.id !== 'profile' && t.id !== 'safety'}>
@@ -231,7 +181,8 @@ export default function ConnectPage() {
               </div>
             </>
           )}
-        </div>
+        </div></section>
+        <KeptSafe site={site} />
       </main>
       <Footer />
     </>

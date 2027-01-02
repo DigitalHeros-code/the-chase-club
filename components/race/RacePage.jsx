@@ -12,55 +12,18 @@ import LoginPortal from '../LoginPortal';
 import { useAuth } from '../../context/AuthContext';
 import { FILTERS, REPORT_REASONS, RULES, SAFETY_LINE, TARGETS, TICKETS, TRAIN, addDays, canRace, daysUntil, placesFor, sizeText, todayIST, whenText, whoFor } from '../../lib/race';
 import IdWizard, { WANT } from './IdWizard';
+import Board, { AskSheet, Opening, useBoard } from './Board';
 import { Chips, Cover, Dialog, Err, Name, Pic, Tick, useRaceApi } from './ui';
 
 const POLL_MS = 20000;
 const CHAT_POLL_MS = 5000;
 // Kept between pages so moving around does not flash an empty screen.
 let kept = { token: undefined, me: null };
+// Hybrid pages on screen now: moving between them does not replay the opening.
+let shown = 0;
 
-// ---------- race wall, series, race ----------
+// ---------- series, race ----------
 
-function Tile({ s, next }) {
-  return (
-    <Link href={`/hybrid/${s.slug}`} className="tile">
-      <Cover series={s} />
-      <span className="cap"><b>{s.name}</b><span>{s.slug === TRAIN ? 'Gym and run partners' : next ? `Next: ${next.city}, ${next.when}` : 'Next dates soon'}</span></span>
-    </Link>
-  );
-}
-function Wall({ calendar, id, start, signIn, guest }) {
-  const fav = id?.favourites || [];
-  const list = [...calendar.series].sort((a, b) => fav.includes(b.slug) - fav.includes(a.slug));
-  const wall = <div className="wall">{list.map((s) => <Tile key={s.slug} s={s} next={calendar.races.find((r) => r.series === s.slug && r.region !== 'abroad' && r.status === 'live')} />)}</div>;
-  if (id) return <div className="in sec stack"><h1>Pick your race</h1>{wall}</div>;
-  return (
-    <>
-      <section className="gate">
-        <div className="shot"><img src="/assets/photo/sled-760.webp" srcSet="/assets/photo/sled-760.webp 760w, /assets/photo/sled-1300.webp 1300w" sizes="(min-width: 900px) 56vw, 100vw" alt="A Chase Club member pushing a loaded sled in the gym" fetchpriority="high" /></div>
-        <div className="in stack">
-          <h1>Hybrid</h1>
-          <p className="big" style={{ maxWidth: '34ch' }}>Find your partner for HYROX, Yoddha and Devils Circuit.</p>
-          <div className="row">
-            <button type="button" className="bt p" onClick={start}>Create my Chase ID</button>
-            {guest && <button type="button" className="bt" onClick={() => signIn('login')}>I have an ID</button>}
-          </div>
-          <p className="page-note">Find your pair</p>
-        </div>
-      </section>
-      <div className="in sec stack"><h2 data-rise>Pick your race</h2>{wall}</div>
-      <div className="in sec stack">
-        <div className="steps" data-rise>
-          <div><h3>Look around</h3><p className="mut">Races, dates and plans are open to everyone.</p></div>
-          <div><h3>Make your ID</h3><p className="mut">Two photos and a selfie. One ID works for Hybrid and Connect.</p></div>
-          <div><h3>Club says yes</h3><p className="mut">Every ID is checked by the club. Usually within an hour.</p></div>
-          <div><h3>Match, then chat</h3><p className="mut">The chat opens only when the person accepts.</p></div>
-        </div>
-        <p className="quote">Only here for a Sunday run? You don’t need this ID. <Link href="/events" style={{ textDecoration: 'underline' }}>Run registration</Link> stays exactly as it is.</p>
-      </div>
-    </>
-  );
-}
 function RaceRow({ r }) {
   const left = daysUntil(r.startDate);
   return (
@@ -131,7 +94,7 @@ function Race({ calendar, slug, ctx }) {
   const list = (plans || []).filter((p) => filter === 'All' || (filter === 'Regulars' ? p.host?.regular : p.kind === filter));
   const mine = plans?.find((p) => p.mine);
   const live = race.status === 'live';
-  const post = () => need(() => setSheet({ kind: 'plan', race, cats: race.categories || s.categories }), train ? '/hybrid/train' : `/hybrid/${race.series}/${slug}`);
+  const post = () => need(() => setSheet({ kind: 'plan', race }), train ? '/hybrid/train' : `/hybrid/${race.series}/${slug}`);
   return (
     <>
       <section className="hero">
@@ -203,6 +166,7 @@ function ViewSheet({ plan: p, race, ctx }) {
         </div>
         {p.title && <b>{p.title}</b>}
         {p.note && <p>“{p.note}”</p>}
+        {p.need && <p><b>To join, you need:</b> {p.need}</p>}
       </div>
       {h.photos?.[1] && <Pic person={h} n={1} />}
       <div className="b">
@@ -231,16 +195,21 @@ function PersonSheet({ person, plan, chat, ctx }) {
     </Dialog>
   );
 }
-function PlanSheet({ race, cats, ctx }) {
+function PlanSheet({ race: given, calendar, ctx }) {
   const { me, act, api, close, go } = ctx;
-  const train = race.slug === TRAIN;
+  const races = calendar.races.filter((r) => r.status === 'live');
+  const [slug, setSlug] = useState(given?.slug || '');
+  const race = races.find((r) => r.slug === slug);
+  const cats = race ? race.categories || calendar.series.find((s) => s.slug === race.series).categories : [];
+  const train = slug === TRAIN;
   const raceAs = me.id.raceAs;
-  const [d, setD] = useState({ cat: '', places: 1, ticket: '', target: 'Just finish', womenOnly: false, note: '', date: '' });
+  const [d, setD] = useState({ cat: '', places: 1, ticket: '', target: 'Just finish', womenOnly: false, note: '', need: '', date: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (v) => { setD((x) => ({ ...x, [k]: v, ...(k === 'cat' ? { places: 1, womenOnly: false } : {}) })); setError(''); };
   const cat = cats.find((c) => c.slug === d.cat);
   const post = async () => {
+    if (!race) return setError('Pick a race or training.');
     if (!cat || (!train && !d.ticket)) return setError(train ? 'Pick what it is.' : 'Pick a category and tell us about your ticket.');
     setBusy(true);
     const r = await api('plans', 'POST', { ...d, race: race.slug });
@@ -253,17 +222,25 @@ function PlanSheet({ race, cats, ctx }) {
   return (
     <Dialog label="Post a plan" onClose={close}>
       <div className="b top">
-        <div><h2>{race.name}</h2><p className="mut">{train ? 'You agree the place and time after you match.' : race.when}</p></div>
-        <b>{train ? 'What is it?' : 'Category'}</b>
+        <h2>Post a run or race</h2>
+        <label className="f">What is it?
+          <select className="inp" value={slug} onChange={(e) => { setSlug(e.target.value); set('cat')(''); }}>
+            <option value="" disabled>Pick one</option>
+            {calendar.series.map((s) => { const mine = races.filter((r) => r.series === s.slug); return mine.length > 0 && <optgroup key={s.slug} label={s.name}>{mine.map((r) => <option key={r.slug} value={r.slug}>{r.slug === TRAIN ? 'Training: gym, run or race practice' : `${r.name}, ${r.when}`}</option>)}</optgroup>; })}
+          </select>
+        </label>
+        {train && <p className="mut">You agree the place and time after you match.</p>}
+        {race && <b>{train ? 'What kind?' : 'Category'}</b>}
         <Chips label="Category" options={cats.filter((c) => canRace(c, raceAs)).map((c) => [c.slug, c.name])} value={d.cat} onPick={set('cat')} />
         {cat && <><b>{cat.teamSize === 1 ? 'How many people for company?' : 'How many partners do you still need?'}</b><Chips label="People" options={Array.from({ length: placesFor(cat) }, (_, i) => [i + 1, i + 1])} value={d.places} onPick={set('places')} /></>}
         {train ? <label className="f">Date (optional)<input className="inp" type="date" min={todayIST()} max={addDays(todayIST(), 366)} value={d.date} onChange={(e) => set('date')(e.target.value)} /></label>
-          : <><b>Do you have a ticket?</b><Chips label="Ticket" options={TICKETS} value={d.ticket} onPick={set('ticket')} /></>}
+          : race && <><b>Do you have a ticket?</b><Chips label="Ticket" options={TICKETS} value={d.ticket} onPick={set('ticket')} /></>}
         <b>Your target</b>
         <Chips label="Target" options={TARGETS} value={d.target} onPick={set('target')} />
         {raceAs === 'women' && !(cat && whoFor(cat.name) === 'mixed') && <button type="button" className={`bt ${d.womenOnly ? 'on' : ''}`} aria-pressed={d.womenOnly} onClick={() => set('womenOnly')(!d.womenOnly)}>Women only: {d.womenOnly ? 'on' : 'off'}</button>}
-        <label className="f">One line (optional)<input className="inp" maxLength={RULES.noteMax} value={d.note} placeholder="Can practise on weekends in West Delhi" onChange={(e) => set('note')(e.target.value)} /></label>
-        <p className="sm mut">Everyone can read this line, even without an ID.</p>
+        <label className="f">Who are you looking for?<textarea className="inp" rows={2} maxLength={RULES.noteMax} value={d.note} placeholder="Someone who shows up for training and laughs when it gets hard" onChange={(e) => set('note')(e.target.value)} /></label>
+        <label className="f">What do they need to join?<input className="inp" maxLength={RULES.noteMax} value={d.need} placeholder="Two sessions a week, own entry fee" onChange={(e) => set('need')(e.target.value)} /></label>
+        <p className="sm mut">Everyone can read these two lines, even without an ID.</p>
         <Err>{error}</Err>
         <button type="button" className="bt p" onClick={post} disabled={busy}>{busy ? 'Posting…' : 'Post my plan'}</button>
       </div>
@@ -309,16 +286,9 @@ function Confirm({ title, text, yes, run, ctx }) {
 // ---------- my plans, chats, my ID ----------
 
 function Plans({ ctx }) {
-  const { me, act, api, setSheet, go } = ctx;
+  const { me, act, api, setSheet } = ctx;
   const [error, setError] = useState('');
-  const decide = async (id, what) => {
-    const r = await api(`requests/${id}/${what}`, 'POST', {});
-    if (r.error) { setError(r.error.message); return ctx.reload(); }
-    setError('');
-    await act(what === 'accept' ? 'It’s a match' : 'Passed. They only see that the plan moved on.');
-    if (r.chat) go(`/hybrid/chats/${r.chat}`);
-    return undefined;
-  };
+  const decide = async (id, what) => setError(await ctx.decide(id, what));
   const call = (path, method, said) => async () => { const r = await api(path, method); if (r.error) return r.error.message; await act(said); return ''; };
   return (
     <div className="in sec stack">
@@ -513,7 +483,7 @@ function Waiting({ id, ctx }) {
 
 // ---------- the page ----------
 
-export default function RacePage({ view, calendar }) {
+export default function RacePage({ view, calendar, plans }) {
   const { user, token, loading, isAdmin } = useAuth();
   const api = useRaceApi();
   const router = useRouter();
@@ -524,6 +494,9 @@ export default function RacePage({ view, calendar }) {
   const [toast, setToast] = useState('');
   const [tick, setTick] = useState(0);
   const go = useCallback((path) => router.push(path), [router]);
+  const [opening] = useState(() => shown === 0);
+  useEffect(() => { shown += 1; return () => { shown -= 1; }; }, []);
+  const board = useBoard(api, token, tick, plans);
 
   const reload = useCallback(async () => {
     const r = await api('me');
@@ -558,12 +531,20 @@ export default function RacePage({ view, calendar }) {
   };
   const close = useCallback(() => setSheet(null), []);
   const act = async (said) => { setSheet(null); setToast(said); setTick((n) => n + 1); await reload(); };
-  const ctx = { api, me, need, setSheet, close, act, go, reload, tick };
+  /** Accept or decline a request. Returns the error text, or ''. */
+  const decide = async (rid, what) => {
+    const r = await api(`requests/${rid}/${what}`, 'POST', {});
+    if (r.error) { await reload(); return r.error.message; }
+    await act(what === 'accept' ? 'It’s a match' : 'Passed. They only see that the plan moved on.');
+    if (r.chat) go(`/hybrid/chats/${r.chat}`);
+    return '';
+  };
+  const ctx = { api, me, need, setSheet, close, act, go, reload, tick, decide };
 
   const own = ['plans', 'chats', 'chat', 'me', 'id'].includes(view.page);
   const ready = !loading && Boolean(me);
   let body;
-  if (view.page === 'wall') body = <Wall calendar={calendar} id={id} start={start} signIn={setLogin} guest={!user} />;
+  if (view.page === 'wall') body = <Board calendar={calendar} plans={board} ctx={ctx} />;
   else if (view.page === 'series') body = <Series calendar={calendar} slug={view.series} />;
   else if (view.page === 'race') body = <Race key={view.race} calendar={calendar} slug={view.race} ctx={ctx} />;
   else if (!ready) body = <div className="in sec">{error ? <p role="alert">{error} <button type="button" className="bt" onClick={reload}>Try again</button></p> : <p className="mut">Loading…</p>}</div>;
@@ -577,21 +558,23 @@ export default function RacePage({ view, calendar }) {
   else if (view.page === 'chat') body = <Chat id={view.id} ctx={ctx} />;
   else body = <MyId calendar={calendar} ctx={ctx} />;
 
-  const tabs = [['/hybrid', 'Races', ['wall', 'series', 'race'], 0], ...(inn ? [['/hybrid/plans', 'My plans', ['plans'], me.waiting], ['/hybrid/chats', 'Chats', ['chats', 'chat'], me.unread]] : []), ['/hybrid/me', 'My ID', ['me', 'id'], 0]];
+  const tabs = [['/hybrid', 'Partners', ['wall', 'series', 'race'], 0], ...(inn ? [['/hybrid/plans', 'My plans', ['plans'], me.waiting], ['/hybrid/chats', 'Chats', ['chats', 'chat'], me.unread]] : []), ['/hybrid/me', 'My ID', ['me', 'id'], 0]];
   const note = me?.notes?.[0];
   const K = sheet?.kind;
   return (
     <>
       {login && <LoginPortal start={login} onComplete={() => setLogin(null)} onCancel={() => setLogin(null)} />}
-      <Navbar onOpenLogin={() => setLogin('register')} />
+      {view.page === 'wall' && opening && <Opening />}
+      <Navbar pill onOpenLogin={() => setLogin('register')} onPost={() => need(() => setSheet({ kind: 'plan' }), '/hybrid')} />
       {id && <nav className="rh-tabs" aria-label="Hybrid"><div className="in">{tabs.map(([href, label, pages, n]) => <Link key={href} href={href} className={pages.includes(view.page) ? 'on' : ''} aria-current={pages.includes(view.page) ? 'page' : undefined}>{label}{n > 0 && <i aria-label={`${n} new`}>{n}</i>}</Link>)}</div></nav>}
-      <main className="rh" aria-busy={own && !ready && !error}>
+      <main className="rh px" aria-busy={own && !ready && !error}>
         {note && <div className="in" style={{ paddingTop: 14 }}><div className="note" role="status"><Link href={note.path} style={{ minWidth: 0 }}>{note.text}</Link><button type="button" className="bt t" onClick={async () => { await api('id/seen', 'POST', {}); reload(); }}>OK</button></div></div>}
         {body}
       </main>
       {K === 'view' && <ViewSheet {...sheet} ctx={ctx} />}
       {K === 'person' && <PersonSheet {...sheet} ctx={ctx} />}
-      {K === 'plan' && <PlanSheet {...sheet} ctx={ctx} />}
+      {K === 'ask' && <AskSheet {...sheet} ctx={ctx} />}
+      {K === 'plan' && <PlanSheet {...sheet} calendar={calendar} ctx={ctx} />}
       {K === 'report' && <ReportSheet {...sheet} ctx={ctx} />}
       {K === 'confirm' && <Confirm {...sheet} ctx={ctx} />}
       {K === 'needid' && <Dialog label="Make your Chase ID first" onClose={close}><div className="b top"><h2>Make your Chase ID first</h2><p>Looking is open to everyone. To join someone or post a plan, you need an ID, so everyone knows who they are meeting.</p><button type="button" className="bt p" onClick={() => { close(); start(); }}>{id ? 'Finish my Chase ID' : 'Create my Chase ID'}</button></div></Dialog>}

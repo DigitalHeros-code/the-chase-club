@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Users, MessageCircle, UserPlus, Check, Flag } from 'lucide-react';
+import { MessageCircle, UserPlus, Check, Flag } from 'lucide-react';
 import { INTENTS, ZONES } from '../../lib/connect';
 import { useConnectApi, PersonCard, ReportSheet, Sheet } from './shared';
 import ChatSheet from './ChatSheet';
+import { SamplePeople } from './Landing';
 import styles from '../../app/connect/connect.module.css';
 
 const POLL_MS = 20000;
@@ -86,12 +87,10 @@ export default function PeopleTab({ goTo }) {
 
   if (!data.verified) {
     return (
-      <div className={styles.empty}>
-        <Users size={26} />
-        <h3>{data.count > 0 ? `${data.count} verified ${data.count === 1 ? 'member is' : 'members are'} here` : 'Meet the crew'}</h3>
-        <p>Get verified to see who is on Connect and say hello. Everyone here has done the same.</p>
-        <button type="button" className="btn btn-accent" onClick={() => goTo('profile')}>Get verified</button>
-      </div>
+      <>
+        <p className="cn-note">{data.count > 0 ? `${data.count} verified ${data.count === 1 ? 'member is' : 'members are'} here. ` : ''}Photos stay blurred until Club Admin has verified you.</p>
+        <SamplePeople onHello={() => goTo('profile')} />
+      </>
     );
   }
 
@@ -138,7 +137,7 @@ export default function PeopleTab({ goTo }) {
 
       <section className={styles.block}>
         <div className={styles.blockHead}>
-          <h3>People on Connect</h3>
+          <p className="cn-note">You’re verified. Say hello to anyone here.</p>
           <div className={styles.filters}>
             <select className={`input-field ${styles.zoneFilter}`} aria-label="Area" value={zone} onChange={(e) => setZone(e.target.value)}>
               <option value="">All areas</option>

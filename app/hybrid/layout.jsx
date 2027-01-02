@@ -1,4 +1,5 @@
 import './race.css';
+import '../pill.css';
 
 const description = 'Find your partner for HYROX, Yoddha, Devils Circuit and more. See every upcoming race in India, who is planning to go, and ask to join them.';
 

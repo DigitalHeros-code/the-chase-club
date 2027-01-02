@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import OldHybrid from '../../../components/hybrid/OldHybrid';
 import RacePage from '../../../components/race/RacePage';
-import { hybridV2, loadRaces, calendar } from '../../../lib/raceStore';
+import { hybridV2, loadRaces, calendar, boardOf } from '../../../lib/raceStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,11 +9,12 @@ const OWN = ['id', 'plans', 'chats', 'me'];
 /** What the address points at, or null for an address that does not exist. */
 async function look(params) {
   const { path = [] } = await params;
-  const cal = calendar(await loadRaces());
+  const s = await loadRaces();
+  const cal = calendar(s);
   const [a, b] = path;
-  if (!a) return { cal, view: { page: 'wall' } };
+  if (!a) return { cal, plans: boardOf(s, null), view: { page: 'wall' } };
   if (OWN.includes(a)) return path.length === 1 ? { cal, view: { page: a } } : a === 'chats' && path.length === 2 ? { cal, view: { page: 'chat', id: b } } : null;
-  const series = cal.series.find((s) => s.slug === a);
+  const series = cal.series.find((x) => x.slug === a);
   if (!series || path.length > 2) return null;
   if (!b) return { cal, series, view: a === 'train' ? { page: 'race', series: a, race: 'train' } : { page: 'series', series: a } };
   const race = cal.races.find((r) => r.slug === b && r.series === a);
@@ -43,5 +44,5 @@ export default async function Page({ params }) {
   }
   const at = await look(params);
   if (!at) notFound();
-  return <RacePage view={at.view} calendar={at.cal} />;
+  return <RacePage view={at.view} calendar={at.cal} plans={at.plans} />;
 }

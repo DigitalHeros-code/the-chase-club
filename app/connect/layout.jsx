@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import '../pill.css';
 import { CONNECT_ENABLED } from '../../lib/connect';
 
 // Page title and description for /connect (the page itself is a client
