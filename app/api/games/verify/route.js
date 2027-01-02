@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { verifySession } from '../../../../lib/session';
+import { keyedHash, verifySession } from '../../../../lib/session';
 import { normalizeEmail } from '../../../../lib/serverStore';
 import { GAME_APP_URL } from '../../../../lib/games';
 import { clientIp, rateLimit } from '../../../../lib/security';
@@ -7,7 +7,9 @@ import { clientIp, rateLimit } from '../../../../lib/security';
 export const dynamic = 'force-dynamic';
 
 // The game app calls this with the pass it was opened with (#pass=...):
-//   GET /api/games/verify?pass=<pass>  ->  { valid: true, name, admin } | { valid: false }
+//   GET /api/games/verify?pass=<pass>  ->  { valid: true, name, admin, member } | { valid: false }
+// `member` is an anonymous, stable key per signed-in member (null for guests),
+// so the game can keep one seat per member and make a kick stick.
 // Games are open to everyone, so any genuine, unexpired pass from /api/games
 // is valid. Admin (host) rights still require the configured admin email.
 const cors = {
@@ -32,5 +34,6 @@ export async function GET(request) {
 
   const adminEmail = process.env.ADMIN_EMAIL;
   const admin = Boolean(payload.admin && adminEmail && normalizeEmail(payload.email) === normalizeEmail(adminEmail));
-  return NextResponse.json({ valid: true, name: payload.name || 'Player', admin, ...(admin ? { email: normalizeEmail(adminEmail) } : {}) }, { headers: cors });
+  const member = payload.email && payload.email !== 'guest' ? keyedHash(normalizeEmail(payload.email), 'game-member') : null;
+  return NextResponse.json({ valid: true, name: payload.name || 'Player', admin, member, ...(admin ? { email: normalizeEmail(adminEmail) } : {}) }, { headers: cors });
 }

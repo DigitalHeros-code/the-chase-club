@@ -19,16 +19,19 @@ export async function GET(request) {
   // `kind` marks this as a game pass: lib/session.js refuses to accept it
   // as a website sign-in, so a pass that leaks from a URL can't be used to
   // act as a member here.
-  const pass = signSession(
-    { kind: 'game-pass', email: session?.email || 'guest', admin: isAdmin, name },
+  // Play links never carry organizer rights, even the admin's: a play link
+  // that gets shared or screenshotted must not open the organizer screen.
+  const passFor = (admin) => signSession(
+    { kind: 'game-pass', email: session?.email || 'guest', admin, name },
     GAME_PASS_TTL_SECONDS
   );
   // The pass rides in the URL fragment (#pass=), which browsers never send
   // to a server, so it stays out of hosting logs and Referer headers.
-  const fragment = `#pass=${encodeURIComponent(pass)}`;
+  const play = `#pass=${encodeURIComponent(passFor(false))}`;
+  const host = isAdmin ? `#pass=${encodeURIComponent(passFor(true))}` : null;
   const links = Object.fromEntries(Object.entries(GAME_PATHS).map(([id, path]) => [id, {
-    playUrl: `${GAME_APP_URL}/${path}${fragment}`,
-    ...(isAdmin ? { hostUrl: `${GAME_APP_URL}/${path}/admin${fragment}` } : {})
+    playUrl: `${GAME_APP_URL}/${path}${play}`,
+    ...(host ? { hostUrl: `${GAME_APP_URL}/${path}/admin${host}` } : {})
   }]));
 
   return NextResponse.json({ success: true, signedIn: Boolean(session), access: true, status: 'open', links });
